@@ -2,7 +2,9 @@
 
 **A free, private money tracker that runs entirely in your browser.** Log what you spend, earn, move, lend and borrow, keep on top of bills and subscriptions, save towards goals, and see where the money goes. There's no sign-up and no server: your entries stay on your device.
 
-Open `index.html` to use it. On first load it shows sample data so you can look around; choose **Start fresh** to begin your own.
+<p><a href="https://royal-chemistry.github.io/Spent/"><img src="assets/open-app.svg" alt="Open Spent" width="232" height="56"></a></p>
+
+Use it at **[royal-chemistry.github.io/Spent](https://royal-chemistry.github.io/Spent/)**, or open `index.html` on your own computer. On first load it shows sample data so you can look around; choose **Start fresh** to begin your own.
 
 ## What it does
 
