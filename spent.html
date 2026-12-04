@@ -866,6 +866,8 @@ button.insight:hover { border-color: var(--line-strong); }
 .fx-rate b { color: var(--fg); font-weight: 600; }
 .fx-rate .input { width: 120px; height: 40px; }
 .fx-out { font-size: 13.5px; color: var(--fg-2); }
+.empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+@media (max-width: 520px) { .act-tools .search { flex-basis: 100%; } .act-tools .btn { flex: 1 1 0; justify-content: center; } }
 </style>
 <script>
 /* Themes. Each one is ten colours per mode plus a few type and shape settings; every other token is derived from those.
@@ -2675,8 +2677,9 @@ button.insight:hover { border-color: var(--line-strong); }
     const searchWhat = all ? "everything" : p === "month" ? fMonthName(monthOf(ui.anchor)) : `this ${PERIOD_WORD[p]}`;
     $("#view-activity").innerHTML = `<div class="wrap view-body">
       <header class="view-head"><div><p class="eyebrow">Activity</p><h1 class="large-title">${esc(periodLabel(p, ui.anchor))}</h1><p class="view-sub" id="act-summary"></p></div>${all ? "" : periodNav(p)}</header>
-      <div class="toolbar">
+      <div class="toolbar act-tools">
         <label class="search"><span class="sr">Search entries</span>${svg("search")}<input id="act-search" type="search" placeholder="Search ${esc(searchWhat)}" value="${esc(ui.actQuery)}" autocomplete="off"></label>
+        <button type="button" class="btn" data-act="import">${svg("upload")}Import</button>
         <button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button>
       </div>
       <div class="toolbar">
@@ -2707,7 +2710,7 @@ button.insight:hover { border-color: var(--line-strong); }
     const filtered = ui.actType !== "all" || ui.actCat !== "all" || ui.actQuery.trim() || ui.actAccount || ui.actPerson || ui.actMethod;
     const where = all ? "" : p === "day" ? ` on ${fDateLong(ui.anchor)}` : p === "month" ? ` in ${fMonthName(monthOf(ui.anchor))}` : ` this ${PERIOD_WORD[p]}`;
     if (!found.length && !filtered) {
-      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day.</p><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button></div>`;
+      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day. Or bring in your bank statement.</p><div class="empty-btns"><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button><button type="button" class="btn" data-act="import">${svg("upload")}Import a file</button></div></div>`;
       return;
     }
     if (!found.length) {
@@ -3153,7 +3156,7 @@ button.insight:hover { border-color: var(--line-strong); }
     const body = () => {
       const T = TYPES[d.type], list = acctOptions(pool());
       return `
-        ${item ? "" : `<div class="field"><div class="quick-in"><label class="quick-field"><span class="sr">Type the entry</span>${svg("spark")}<input id="f-quick" maxlength="160" placeholder="Or type it: “Lent ₹500 to Sam yesterday”" autocomplete="off" aria-describedby="e-quick"></label><button type="button" class="btn" data-act="sheet" data-k="fill">Fill in</button></div><p class="hint" id="e-quick"></p></div>`}
+        ${item ? "" : `<div class="field"><div class="quick-in"><label class="quick-field"><span class="sr">Type the entry</span>${svg("spark")}<input id="f-quick" maxlength="160" placeholder="Or type it: “Lent ₹500 to Sam yesterday”" autocomplete="off" aria-describedby="e-quick"></label><button type="button" class="btn" data-act="sheet" data-k="fill">Fill in</button></div><p class="hint" id="e-quick"></p><p class="hint">Got a bank statement or spreadsheet? <button type="button" class="linkish" data-act="import">Import expenses from a file</button></p></div>`}
         <div class="field"><div class="typepick" role="group" aria-label="Type of entry">${Object.entries(TYPES).map(([k, x]) => `<button type="button" class="chip" data-act="sheet" data-k="${k}" aria-pressed="${d.type === k}">${x.label}</button>`).join("")}</div><p class="hint">${TYPE_HINT[d.type]}</p></div>
         <div class="field"><div class="amount-row"><label class="amount-field" for="f-amount"><span class="sym" id="f-sym">${esc(symbolFor(d.cur || state.settings.currency))}</span><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.amount)}" aria-label="Amount" aria-describedby="e-amount fx-out"${item ? "" : " autofocus"}></label>
           <span class="select-wrap cur-pick"><select id="f-cur" class="select" aria-label="Currency of this amount">${opts(CURRENCIES.map((c) => [c, c]), d.cur || state.settings.currency)}</select>${svg("down")}</span></div>
@@ -3824,14 +3827,22 @@ button.insight:hover { border-color: var(--line-strong); }
   /* Reads the date order from the data: a first part above 12 means day first. */
   function guessOrder(values) {
     let dayFirst = 0, monthFirst = 0;
+    const firsts = new Set(), seconds = new Set(), parts = [];
     for (const v of values) {
       const m = String(v).match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})/);
       if (!m) continue;
       if (Number(m[1]) > 12) dayFirst++;
       if (Number(m[2]) > 12) monthFirst++;
+      firsts.add(Number(m[1])); seconds.add(Number(m[2])); parts.push(m);
     }
     if (dayFirst > monthFirst) return "dmy";
     if (monthFirst > dayFirst) return "mdy";
+    // Every date could be read either way. A statement covers a short span, so the day
+    // changes more often than the month does.
+    if (firsts.size !== seconds.size) return firsts.size > seconds.size ? "dmy" : "mdy";
+    // Then prefer the reading that doesn't put entries in the future.
+    const today = todayISO(), future = (o) => parts.some((m) => (parseDateCell(m[0], o) || "") > today);
+    if (future("mdy") !== future("dmy")) return future("mdy") ? "dmy" : "mdy";
     return /^en-us$/i.test(LOCALE) ? "mdy" : "dmy";
   }
   function parseDateCell(v, order) {
@@ -4050,6 +4061,9 @@ button.insight:hover { border-color: var(--line-strong); }
       onSubmit() {
         const add = result.filter((x) => x.status === "new").map((x) => x.e);
         if (!add.length) return false;
+        // If none of them land in the period on screen, move there so they can be seen.
+        const { from, to } = periodRange(ui.actPeriod, ui.anchor);
+        if (!add.some((e) => e.date >= from && e.date <= to)) ui.anchor = add.reduce((a, e) => (e.date > a ? e.date : a), add[0].date);
         withUndo(() => { state.entries.push(...add); }, `${plural(add.length, "entry", "entries")} imported`);
       },
     });

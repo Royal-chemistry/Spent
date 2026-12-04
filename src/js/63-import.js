@@ -98,14 +98,22 @@
   /* Reads the date order from the data: a first part above 12 means day first. */
   function guessOrder(values) {
     let dayFirst = 0, monthFirst = 0;
+    const firsts = new Set(), seconds = new Set(), parts = [];
     for (const v of values) {
       const m = String(v).match(/^(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{2,4})/);
       if (!m) continue;
       if (Number(m[1]) > 12) dayFirst++;
       if (Number(m[2]) > 12) monthFirst++;
+      firsts.add(Number(m[1])); seconds.add(Number(m[2])); parts.push(m);
     }
     if (dayFirst > monthFirst) return "dmy";
     if (monthFirst > dayFirst) return "mdy";
+    // Every date could be read either way. A statement covers a short span, so the day
+    // changes more often than the month does.
+    if (firsts.size !== seconds.size) return firsts.size > seconds.size ? "dmy" : "mdy";
+    // Then prefer the reading that doesn't put entries in the future.
+    const today = todayISO(), future = (o) => parts.some((m) => (parseDateCell(m[0], o) || "") > today);
+    if (future("mdy") !== future("dmy")) return future("mdy") ? "dmy" : "mdy";
     return /^en-us$/i.test(LOCALE) ? "mdy" : "dmy";
   }
   function parseDateCell(v, order) {
@@ -324,6 +332,9 @@
       onSubmit() {
         const add = result.filter((x) => x.status === "new").map((x) => x.e);
         if (!add.length) return false;
+        // If none of them land in the period on screen, move there so they can be seen.
+        const { from, to } = periodRange(ui.actPeriod, ui.anchor);
+        if (!add.some((e) => e.date >= from && e.date <= to)) ui.anchor = add.reduce((a, e) => (e.date > a ? e.date : a), add[0].date);
         withUndo(() => { state.entries.push(...add); }, `${plural(add.length, "entry", "entries")} imported`);
       },
     });

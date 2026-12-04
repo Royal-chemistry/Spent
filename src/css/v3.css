@@ -146,3 +146,5 @@ button.insight:hover { border-color: var(--line-strong); }
 .fx-rate b { color: var(--fg); font-weight: 600; }
 .fx-rate .input { width: 120px; height: 40px; }
 .fx-out { font-size: 13.5px; color: var(--fg-2); }
+.empty-btns { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+@media (max-width: 520px) { .act-tools .search { flex-basis: 100%; } .act-tools .btn { flex: 1 1 0; justify-content: center; } }

@@ -1,5 +1,5 @@
 /* Spent's service worker: keeps the app working offline, and shows reminders where the browser allows it while closed. */
-const VERSION = "spent-c04f28e3c0";
+const VERSION = "spent-ce7bd4f913";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "spent-runtime", DATA = "spent-data";
 

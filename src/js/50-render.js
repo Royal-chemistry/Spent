@@ -254,8 +254,9 @@
     const searchWhat = all ? "everything" : p === "month" ? fMonthName(monthOf(ui.anchor)) : `this ${PERIOD_WORD[p]}`;
     $("#view-activity").innerHTML = `<div class="wrap view-body">
       <header class="view-head"><div><p class="eyebrow">Activity</p><h1 class="large-title">${esc(periodLabel(p, ui.anchor))}</h1><p class="view-sub" id="act-summary"></p></div>${all ? "" : periodNav(p)}</header>
-      <div class="toolbar">
+      <div class="toolbar act-tools">
         <label class="search"><span class="sr">Search entries</span>${svg("search")}<input id="act-search" type="search" placeholder="Search ${esc(searchWhat)}" value="${esc(ui.actQuery)}" autocomplete="off"></label>
+        <button type="button" class="btn" data-act="import">${svg("upload")}Import</button>
         <button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button>
       </div>
       <div class="toolbar">
@@ -286,7 +287,7 @@
     const filtered = ui.actType !== "all" || ui.actCat !== "all" || ui.actQuery.trim() || ui.actAccount || ui.actPerson || ui.actMethod;
     const where = all ? "" : p === "day" ? ` on ${fDateLong(ui.anchor)}` : p === "month" ? ` in ${fMonthName(monthOf(ui.anchor))}` : ` this ${PERIOD_WORD[p]}`;
     if (!found.length && !filtered) {
-      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day.</p><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button></div>`;
+      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day. Or bring in your bank statement.</p><div class="empty-btns"><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button><button type="button" class="btn" data-act="import">${svg("upload")}Import a file</button></div></div>`;
       return;
     }
     if (!found.length) {
