@@ -33,7 +33,7 @@
     return `<section class="card health span2" aria-label="Money health score">
       <div class="health-top">
         ${scoreRing(h.score)}
-        <div class="health-sum"><p class="eyebrow">Money health</p><h3>${esc(h.label)}</h3>
+        <div class="health-sum"><p class="eyebrow">Money health</p><h2>${esc(h.label)}</h2>
           <p>${h.score === null ? "Add a few weeks of entries, with your income, to see a score." : h.tips.length ? `To improve it: ${esc(h.tips.map((t) => t.tip.replace(/\.$/, "")).join(". "))}.` : "Everything we can measure looks healthy. Keep it up."}</p>
           <p class="hint">This isn't a credit score. It's worked out only from what you've entered in Spent${h.partial ? ", and for now only from this month so far" : `, over the last ${plural(h.months, "month")}`}. Nothing is sent anywhere.</p></div>
       </div>
@@ -47,7 +47,10 @@
     if (h.score === null && !list.length) return "";
     const scoreTile = `<button type="button" class="tile score-tile" data-act="go-health">${scoreRing(h.score, 64)}<span class="min0"><span class="tile-title">Money health: ${esc(h.label)}</span><span class="tile-meta">${h.tips[0] ? esc(h.tips[0].name) + " has the most room to improve" : "See how it's worked out"}</span></span></button>`;
     const tiles = list.map((x) => `<button type="button" class="tile insight-tile t-${x.tone}" ${x.act || 'data-act="go-insights"'}><span class="insight-tag">${svg(TONE[x.tone][0])}${TONE[x.tone][1]}</span><span class="tile-title">${esc(x.title)}</span><span class="tile-meta">${esc(x.body)}</span></button>`).join("");
-    return row("For you", "#insights", "All insights", scoreTile + tiles);
+    const y = reviewYear(), mo = Number(todayISO().slice(5, 7));
+    const review = (mo === 12 || mo === 1) && state.entries.filter((e) => e.date.startsWith(String(y))).length >= 10
+      ? `<button type="button" class="tile insight-tile review-tile" data-act="year-review" data-k="${y}"><span class="insight-tag">${svg("spark")}New</span><span class="tile-title">Your ${y} in review</span><span class="tile-meta">A look back at your year in money: where it went, your regulars and your biggest month.</span></button>` : "";
+    return row("For you", "#insights", "All insights", scoreTile + review + tiles);
   }
   /* Insights page: the score, then what stands out this month */
   function smartSection(p) {
@@ -67,8 +70,8 @@
   function quickAdd(text) {
     const q = parseQuick(text);
     const T = TYPES[q.type];
-    const complete = q.amount > 0 && !q.cur && (!T.person || q.person) && (q.type !== "transfer" || (q.account && q.to && q.account !== q.to));
-    const preset = { type: q.type, amount: q.amount || "", title: q.title, category: q.category, date: q.date, account: q.account, to: q.to, person: q.person, method: q.method, cur: q.cur };
+    const complete = q.amount > 0 && !q.cur && !(q.splitWith && q.type === "expense") && (!T.person || q.person) && (q.type !== "transfer" || (q.account && q.to && q.account !== q.to));
+    const preset = { type: q.type, amount: q.amount || "", title: q.title, category: q.category, date: q.date, account: q.account, to: q.to, person: q.person, method: q.method, cur: q.cur, tags: q.tags, splitWith: q.type === "expense" ? splitNames(q.splitWith).join(", ") : "" };
     if (!complete) { entryForm(null, preset); return false; }
     const live = state.accounts.filter((a) => !a.archived);
     const account = q.account || (live.find((a) => a.id === ui.lastAccount) || live.find((a) => a.type !== "goal") || live[0] || {}).id;
@@ -77,7 +80,7 @@
     const category = kind ? q.category || (state.categories.find((c) => c.id === ui.lastCat[kind] && c.kind === kind) || state.categories.find((c) => c.kind === kind && /^other/.test(c.id)) || {}).id || "" : "";
     const e = {
       id: uid(), type: q.type, title: q.title, amount: q.amount, category, date: q.date, account, to: q.type === "transfer" ? q.to : "", person: T.person ? q.person : "", note: "",
-      recurringId: null, method: q.type === "transfer" ? "" : q.method || methodFor(acctById(account)?.type, state.settings.currency), due: "", cur: "", orig: 0, rate: 0,
+      recurringId: null, method: q.type === "transfer" ? "" : q.method || methodFor(acctById(account)?.type, state.settings.currency), due: "", cur: "", orig: 0, rate: 0, tags: q.tags || [],
     };
     const m = monthOf(e.date), before = budgetStatus(m);
     state.entries.push(e); const after = budgetStatus(m); state.entries.pop();

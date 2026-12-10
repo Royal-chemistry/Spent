@@ -18,8 +18,8 @@ Use it at **[royal-chemistry.github.io/Spent](https://royal-chemistry.github.io/
 - **Budgets** for the whole month and for single categories, with alerts at 50%, 80% and 100%, and an option to carry last month's unused budget forward.
 - **Insights** for a week, a month or a year: spending by day or month, by category and by payment method, budgets, and money in against money out. "What stands out" flags a forecast for the month, categories running ahead of usual, unusually large purchases, small purchases that add up, subscription costs and comparisons with earlier months. Each says how it was worked out.
 - **Money health score** out of 100 from five parts (savings rate, budget discipline, spending consistency, debt and emergency savings), with tips and every formula shown. It isn't a credit score.
-- **Import** transactions from your bank's CSV or Excel download, or pasted rows. Spent finds the columns, cleans up bank descriptions (a UPI narration becomes "Swiggy"), picks categories, skips duplicates and shows a preview first.
-- **Reports** for any week, month or year as PDF, Excel or CSV, plus a full CSV export and JSON backup and restore.
+- **Import** transactions from your bank's CSV, Excel or PDF statement, or pasted rows. Spent finds the columns, cleans up bank descriptions (a UPI narration becomes "Swiggy"), picks categories, skips duplicates and shows a preview first.
+- **Reports** for a recent week, month or year as PDF or Excel, a CSV of every entry, and JSON backup and restore, all in Settings › Your data.
 - **Other currencies**: enter a one-off amount in another currency with the rate you got; totals stay in your own currency and the original is kept.
 - **Reminders** for bills and repayments that are due, as notifications on the public site or the installed app.
 - **Works offline and installs as an app** from the public site.
@@ -35,10 +35,11 @@ Keyboard: `N` adds an entry, `/` jumps to search.
 - Imported files are read on your device only. Spent never asks for bank logins, UPI PINs or passwords.
 - Insights, automatic categories and the health score are calculated from your own entries. No AI service is used and nothing leaves your device.
 - Everything typed or imported is checked and limited in length before it's saved, and shown as plain text.
+- The [privacy policy](https://royal-chemistry.github.io/Spent/privacy.html) lists the outside services the app loads (fonts, and the import and report tools) and what they can see. It's linked from Settings › About.
 
 ## What it doesn't do
 
-- No bank connection: transactions come in by hand, by quick add or by importing your bank's CSV or Excel file. Bank statement PDFs can't be read.
+- No bank connection: transactions come in by hand, by quick add or by importing your bank's CSV, Excel or PDF statement. Password-locked PDFs and scanned statements can't be read.
 - No sign-in or sync between devices on the public site. Back up and restore to move your data.
 - Reminders show when Spent is open, or on some phones while the installed app is closed. There's no server to send them otherwise.
 - PDF reports write amounts as "INR 1,234.00", because the built-in PDF font has no ₹ sign or Indian scripts.
@@ -65,6 +66,8 @@ The page is built from the parts in `src/`:
 | `src/js/` | The app, joined in file-name order: helpers, data model, periods and budgets, smart features, sample data, storage, screens, insights, forms, import, reports, reminders, events |
 | `src/sw.js` | The service worker that makes the public site work offline and shows reminders |
 | `icons/` | App icons for installing Spent |
+| `assets/screens/` | Screenshots shown when installing the app |
+| `privacy.html` | The privacy policy, linked from Settings › About |
 | `src/build.py` | Joins the parts |
 
 After editing, rebuild both pages:
@@ -75,7 +78,7 @@ python3 src/build.py
 
 That writes `index.html` (the complete page for any static host), `sw.js` and `manifest.webmanifest` (offline support and installing), and `spent.html` (the same app as a fragment for publishing on claude.ai, where it can also save to the viewer's own Claude account).
 
-The import and report tools load SheetJS and jsPDF from cdnjs the first time they're used.
+The import and report tools load SheetJS, jsPDF and PDF.js from cdnjs the first time they're used.
 
 ## Design
 

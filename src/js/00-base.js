@@ -81,12 +81,17 @@
     }
     return nfCache.get(key);
   }
+  /* Hide amounts: a per-device choice that swaps every amount on screen for dots. Exports keep real numbers. */
+  let hideMoney = false;
+  try { hideMoney = localStorage.getItem("spent.hide") === "1"; } catch { /* storage blocked */ }
+  const masked = (cur) => { try { return (nf(cur, 0).formatToParts(0).find((p) => p.type === "currency")?.value || cur) + "••••"; } catch { return "••••"; } };
   function money(n, opt = {}) {
+    if (hideMoney && !opt.real) return masked(state.settings.currency);
     const v = Number(n) || 0;
     const whole = opt.whole || Math.abs(v - Math.round(v)) < 0.005;
     return nf(state.settings.currency, whole ? 0 : 2).format(whole ? Math.round(v) : v);
   }
-  const compact = (v) => nf(state.settings.currency, v >= 1000 ? 1 : 0, true).format(v);
+  const compact = (v) => (hideMoney ? masked(state.settings.currency) : nf(state.settings.currency, v >= 1000 ? 1 : 0, true).format(v));
   function curSymbol() {
     try { return nf(state.settings.currency, 0).formatToParts(0).find((p) => p.type === "currency")?.value || state.settings.currency; }
     catch { return state.settings.currency; }

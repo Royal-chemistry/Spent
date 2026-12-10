@@ -103,9 +103,13 @@
   const hostTheme = root.getAttribute("data-theme");
   let settings = {};
   try { settings = (JSON.parse(localStorage.getItem("spent.v2") || "null") || {}).settings || {}; } catch { settings = {}; }
-  const skin = SKINS.find((k) => k.id === settings.skin) || SKINS[0];
+  // The default look is Mist in dark mode, also for anyone still on the old default (Cinema, matching the device)
+  const oldDefault = !settings.look && (settings.skin || "cinema") === "cinema" && (settings.mode || "system") === "system";
+  const mist = SKINS.find((k) => k.id === "mist") || SKINS[0];
+  const skin = oldDefault ? mist : SKINS.find((k) => k.id === settings.skin) || mist;
+  const mode = oldDefault ? "dark" : settings.mode;
   root.setAttribute("data-skin", skin.id);
   if (skin.glass) root.setAttribute("data-glass", "");
-  if (settings.mode === "dark" || settings.mode === "light") root.setAttribute("data-theme", settings.mode);
+  if (mode === "dark" || mode === "light") root.setAttribute("data-theme", mode);
   window.__spent = { SKINS, tokens, hostTheme };
 })();

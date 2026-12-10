@@ -24,7 +24,7 @@
 
   function setMonth(m) { ui.month = m; render(); }
   function showActivity({ account = "", person = "", cat = "all", month = "", method = "", period = "month" } = {}) {
-    Object.assign(ui, { actAccount: account, actPerson: person, actCat: cat, actMethod: method, actType: "all", actQuery: "", actView: "list", actPeriod: account || person ? "all" : period });
+    Object.assign(ui, { actAccount: account, actPerson: person, actCat: cat, actMethod: method, actTag: "", actType: "all", actQuery: "", actView: "list", actPeriod: account || person ? "all" : period });
     if (month) ui.month = month;
     if (location.hash === "#activity") route(); else location.hash = "activity";
   }
@@ -37,6 +37,7 @@
       if (ui.actType === "people") p.type = "lent"; else if (ui.actType !== "all") p.type = ui.actType;
       if (ui.actCat !== "all") p.category = ui.actCat;
       if (ui.actAccount) p.account = ui.actAccount;
+      if (ui.actTag) p.tags = [ui.actTag];
       if (ui.actPerson) { p.type = "lent"; p.person = people().find((x) => x.key === ui.actPerson)?.name || ""; }
     } else if (ui.view === "insights" && !inPeriod(ui.insPeriod, ui.anchor)) p.date = periodRange(ui.insPeriod, ui.anchor).from;
     return p;
@@ -114,7 +115,7 @@
       case "go-method": showActivity({ method: k, period: ui.view === "insights" ? ui.insPeriod : "month" }); break;
       case "act-clear-acct": ui.actAccount = ""; renderActivity(); break;
       case "act-clear-person": ui.actPerson = ""; renderActivity(); break;
-      case "clear-filters": Object.assign(ui, { actType: "all", actCat: "all", actQuery: "", actAccount: "", actPerson: "", actMethod: "" }); renderActivity(); break;
+      case "clear-filters": Object.assign(ui, { actType: "all", actCat: "all", actQuery: "", actAccount: "", actPerson: "", actMethod: "", actTag: "" }); renderActivity(); break;
       case "rec-filter": ui.recFilter = el.dataset.f; renderRecurring(); break;
       case "clear-rec-filters": ui.recFilter = "all"; ui.recQuery = ""; renderRecurring(); break;
       case "go-cat": showActivity({ cat: el.dataset.cat, month: ui.view === "home" ? monthOf(todayISO()) : "", period: ui.view === "insights" ? ui.insPeriod : "month" }); break;
@@ -180,6 +181,7 @@
   /* ================= start ================= */
   $$("[data-icon]").forEach((el) => { const s = svg(el.dataset.icon); if (el.tagName === "I") el.outerHTML = s; else el.innerHTML = s; });
   applyTheme();
+  paintHideBtn();
   route();
   setSync("local");
   runAuto();

@@ -93,10 +93,10 @@
   const LOOK_BACK_CYCLES = 3;
 
   const newAccount = (id, name, type, opening = 0, extra = {}) => ({ id, name, type, opening, target: 0, deadline: "", color: "", archived: false, ...extra });
-  function emptyState(currency, skin = "cinema", mode = "system") {
+  function emptyState(currency, skin = "mist", mode = "dark") {
     return {
       v: 2, sample: false,
-      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false },
+      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 2 },
       accounts: [newAccount("cash", "Cash", "cash"), newAccount("bank", "Bank account", "bank"), newAccount("card", "Credit card", "card")],
       categories: DEFAULT_CATS.map(([id, name, color, icon, kind]) => ({ id, name, color, icon, kind, budget: 0 })),
       entries: [], recurring: [],
@@ -108,8 +108,11 @@
   function normalize(s) {
     if (!s || typeof s !== "object") return null;
     const set = s.settings || {};
-    const mode = set.mode ?? set.theme;
-    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === set.skin) ? set.skin : "cinema", mode === "dark" || mode === "light" ? mode : "system");
+    let mode = set.mode ?? set.theme, skin = set.skin;
+    // Mist in dark mode replaced Cinema with "match device" as the default look. Anyone still on the old default moves
+    // to the new one once; a theme or mode someone picked themselves stays as it is.
+    if (!set.look && (skin ?? "cinema") === "cinema" && (mode ?? "system") === "system") { skin = "mist"; mode = "dark"; }
+    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === skin) ? skin : "mist", mode === "dark" || mode === "light" || mode === "system" ? mode : "dark");
     out.sample = !!s.sample;
     out.settings.budget = Math.max(0, round2(set.budget));
     out.settings.carry = !!set.carry;
@@ -159,6 +162,7 @@
         recurringId: typeof e.recurringId === "string" ? e.recurringId : null,
         method: type === "transfer" ? "" : methodOf(e.method, account),
         due: (type === "lent" || type === "borrowed") && isDate(e.due) ? e.due : "",
+        tags: cleanTags(e.tags),
         ...foreign(e, out.settings.currency),
       });
     }
@@ -190,7 +194,7 @@
     const cur = typeof e.cur === "string" && CURRENCIES.includes(e.cur) && e.cur !== base && Number(e.orig) > 0 && Number(e.rate) > 0 ? e.cur : "";
     return { cur, orig: cur ? round2(e.orig) : 0, rate: cur ? Number(Number(e.rate).toPrecision(8)) : 0 };
   }
-  const fmtCur = (n, cur) => { try { return nf(cur, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2).format(n); } catch { return `${cur} ${n}`; } };
+  const fmtCur = (n, cur) => { if (hideMoney) return masked(cur); try { return nf(cur, Math.abs(n - Math.round(n)) < 0.005 ? 0 : 2).format(n); } catch { return `${cur} ${n}`; } };
   /* Whether the method says more than the account already does. */
   function methodShown(e) {
     if (!e.method) return false;
@@ -301,9 +305,10 @@
     if (e.cur) bits.push(`Paid in ${e.cur} at ${e.rate}`);
     if (e.recurringId && state.recurring.some((r) => r.id === e.recurringId)) bits.push("Recurring");
     if (e.note) bits.push(e.note);
+    if (e.tags?.length) bits.push(tagText(e.tags));
     return bits.map(esc).join(" · ");
   }
-  const searchText = (e) => `${entryTitle(e)} ${METHODS[e.method] || ""} ${e.note} ${e.person} ${e.category ? catById(e.category).name : ""} ${TYPES[e.type].label} ${acctName(e.account)} ${e.to ? acctName(e.to) : ""}`.toLowerCase();
+  const searchText = (e) => `${entryTitle(e)} ${METHODS[e.method] || ""} ${e.note} ${e.person} ${e.category ? catById(e.category).name : ""} ${TYPES[e.type].label} ${acctName(e.account)} ${e.to ? acctName(e.to) : ""} ${tagText(e.tags)}`.toLowerCase();
 
   /* ---------- recurring: when each one falls due and whether it has been dealt with ---------- */
   /* The nth time a recurring item comes round. Weekly ones are keyed by date, monthly ones by month. */

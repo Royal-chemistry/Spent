@@ -7,7 +7,7 @@
 
   const ui = {
     view: "home", anchor: todayISO(), insPeriod: "month",
-    actQuery: "", actType: "all", actCat: "all", actAccount: "", actPerson: "", actPeriod: "month", actView: "list", actMethod: "", actSort: "new",
+    actQuery: "", actType: "all", actCat: "all", actAccount: "", actPerson: "", actPeriod: "month", actView: "list", actMethod: "", actSort: "new", actTag: "",
     recQuery: "", recFilter: "all", recSort: "due",
     bannerHidden: false, lastCat: {}, lastAccount: "",
   };
@@ -44,6 +44,7 @@
     if (mode === "dark" || mode === "light") rootEl.setAttribute("data-theme", mode);
     else if (hostTheme) rootEl.setAttribute("data-theme", hostTheme);
     else rootEl.removeAttribute("data-theme");
+    paintThemeColor();
   }
   function effMode() {
     const t = rootEl.getAttribute("data-theme");

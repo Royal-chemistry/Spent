@@ -4,11 +4,11 @@
   /* Words that point to a category. Your own past entries always win over this list. */
   const KEYWORDS = {
     food: "food lunch dinner breakfast brunch coffee cafe café tea chai snack snacks restaurant pizza burger biryani dosa idli thali swiggy zomato takeaway meal meals canteen bakery dessert icecream juice starbucks kfc mcdonalds dominos subway ramen sushi noodles latte croissant",
-    groceries: "grocery groceries supermarket vegetables veggies fruit fruits milk bread eggs blinkit zepto bigbasket instamart dmart kirana provisions",
-    transport: "uber ola rapido taxi cab auto rickshaw metro bus fuel petrol diesel cng parking toll fastag ride commute",
+    groceries: "grocery groceries supermarket vegetables veggies fruit fruits milk bread eggs blinkit zepto bigbasket instamart dmart kirana provisions walmart costco kroger safeway aldi lidl tesco sainsburys publix wegmans",
+    transport: "uber ola rapido taxi cab auto rickshaw metro bus fuel petrol diesel cng parking toll fastag ride commute lyft shell chevron exxon hpcl iocl bpcl",
     housing: "rent maintenance society landlord plumber electrician furniture",
-    bills: "electricity power water gas lpg cylinder internet broadband wifi phone mobile recharge postpaid prepaid bill dth airtel jio vodafone bsnl",
-    subscriptions: "subscription netflix spotify prime hotstar disney youtube icloud membership sonyliv zee5 jiocinema",
+    bills: "electricity power water gas lpg cylinder internet broadband wifi phone mobile recharge postpaid prepaid bill dth airtel jio vodafone bsnl insurance",
+    subscriptions: "subscription netflix spotify prime hotstar disney youtube icloud membership sonyliv zee5 jiocinema hulu",
     shopping: "amazon flipkart myntra ajio meesho nykaa clothes clothing shirt tshirt shoes sneakers jeans jacket hoodie kurta saree dress bag watch electronics gadget headphones charger shopping mall",
     health: "doctor hospital clinic medicine medicines pharmacy chemist apollo medplus pharmeasy 1mg lab dentist gym fitness yoga protein vitamins",
     entertainment: "movie movies cinema pvr inox bookmyshow concert show game games gaming steam playstation party club bowling",
@@ -73,9 +73,14 @@
   const WEEKDAYS = ["sun", "mon", "tue", "wed", "thu", "fri", "sat"];
   const CUR_WORDS = { "₹": "INR", rs: "INR", inr: "INR", rupees: "INR", rupee: "INR", "$": "USD", usd: "USD", dollars: "USD", "€": "EUR", eur: "EUR", euros: "EUR", "£": "GBP", gbp: "GBP", pounds: "GBP" };
   function parseQuick(input) {
-    const raw = String(input || "").trim();
+    const tags = [];
+    let splitWith = "";
+    const raw = String(input || "").replace(/#([\p{L}\p{N}][\p{L}\p{N}_-]*)/gu, (_, t) => { tags.push(t); return " "; })
+      // "split with Sam and Priya": you paid, and they each owe you a share
+      .replace(/\bsplit(?:\s+(?:it|this|the bill|equally|evenly))?(?:\s+\d+\s+ways)?\s+(?:with|between|among)\s+(.+?)(?=\s+(?:today|yesterday|tonight|on|by|using|via|from|paid|at|for|in)\b|[.;]|$)/i, (_, n) => { splitWith = n.trim(); return " "; })
+      .trim();
     let s = " " + raw.toLowerCase().replace(/[“”"]/g, " ").replace(/\s+/g, " ") + " ";
-    const out = { type: "", amount: 0, title: "", category: "", date: todayISO(), dateSaid: false, account: "", method: "", person: "", cur: "" };
+    const out = { type: "", amount: 0, title: "", category: "", date: todayISO(), dateSaid: false, account: "", method: "", person: "", cur: "", tags: cleanTags(tags), splitWith };
     const t = todayISO();
     const cut = (re) => { s = s.replace(re, " "); };
 
@@ -189,6 +194,8 @@
     if (q.method) bits.push(METHODS[q.method]);
     if (q.account) bits.push(acctName(q.account));
     if (q.to) bits.push(`to ${acctName(q.to)}`);
+    if (q.tags?.length) bits.push(tagText(q.tags));
+    if (q.splitWith && q.type === "expense") bits.push(`split with ${splitNames(q.splitWith).join(", ")}`);
     return bits.join(" · ");
   }
 

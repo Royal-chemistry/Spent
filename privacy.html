@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Privacy policy · Spent</title>
+<meta name="description" content="How Spent handles your data: it stays on your device. No account, no ads, no analytics, no tracking.">
+<meta name="theme-color" content="#090D14">
+<link rel="icon" href="icons/icon-192.png">
+<style>
+  :root { --bg: #090D14; --card: rgba(255, 255, 255, .05); --line: rgba(255, 255, 255, .12); --fg: #F4F7FB; --fg-2: #C2CCD8; --accent: #A9C4E6; --glow-1: rgba(104, 142, 186, .45); --glow-2: rgba(112, 106, 162, .35); color-scheme: dark; }
+  @media (prefers-color-scheme: light) {
+    :root { --bg: #E8EDF3; --card: rgba(255, 255, 255, .6); --line: rgba(13, 22, 34, .12); --fg: #0D1622; --fg-2: #3F4A56; --accent: #26405F; --glow-1: rgba(255, 255, 255, .9); --glow-2: rgba(186, 180, 224, .55); color-scheme: light; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; min-height: 100vh; background: radial-gradient(60vw 50vh at 10% 0%, var(--glow-1), transparent 70%), radial-gradient(60vw 60vh at 100% 100%, var(--glow-2), transparent 70%), var(--bg); background-attachment: fixed; color: var(--fg); font: 16px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: max(28px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 64px max(16px, env(safe-area-inset-left)); }
+  a { color: var(--accent); text-underline-offset: 3px; }
+  a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+  .back { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; font-weight: 600; text-decoration: none; }
+  h1 { margin: 12px 0 4px; font-size: clamp(32px, 7vw, 46px); line-height: 1.05; letter-spacing: -.03em; }
+  .date { margin: 0 0 24px; color: var(--fg-2); font-size: 14px; }
+  .lead { padding: 18px 20px; border: 1px solid var(--line); border-radius: 18px; background: var(--card); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); font-size: 17px; }
+  h2 { margin: 36px 0 8px; font-size: 20px; letter-spacing: -.01em; }
+  p, li { color: var(--fg-2); }
+  strong { color: var(--fg); }
+  ul { padding-left: 22px; }
+  li { margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <a class="back" href="./">&larr; Back to Spent</a>
+  <h1>Privacy policy</h1>
+  <p class="date">Last updated 8 December 2026</p>
+
+  <p class="lead"><strong>Your money records stay on your device.</strong> Spent has no account, no ads, no analytics and no tracking, and its developer never receives what you enter.</p>
+
+  <h2>What Spent saves, and where</h2>
+  <p>Everything you enter (entries, accounts, budgets, goals, categories and settings) is saved in your browser's storage on the device you're using. It isn't sent to the developer or to anyone else.</p>
+  <p>If you use the copy of Spent that runs inside Claude (claude.ai), your data is saved in that page's private storage in your own Claude account instead, where only you can see it.</p>
+
+  <h2>Files you import</h2>
+  <p>Bank statements (CSV, Excel or PDF) and backup files are read on your device. They are never uploaded. Spent keeps the transactions you choose to import and nothing else from the file.</p>
+
+  <h2>What Spent never asks for</h2>
+  <p>Spent never asks for bank logins, card numbers, UPI PINs, passwords or any other banking credentials. If a PDF statement is locked with a password, Spent tells you it can't read it rather than asking for the password.</p>
+
+  <h2>Outside services</h2>
+  <ul>
+    <li><strong>Google Fonts</strong> (fonts.googleapis.com and fonts.gstatic.com) supplies the typefaces. Your browser downloads them from Google, which, like any website you load, can see your IP address and browser details. See <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>.</li>
+    <li><strong>cdnjs</strong>, run by Cloudflare, supplies the code that reads spreadsheets and PDFs and writes reports. It's downloaded only when you import a file or make a report. Only that code is downloaded; your files and data are never sent.</li>
+    <li><strong>GitHub Pages</strong> hosts the app. GitHub may keep standard server logs, such as IP addresses, for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</li>
+  </ul>
+
+  <h2>Reminders</h2>
+  <p>Bill and goal reminders are worked out on your device. If you turn them on, your browser asks for permission to show notifications. Nothing is sent to a server.</p>
+
+  <h2>Cookies</h2>
+  <p>Spent doesn't use cookies.</p>
+
+  <h2>Your control</h2>
+  <ul>
+    <li>Download a backup or a CSV of every entry at any time in <strong>Settings &rsaquo; Your data</strong>.</li>
+    <li>Erase everything in <strong>Settings &rsaquo; Your data</strong>, or clear this site's data in your browser's settings.</li>
+  </ul>
+
+  <h2>Children</h2>
+  <p>Spent is a general app for everyone. It collects no personal information from anyone, children included.</p>
+
+  <h2>Changes</h2>
+  <p>If this policy changes, the date at the top changes too. Every change to Spent, this page included, is public in its <a href="https://github.com/Royal-chemistry/Spent" rel="noopener">source code on GitHub</a>.</p>
+
+  <h2>Questions</h2>
+  <p>Open an issue at <a href="https://github.com/Royal-chemistry/Spent/issues" rel="noopener">github.com/Royal-chemistry/Spent/issues</a>.</p>
+</main>
+</body>
+</html>

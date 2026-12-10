@@ -28,12 +28,13 @@
   let toastTimer = 0;
   function toast(msg, o = {}) {
     const el = $("#toast");
-    el.innerHTML = `<span>${esc(msg)}</span>${o.undo ? `<button type="button" id="toast-undo">Undo</button>` : ""}`;
+    const act = o.undo ? { label: "Undo", run: o.undo } : o.action;
+    el.innerHTML = `<span>${esc(msg)}</span>${act ? `<button type="button" id="toast-undo">${esc(act.label)}</button>` : ""}`;
     el.hidden = false;
     el.style.animation = "none"; void el.offsetWidth; el.style.animation = "";
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => { el.hidden = true; }, o.undo ? 6500 : 3200);
-    if (o.undo) $("#toast-undo").onclick = () => { el.hidden = true; o.undo(); };
+    toastTimer = setTimeout(() => { el.hidden = true; }, o.action ? 9000 : o.undo ? 6500 : 3200);
+    if (act) $("#toast-undo").onclick = () => { el.hidden = true; act.run(); };
   }
   const tip = $("#tip");
   function showTip(el) {

@@ -6,6 +6,7 @@
   function dropSheetListeners() { const card = $("#sheet-card"); for (const [t, f, o] of sheetListeners) card.removeEventListener(t, f, o); sheetListeners = []; }
   function openSheet({ title, body, foot, onSubmit = null, onDelete = null, onMount = null, onAct = null }) {
     closeMenu();
+    $("#sheet-card > .set-nav")?.remove();
     if ($("#sheet").hidden) lastFocus = document.activeElement;
     $("#sheet-title").textContent = title;
     $("#sheet-body").innerHTML = body;
@@ -13,6 +14,7 @@
     $("#sheet-foot").hidden = !foot;
     sheetSubmit = onSubmit; sheetDelete = onDelete; sheetAct = onAct;
     $("#scrim").hidden = false; $("#sheet").hidden = false;
+    syncInert();
     document.body.classList.add("locked");
     $("#sheet-body").scrollTop = 0;
     dropSheetListeners();
@@ -24,6 +26,8 @@
   function closeSheet() {
     if ($("#sheet").hidden) return;
     $("#sheet").hidden = true; $("#scrim").hidden = true;
+    syncInert();
+    $("#sheet-card > .set-nav")?.remove();
     document.body.classList.remove("locked");
     $("#sheet-body").innerHTML = ""; $("#sheet-foot").innerHTML = "";
     sheetSubmit = sheetDelete = sheetAct = null;
@@ -46,8 +50,8 @@
   /* ---------- an entry of any type ---------- */
   function entryForm(item = null, preset = {}) {
     const d = item
-      ? { type: item.type, amount: String(item.cur ? item.orig : item.amount), title: item.title, category: item.category, date: item.date, account: item.account, to: item.to, person: item.person, note: item.note, method: item.method, due: item.due, cur: item.cur || "", rate: item.cur ? String(item.rate) : "" }
-      : { type: TYPES[preset.type] ? preset.type : "expense", amount: preset.amount ? String(preset.amount) : "", cur: preset.cur && preset.cur !== state.settings.currency ? preset.cur : "", rate: preset.cur && state.settings.rates?.[preset.cur] ? String(state.settings.rates[preset.cur]) : "", title: preset.title || "", category: preset.category || "", date: preset.date || todayISO(), account: preset.account || "", to: preset.to || "", person: preset.person || "", note: "", method: preset.method || "", due: "" };
+      ? { type: item.type, amount: String(item.cur ? item.orig : item.amount), title: item.title, category: item.category, date: item.date, account: item.account, to: item.to, person: item.person, note: item.note, method: item.method, due: item.due, cur: item.cur || "", rate: item.cur ? String(item.rate) : "", tags: (item.tags || []).join(", ") }
+      : { type: TYPES[preset.type] ? preset.type : "expense", amount: preset.amount ? String(preset.amount) : "", cur: preset.cur && preset.cur !== state.settings.currency ? preset.cur : "", rate: preset.cur && state.settings.rates?.[preset.cur] ? String(state.settings.rates[preset.cur]) : "", title: preset.title || "", category: preset.category || "", date: preset.date || todayISO(), account: preset.account || "", to: preset.to || "", person: preset.person || "", note: "", method: preset.method || "", due: "", tags: cleanTags(preset.tags).join(", "), split: !!(preset.split || preset.splitWith), splitWith: (preset.splitWith || "").trim() };
     let methodTouched = !!(item || preset.method), catTouched = !!(item || preset.category), catTimer = 0;
     const pool = () => state.accounts.filter((a) => !a.archived || a.id === d.account || a.id === d.to);
     const fix = () => { // keep the draft valid for its type
@@ -61,7 +65,8 @@
     };
     const read = () => { // pull what's been typed back into the draft
       const get = (id, key) => { const el = document.getElementById(id); if (el) d[key] = el.value; };
-      get("f-amount", "amount"); get("f-title", "title"); get("f-date", "date"); get("f-note", "note"); get("f-account", "account"); get("f-to", "to"); get("f-person", "person"); get("f-method", "method"); get("f-due", "due"); get("f-rate", "rate");
+      get("f-amount", "amount"); get("f-title", "title"); get("f-date", "date"); get("f-note", "note"); get("f-account", "account"); get("f-to", "to"); get("f-person", "person"); get("f-method", "method"); get("f-due", "due"); get("f-rate", "rate"); get("f-tags", "tags"); get("f-split-with", "splitWith");
+      const sp = document.getElementById("f-split"); if (sp) d.split = sp.checked;
       const cs = document.getElementById("f-cur"); if (cs) d.cur = cs.value === state.settings.currency ? "" : cs.value;
       const c = $("#sheet-card input[name=category]:checked");
       if (c) d.category = c.value;
@@ -69,12 +74,14 @@
     const body = () => {
       const T = TYPES[d.type], list = acctOptions(pool());
       return `
-        ${item ? "" : `<div class="field"><div class="quick-in"><label class="quick-field"><span class="sr">Type the entry</span>${svg("spark")}<input id="f-quick" maxlength="160" placeholder="Or type it: “Lent ₹500 to Sam yesterday”" autocomplete="off" aria-describedby="e-quick"></label><button type="button" class="btn" data-act="sheet" data-k="fill">Fill in</button></div><p class="hint" id="e-quick"></p><p class="hint">Got a bank statement or spreadsheet? <button type="button" class="linkish" data-act="import">Import expenses from a file</button></p></div>`}
+        ${item ? `<p class="hint again">Happened again? <button type="button" class="linkish" data-act="again" data-id="${esc(item.id)}">Add a copy dated today</button></p>` : ""}
+        ${item ? "" : `<div class="field"><div class="quick-in"><label class="quick-field"><span class="sr">Type the entry</span>${svg("spark")}<input id="f-quick" maxlength="160" placeholder="Or type it: “Lent ₹500 to Sam yesterday”" autocomplete="off" aria-describedby="e-quick"></label><button type="button" class="btn" data-act="sheet" data-k="fill">Fill in</button></div><p class="hint" id="e-quick"></p></div>`}
         <div class="field"><div class="typepick" role="group" aria-label="Type of entry">${Object.entries(TYPES).map(([k, x]) => `<button type="button" class="chip" data-act="sheet" data-k="${k}" aria-pressed="${d.type === k}">${x.label}</button>`).join("")}</div><p class="hint">${TYPE_HINT[d.type]}</p></div>
         <div class="field"><div class="amount-row"><label class="amount-field" for="f-amount"><span class="sym" id="f-sym">${esc(symbolFor(d.cur || state.settings.currency))}</span><input id="f-amount" inputmode="decimal" autocomplete="off" placeholder="0" value="${esc(d.amount)}" aria-label="Amount" aria-describedby="e-amount fx-out"${item ? "" : " autofocus"}></label>
           <span class="select-wrap cur-pick"><select id="f-cur" class="select" aria-label="Currency of this amount">${opts(CURRENCIES.map((c) => [c, c]), d.cur || state.settings.currency)}</select>${svg("down")}</span></div>
           <div class="fx" id="fx-row"${d.cur ? "" : " hidden"}><label class="fx-rate"><span>1 <b id="fx-code">${esc(d.cur || "")}</b> =</span><input class="input" id="f-rate" inputmode="decimal" value="${esc(d.rate)}" placeholder="Rate" aria-label="Exchange rate" aria-describedby="e-rate"><span>${esc(state.settings.currency)}</span></label><span class="fx-out" id="fx-out" aria-live="polite">${esc(fxText(d))}</span></div>
           <p class="err" id="e-rate" hidden></p><p class="err" id="e-amount" hidden></p></div>
+        ${!item && d.type === "expense" ? splitBox(d) : ""}
         ${T.person ? `<label class="field"><span class="lab">${T.person}</span><input class="input" id="f-person" maxlength="40" list="people-list" placeholder="Their name" value="${esc(d.person)}" autocomplete="off" aria-describedby="e-person"><datalist id="people-list">${people().map((p) => `<option value="${esc(p.name)}"></option>`).join("")}</datalist><span class="err" id="e-person" hidden></span></label>` : ""}
         <label class="field"><span class="lab">${d.type === "transfer" ? "Label" : "What for?"} <span class="opt-lab">(optional)</span></span><input class="input" id="f-title" maxlength="80" placeholder="${TYPE_EG[d.type]}" value="${esc(d.title)}" autocomplete="off"></label>
         ${T.cat ? categoryPicker(d.category, T.cat) : ""}
@@ -85,6 +92,7 @@
           ${d.type === "lent" || d.type === "borrowed" ? `<label class="field"><span class="lab">${d.type === "lent" ? "They'll pay back by" : "You'll pay back by"} <span class="opt-lab">(optional)</span></span><input class="input" type="date" id="f-due" value="${esc(d.due)}" aria-describedby="e-due"><span class="err" id="e-due" hidden></span></label>` : ""}
           <label class="field"><span class="lab">Note <span class="opt-lab">(optional)</span></span><input class="input" id="f-note" maxlength="140" value="${esc(d.note)}" autocomplete="off"></label>
         </div>
+        ${tagsField(d.tags)}
         ${item?.recurringId && state.recurring.some((r) => r.id === item.recurringId) ? `<p class="hint">This entry belongs to a recurring item. Deleting it marks that cycle as not done.</p>` : ""}`;
     };
     fix();
@@ -106,6 +114,8 @@
           if (q.to) d.to = q.to;
           if (q.person) d.person = q.person;
           if (q.method) { d.method = q.method; methodTouched = true; }
+          if (q.tags?.length) d.tags = cleanTags([...cleanTags(d.tags), ...q.tags]).join(", ");
+          if (q.splitWith && q.type === "expense") { d.split = true; d.splitWith = splitNames(q.splitWith).join(", "); }
           fix();
           $("#sheet-body").innerHTML = body();
           $("#f-quick").value = text;
@@ -113,6 +123,7 @@
           $("#f-amount")?.focus();
           return;
         }
+        if (k.startsWith("tag:")) { addTagToField(k.slice(4)); return; }
         if (!TYPES[k]) return;
         read(); d.type = k; fix();
         $("#sheet-body").innerHTML = body();
@@ -141,17 +152,27 @@
         const data = {
           type: d.type, title: d.title.trim(), amount, category: T.cat ? d.category : "", date: d.date, account: d.account, to: d.type === "transfer" ? d.to : "",
           person: T.person ? person : "", note: d.note.trim(), method: d.type === "transfer" ? "" : METHODS[d.method] ? d.method : "other", due: hasDue && d.due ? d.due : "",
-          cur: d.cur || "", orig: d.cur ? orig : 0, rate: d.cur ? rate : 0,
+          cur: d.cur || "", orig: d.cur ? orig : 0, rate: d.cur ? rate : 0, tags: cleanTags(d.tags),
         };
         if (d.cur) state.settings.rates = { ...(state.settings.rates || {}), [d.cur]: rate };
         if (T.cat) ui.lastCat[T.cat] = d.category;
         ui.lastAccount = d.account;
+        if (!item && d.type === "expense" && d.split) {
+          const names = splitNames(d.splitWith);
+          showErr("e-split", names.length ? "" : "Add who you split it with, or untick Split this bill.");
+          if (!names.length) return stop("f-split-with");
+          const parts = splitEntries(data, names);
+          if (parts.some((x) => !(x.amount > 0))) { showErr("e-split", "That amount is too small to split this many ways."); return stop("f-amount"); }
+          withUndo(() => { state.entries.push(...parts); }, `${entryTitle(data)} split ${names.length + 1} ways. ${names.length === 1 ? `${names[0]} owes` : "Each person owes"} you ${money(parts[1].amount)}`);
+          return;
+        }
         const m = monthOf(d.date), before = budgetStatus(m);
         let msg;
         if (item) {
-          const e = state.entries.find((x) => x.id === item.id);
+          const e = state.entries.find((x) => x.id === item.id), oldCat = e?.category;
           if (e) Object.assign(e, data);
           commit(); msg = "Saved";
+          if (e && offerFixAll(e, oldCat)) return;
         } else {
           state.entries.push({ id: uid(), ...data, recurringId: null });
           commit();
@@ -175,8 +196,13 @@
           }, 220);
         });
         card.addEventListener("keydown", (e) => { if (e.target.id === "f-quick" && e.key === "Enter") { e.preventDefault(); sheetAct?.("fill"); } });
-        const fx = () => { read(); const out = $("#fx-out"); if (out) out.textContent = fxText(d); };
-        card.addEventListener("input", (e) => { if (e.target.id === "f-amount" || e.target.id === "f-rate") fx(); });
+        const fx = () => { read(); const out = $("#fx-out"); if (out) out.textContent = fxText(d); const so = $("#split-out"); if (so) so.textContent = splitText(d); };
+        card.addEventListener("input", (e) => { if (e.target.id === "f-amount" || e.target.id === "f-rate" || e.target.id === "f-split-with") fx(); });
+        card.addEventListener("change", (e) => {
+          if (e.target.id !== "f-split") return;
+          const box = $("#split-in"); if (box) box.hidden = !e.target.checked;
+          if (e.target.checked) $("#f-split-with")?.focus(); else showErr("e-split", "");
+        });
         card.addEventListener("change", (e) => {
           if (e.target.id !== "f-cur") return;
           read();
@@ -425,13 +451,13 @@
   function appearanceHTML() {
     const mode = effMode();
     return `<h3>Appearance</h3>
-      <div class="seg" role="group" aria-label="Mode">${[["system", "Match device"], ["dark", "Dark"], ["light", "Light"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${state.settings.mode === k}">${l}</button>`).join("")}</div>
-      <div class="skins" role="group" aria-label="Theme">${SKINS.map((k) => {
+      <div class="seg mode-seg" role="group" aria-label="Mode">${[["dark", "Dark", "moon"], ["light", "Light", "sun"], ["system", "Match device", "device"]].map(([k, l, ic]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${state.settings.mode === k}">${svg(ic)}${l}</button>`).join("")}</div>
+      <div class="skins" role="group" aria-label="Theme">${[...SKINS].sort((a, b) => (b.id === "mist") - (a.id === "mist")).map((k) => {
         const c = k[mode], glow = k.glow?.[mode];
         return `<button type="button" class="skin${k.glass ? " glass" : ""}" data-act="sheet" data-k="skin:${k.id}" aria-pressed="${state.settings.skin === k.id}" aria-label="${esc(`${k.name} theme. ${k.note}`)}" style="${glow ? `--s-glow:${glow[0]};--s-glow-2:${glow[1]};` : ""}--s-bg:${c[0]};--s-card:${c[2]};--s-fg:${c[4]};--s-fg2:${c[5]};--s-accent:${c[7]};--s-ink:${c[9]};--s-font:${esc(k.display)}">
           <span class="skin-demo"><span class="skin-num">Aa</span><span class="skin-btn">Add</span></span>
           <span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>
-          <span class="skin-name">${esc(k.name)}</span><span class="skin-note">${esc(k.note)}</span></button>`;
+          <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
       }).join("")}</div>`;
   }
 
@@ -443,26 +469,22 @@
       title: "Settings",
       body: `
         <section class="set-group" id="set-appearance">${appearanceHTML()}</section>
-        <section class="set-group"><h3>Money</h3>
+        <section class="set-group" id="set-money"><h3>Money</h3>
           <label class="field"><span class="lab">Currency</span>${select("set-currency", CURRENCIES.map((c) => [c, `${c} · ${currencyName(c)}`]), s.currency, ' aria-describedby="h-currency"')}<span class="hint" id="h-currency">Totals are in this currency. Changing it doesn't convert amounts you've already entered. For a one-off in another currency, pick it next to the amount when you add the entry.</span></label>
           <div class="set-line"><span>Budgets<small>${s.budget ? `${esc(W(s.budget))} a month` : "No monthly budget"}${nb ? ` · ${plural(nb, "category budget")}` : ""}</small></span><button type="button" class="btn small" data-act="budgets">Edit budgets</button></div></section>
         <section class="set-group" id="set-remind-group">${remindHTML()}</section>
-        <section class="set-group"><h3>Categories</h3>
+        <section class="set-group" id="set-cats"><h3>Categories</h3>
           <p class="lab">Spending</p><div class="cat-list" id="set-cats-expense"></div>
           <p class="lab">Income</p><div class="cat-list" id="set-cats-income"></div>
           <div class="add-cat"><input class="input" id="set-newcat" maxlength="28" placeholder="New category name" autocomplete="off" aria-label="New category name" aria-describedby="e-newcat"><span class="select-wrap"><select id="set-newkind" class="select" aria-label="Kind of category"><option value="expense">Spending</option><option value="income">Income</option></select>${svg("down")}</span><button type="button" class="btn" data-act="add-cat">${svg("plus")}Add</button></div><p class="err" id="e-newcat" hidden></p></section>
-        <section class="set-group"><h3>Your data</h3>
+        <section class="set-group" id="set-data"><h3>Your data</h3>
           <p class="sync-line"><span class="sync-dot" id="sync-dot" data-s="${!storageOK && !cloud.col ? "nostore" : cloud.status}"></span><span id="sync-status">${esc(syncText())}</span></p>
           <p class="hint">${cloud.col ? "Only you can see what you save here." : "Data saved in this browser stays on this device. Clearing your browser data erases it, so download a backup now and then."}</p>
-          <div class="data-btns">
-            <button type="button" class="btn" data-act="import">${svg("upload")}Import from bank or CSV</button>
-            <button type="button" class="btn" data-act="export-csv">${svg("download")}Export CSV</button>
-            <button type="button" class="btn" data-act="backup">${svg("download")}Download backup</button>
-            <label class="btn">${svg("upload")}Restore backup<input type="file" id="set-restore" class="sr" accept=".json,application/json"></label>
-          </div>
+          ${dataCardsHTML()}
           <div id="data-confirm"></div>
           <div><button type="button" class="btn danger" data-act="erase">${svg("trash")}${state.sample ? "Clear sample data" : "Erase everything"}</button></div>
-        </section>`,
+        </section>
+        <section class="set-group" id="set-about">${aboutHTML()}</section>`,
       foot: `<button type="submit" class="btn primary">Done</button>`,
       onAct(k) {
         const [what, v] = k.split(":");
@@ -473,6 +495,7 @@
       },
       onMount(card) {
         renderSetCats();
+        mountSetNav(card);
         $("#set-currency", card).addEventListener("change", (e) => { state.settings.currency = e.target.value; commit(); });
         $("#set-newcat", card).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCategory(); } });
         $("#set-restore", card).addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readBackup(f); });
@@ -542,13 +565,13 @@
   }
   const csvCell = (v, text) => { let s = String(v ?? ""); if (text && /^[=+\-@\t\r]/.test(s)) s = "'" + s; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   function toCSV(entries = state.entries) {
-    const rows = [["Date", "Type", "Description", "Category", "Amount", "Currency", "Account", "To account", "Method", "Person", "Pay back by", "Note", "Recurring", "Original amount", "Original currency", "Rate"].join(",")];
+    const rows = [["Date", "Type", "Description", "Category", "Amount", "Currency", "Account", "To account", "Method", "Person", "Pay back by", "Note", "Recurring", "Original amount", "Original currency", "Rate", "Tags"].join(",")];
     const list = [...entries].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
     for (const e of list) {
       rows.push([
         e.date, TYPES[e.type].label, csvCell(entryTitle(e), true), csvCell(e.category ? catById(e.category).name : "", true), e.amount.toFixed(2), state.settings.currency,
         csvCell(acctName(e.account), true), csvCell(e.to ? acctName(e.to) : "", true), METHODS[e.method] || "", csvCell(e.person, true), e.due || "", csvCell(e.note, true), e.recurringId ? "Yes" : "",
-        e.cur ? e.orig.toFixed(2) : "", e.cur || "", e.cur ? e.rate : "",
+        e.cur ? e.orig.toFixed(2) : "", e.cur || "", e.cur ? e.rate : "", csvCell((e.tags || []).join(" "), true),
       ].join(","));
     }
     return rows.join("\r\n");

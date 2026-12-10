@@ -7,6 +7,7 @@
     else if (ui.view === "recurring") renderRecurring();
     else if (ui.view === "wallet") renderWallet();
     else renderInsights();
+    renderSelBar();
   }
   function renderBanner() {
     const el = $("#banner");
@@ -102,7 +103,7 @@
     if (!state.settings.alerts) return "";
     const list = budgetStatus(m).filter((b) => b.level >= 50).sort((a, b) => b.pct - a.pct);
     if (!list.length) return "";
-    return `<div class="alerts" role="list" aria-label="Budget alerts">${list.map((b) => `<button type="button" role="listitem" class="alert-chip lvl-${b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${b.level >= 100 ? `over by ${esc(W(b.spent - b.total))}` : `${Math.floor(b.pct)}% used, ${esc(W(b.total - b.spent))} left`}</span></button>`).join("")}</div>`;
+    return `<div class="alerts" role="group" aria-label="Budget alerts">${list.map((b) => `<button type="button" class="alert-chip lvl-${b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${b.level >= 100 ? `over by ${esc(W(b.spent - b.total))}` : `${Math.floor(b.pct)}% used, ${esc(W(b.total - b.spent))} left`}</span></button>`).join("")}</div>`;
   }
 
   /* ---------- home ---------- */
@@ -237,6 +238,7 @@
     else if (ty === "people") list = list.filter((e) => TYPES[e.type].person);
     else if (ty !== "all") list = list.filter((e) => e.type === ty);
     if (ui.actCat !== "all") list = list.filter((e) => e.category === ui.actCat);
+    if (ui.actTag) list = list.filter((e) => e.tags?.includes(ui.actTag));
     const q = ui.actQuery.trim().toLowerCase();
     if (q) list = list.filter((e) => searchText(e).includes(q));
     return list;
@@ -250,28 +252,31 @@
     const pinned = [];
     if (ui.actAccount) pinned.push(`<button type="button" class="chip" data-act="act-clear-acct" aria-pressed="true" aria-label="${esc(`Showing ${acctName(ui.actAccount)} only. Show every account`)}">${esc(acctName(ui.actAccount))}${svg("x")}</button>`);
     if (ui.actPerson) { const name = people().find((x) => x.key === ui.actPerson)?.name || ui.actPerson; pinned.push(`<button type="button" class="chip" data-act="act-clear-person" aria-pressed="true" aria-label="${esc(`Showing ${name} only. Show everyone`)}">${esc(name)}${svg("x")}</button>`); }
+    if (ui.actTag) pinned.push(`<button type="button" class="chip" data-act="act-tag" data-k="${esc(ui.actTag)}" aria-pressed="true" aria-label="${esc(`Showing #${ui.actTag} only. Show every tag`)}">#${esc(ui.actTag)}${svg("x")}</button>`);
     const seg = (k, label, cur, act) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${cur === k}">${label}</button>`;
     const searchWhat = all ? "everything" : p === "month" ? fMonthName(monthOf(ui.anchor)) : `this ${PERIOD_WORD[p]}`;
     $("#view-activity").innerHTML = `<div class="wrap view-body">
       <header class="view-head"><div><p class="eyebrow">Activity</p><h1 class="large-title">${esc(periodLabel(p, ui.anchor))}</h1><p class="view-sub" id="act-summary"></p></div>${all ? "" : periodNav(p)}</header>
-      <div class="toolbar act-tools">
+      <div class="toolbar">
         <label class="search"><span class="sr">Search entries</span>${svg("search")}<input id="act-search" type="search" placeholder="Search ${esc(searchWhat)}" value="${esc(ui.actQuery)}" autocomplete="off"></label>
-        <button type="button" class="btn" data-act="import">${svg("upload")}Import</button>
         <button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button>
       </div>
       <div class="toolbar">
         <div class="seg" role="group" aria-label="Period">${Object.entries(PERIODS).map(([k, l]) => seg(k, l, p, "act-period")).join("")}</div>
         <div class="seg" role="group" aria-label="Show as">${seg("list", "List", cal ? "calendar" : "list", "act-view")}${seg("calendar", `${svg("calendar")}Calendar`, cal ? "calendar" : "list", "act-view")}</div>
         <label class="select-wrap"><span class="sr">Payment method</span><select id="act-method" class="select">${opts([["", "Every method"], ...methodChoices()], ui.actMethod)}</select>${svg("down")}</label>
+        ${cal ? "" : `<button type="button" class="btn sel-btn" data-act="sel-mode" aria-pressed="${ui.selMode}">${svg("check")}${ui.selMode ? "Selecting" : "Select"}</button>`}
         ${cal ? "" : `<label class="select-wrap"><span class="sr">Sort entries</span><select id="act-sort" class="select">${opts([["new", "Newest first"], ["old", "Oldest first"], ["high", "Highest amount"], ["low", "Lowest amount"]], ui.actSort)}</select>${svg("down")}</label>`}
       </div>
-      <div class="chips" role="group" aria-label="Filter entries">${pinned.join("")}${tchip("all", "All")}${tchip("expense", "Spending")}${tchip("income", "Income")}${tchip("transfer", "Transfers")}${tchip("people", "People")}${cats.length ? `<span class="chip-sep" aria-hidden="true"></span>${cats.map(cchip).join("")}` : ""}</div>
+      <div class="chips" role="group" aria-label="Filter entries">${pinned.join("")}${tchip("all", "All")}${tchip("expense", "Spending")}${tchip("income", "Income")}${tchip("transfer", "Transfers")}${tchip("people", "People")}${cats.length ? `<span class="chip-sep" aria-hidden="true"></span>${cats.map(cchip).join("")}` : ""}${tagChips(periodEntries(p))}</div>
       <div id="act-list" class="exp-list"></div></div>`;
     renderActList();
+    renderSelBar();
   }
   function itemRow(e, withDate) {
     const v = entryVisual(e), a = entryAmount(e);
-    return `<button type="button" class="item" data-act="edit-entry" data-id="${esc(e.id)}"><span class="ico" style="--c:${v.color}">${svg(v.icon)}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
+    const sel = ui.selMode && ui.view === "activity", on = sel && ui.sel.has(e.id);
+    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
   }
   function renderActList() {
     const el = $("#act-list"); if (!el) return;
@@ -284,10 +289,10 @@
     bits.push(plural(found.length, "entry", "entries"));
     $("#act-summary").innerHTML = found.length ? bits.join(" · ") : "";
     if (ui.actView === "calendar" && p === "month") { el.innerHTML = calendarHTML(monthOf(ui.anchor), found); return; }
-    const filtered = ui.actType !== "all" || ui.actCat !== "all" || ui.actQuery.trim() || ui.actAccount || ui.actPerson || ui.actMethod;
+    const filtered = ui.actType !== "all" || ui.actCat !== "all" || ui.actQuery.trim() || ui.actAccount || ui.actPerson || ui.actMethod || ui.actTag;
     const where = all ? "" : p === "day" ? ` on ${fDateLong(ui.anchor)}` : p === "month" ? ` in ${fMonthName(monthOf(ui.anchor))}` : ` this ${PERIOD_WORD[p]}`;
     if (!found.length && !filtered) {
-      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day. Or bring in your bank statement.</p><div class="empty-btns"><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button><button type="button" class="btn" data-act="import">${svg("upload")}Import a file</button></div></div>`;
+      el.innerHTML = `<div class="empty"><h3>${all ? "Nothing logged yet" : `Nothing logged${esc(where)}`}</h3><p>Add what you spend, earn, move or lend as you go, and it lands here grouped by day.</p><button type="button" class="btn primary" data-act="add-entry">${svg("plus")}Add entry</button></div>`;
       return;
     }
     if (!found.length) {
@@ -356,7 +361,7 @@
     const paused = rows.length - active.length;
     const subs = subscriptions();
     const subsCard = subs.list.length ? `<section class="card subs" aria-label="Subscriptions">
-        <div class="card-head split"><div><h3>Subscriptions</h3><p><b>${esc(W(subs.monthly))}</b> a month · ${esc(W(subs.yearly))} a year · ${plural(subs.list.length, "active subscription")}</p></div><button type="button" class="btn small" data-act="rec-filter" data-f="subs">Show only these</button></div>
+        <div class="card-head split"><div><h2>Subscriptions</h2><p><b>${esc(W(subs.monthly))}</b> a month · ${esc(W(subs.yearly))} a year · ${plural(subs.list.length, "active subscription")}</p></div><button type="button" class="btn small" data-act="rec-filter" data-f="subs">Show only these</button></div>
         <div class="subs-list">${subs.list.map(({ r, st, monthly }) => `<button type="button" class="sub-chip" data-act="edit-rec" data-id="${esc(r.id)}"><span class="sub-name">${esc(r.name)}</span><span class="sub-amt">${esc(money(monthly))}<small>/mo</small></span><span class="sub-next">Next ${esc(fDate(st.due))}${r.frequency !== "monthly" ? ` · ${esc(FREQ[r.frequency].label.toLowerCase())}` : ""}</span></button>`).join("")}</div>
       </section>` : "";
     const seg = (k, label, n) => `<button type="button" data-act="rec-filter" data-f="${k}" aria-pressed="${ui.recFilter === k}">${esc(label)}<span class="count">${n}</span></button>`;
@@ -440,6 +445,7 @@
         ${kpi("Owed to you", W(wo.owed), wo.owed > 0 ? `By ${plural(ppl.filter((p) => p.balance > 0).length, "person", "people")}` : "Nobody owes you", wo.owed > 0 ? "good" : "")}
         ${kpi("Saved in goals", W(wo.goals), targets > 0 ? `${Math.round((wo.goals / targets) * 100)}% of ${W(targets)} in targets` : "No goals yet")}
       </div>
+      ${worthSection()}
       <section class="sec"><div class="sec-head"><div><h2>Accounts</h2><p>Where your money sits. Tap one to edit it or see its activity.</p></div><button type="button" class="btn" data-act="add-acct">${svg("plus")}Add account</button></div>
         ${accts.length ? `<div class="acct-grid">${accts.map((a) => acctCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>No accounts</h3><p>Add the places you keep money: cash, a bank account, a card.</p></div>`}</section>
       <section class="sec"><div class="sec-head"><div><h2>Goals</h2><p>Money you're putting aside for something. Add to a goal with a transfer.</p></div><button type="button" class="btn" data-act="add-goal">${svg("plus")}Add goal</button></div>

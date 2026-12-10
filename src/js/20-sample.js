@@ -85,9 +85,12 @@
       if ((i === 4 || i === 2) && `${m}-27` < t) push(`${m}-27`, "transfer", "", "", 150, "bank", { to: "goal-safety" });
     }
     const trip = addMonths(cur, -2);
-    spend(`${trip}-12`, "Train tickets", "travel", 128);
-    spend(`${trip}-13`, "Weekend hotel", "travel", 264, "card", { note: "Two nights by the coast" });
-    spend(`${trip}-13`, "Museum passes", "entertainment", 36);
+    spend(`${trip}-12`, "Train tickets", "travel", 128, "card", { tags: ["coast-trip"] });
+    spend(`${trip}-13`, "Weekend hotel", "travel", 264, "card", { note: "Two nights by the coast", tags: ["coast-trip"] });
+    spend(`${trip}-13`, "Museum passes", "entertainment", 36, "card", { tags: ["coast-trip"] });
+    spend(`${trip}-14`, "Seafood dinner", "food", 58, "card", { tags: ["coast-trip"] });
+    spend(addDays(t, -3), "Party supplies", "shopping", 34, "card", { tags: ["sams-birthday"] });
+    spend(addDays(t, -2), "Birthday cake", "food", 28, "card", { tags: ["sams-birthday"] });
     push(`${addMonths(cur, -1)}-18`, "income", "Logo design project", "freelance", 350, "bank");
     push(`${addMonths(cur, -3)}-09`, "income", "Sold my old bike", "other-in", 120, "cash");
     push(addDays(t, -9), "refund", "Returned jeans", "shopping", 48, "card");

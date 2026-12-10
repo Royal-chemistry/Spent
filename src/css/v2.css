@@ -8,7 +8,7 @@
 .poster-title { font-weight: var(--w-hero); letter-spacing: calc(-.028em * var(--ls)); }
 .sheet-head h2 { font-weight: var(--w-hero); letter-spacing: calc(-.025em * var(--ls)); }
 .amount-field input { font-weight: var(--w-hero); letter-spacing: calc(-.035em * var(--ls)); }
-.amount-field .sym, .row-head h2, .card-head h3, .empty h3 { font-weight: var(--w-head); }
+.amount-field .sym, .row-head h2, .card-head h2, .card-head h3, .empty h3 { font-weight: var(--w-head); }
 .kpi-value { font-weight: var(--w-head); letter-spacing: calc(-.03em * var(--ls)); }
 .tile-amt { font-weight: var(--w-head); letter-spacing: calc(-.02em * var(--ls)); }
 .rank { letter-spacing: calc(-.06em * var(--ls)); }
@@ -150,6 +150,45 @@
   .bfield { grid-template-columns: minmax(0, 1fr) 108px; }
 }
 .bb-copy > :nth-child(6) { animation-delay: .3s; }
+
+/* Wordmark as liquid glass: a clear, tinted body with a bright rim and a highlight across the top. */
+.topbar .brand {
+  --lg-hi: rgba(255, 255, 255, .95); --lg-hi: light-dark(rgba(255, 255, 255, .9), rgba(255, 255, 255, .95));
+  --lg-body: color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, .14));
+  --lg-body: light-dark(color-mix(in srgb, var(--accent) 34%, rgba(20, 30, 48, .1)), color-mix(in srgb, var(--accent) 30%, rgba(255, 255, 255, .14)));
+  --lg-edge: rgba(255, 255, 255, .6); --lg-edge: light-dark(color-mix(in srgb, var(--fg) 42%, transparent), rgba(255, 255, 255, .6));
+  --lg-drop: rgba(0, 0, 0, .4); --lg-drop: light-dark(rgba(20, 30, 50, .18), rgba(0, 0, 0, .4));
+  color: var(--fg);
+  background: linear-gradient(176deg, var(--lg-hi) 0%, color-mix(in srgb, var(--lg-hi) 55%, transparent) 34%, var(--lg-body) 48%, var(--lg-body) 72%, color-mix(in srgb, var(--lg-hi) 60%, transparent) 100%);
+  background-size: 100% 180%; background-position: 50% 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-text-stroke: 1px var(--lg-edge);
+  filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--lg-hi) 45%, transparent)) drop-shadow(0 5px 12px var(--lg-drop));
+  transition: background-position .6s cubic-bezier(.2, .8, .2, 1);
+}
+.topbar .brand:hover { background-position: 50% 70%; }
+
+/* Category and account icons as liquid glass: a tinted, see-through tile with a bright rim, a curved highlight and a soft coloured glow. */
+.ico, :root[data-glass] .ico {
+  position: relative; isolation: isolate; overflow: hidden; color: var(--fg);
+  background:
+    radial-gradient(120% 70% at 30% 110%, color-mix(in srgb, var(--fg) 10%, transparent) 0%, transparent 60%),
+    linear-gradient(160deg, color-mix(in srgb, var(--fg) 12%, transparent), color-mix(in srgb, var(--fg) 4%, transparent));
+  -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, .55),
+    inset 0 0 0 1px rgba(255, 255, 255, .2),
+    inset 0 0 0 1px color-mix(in srgb, var(--fg) 14%, transparent),
+    inset 0 -2px 4px rgba(0, 0, 0, .12),
+    0 6px 14px -8px rgba(0, 0, 0, .35);
+}
+.ico::before {
+  content: ""; position: absolute; inset: 1px 1px 48% 1px; z-index: -1; border-radius: inherit;
+  background: linear-gradient(180deg, rgba(255, 255, 255, .42), rgba(255, 255, 255, .06));
+  border-bottom-left-radius: 50% 30%; border-bottom-right-radius: 50% 30%;
+  pointer-events: none;
+}
+.ico svg { position: relative; z-index: 1; stroke-width: 1.9; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, .2)); }
 
 /* ================= glass themes ================= */
 /* A fixed, grainy haze sits behind the page, and surfaces turn see-through over it. Only themes marked glass use it. */

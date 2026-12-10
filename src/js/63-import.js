@@ -171,12 +171,12 @@
     const s = String(raw || "");
     if (/\bupi\b|@(ok|ybl|ibl|axl|paytm|apl|upi)\w*/i.test(s)) return "upi";
     if (/\b(neft|imps|rtgs|ach|nach|ecs|bank transfer|salary)\b/i.test(s)) return "bank";
-    if (/\b(atm|cash wdl|cash withdrawal|cwdr|nwd)\b/i.test(s)) return "cash";
+    if (/\b(atm|atw|cash wdl|cash withdrawal|cwdr|nwd)\b/i.test(s)) return "cash";
     if (/\b(pos|visa|mastercard|rupay|card|ecom)\b/i.test(s)) return acctType === "card" ? "credit" : "debit";
     if (IN_TYPES.has(type) && acctType === "bank") return "bank";
     return methodFor(acctType, state.settings.currency);
   }
-  const isAtm = (raw) => /\b(atm|cash wdl|cash withdrawal|cwdr|nwd)\b/i.test(String(raw || ""));
+  const isAtm = (raw) => /\b(atm|atw|cash wdl|cash withdrawal|cwdr|nwd)\b/i.test(String(raw || ""));
   const isReversal = (raw) => /\b(refund|reversal|reversed|cashback|rev)\b/i.test(String(raw || ""));
 
   /* Turns every row into an entry, or says why it couldn't. */
@@ -234,7 +234,7 @@
       const noteBits = [spentFile ? spentCol(r, "note") : col(r, "note"), !spentFile && title !== String(raw).trim() ? String(raw).trim() : ""].filter(Boolean);
       const e = {
         id: uid(), type, title: title === "Imported entry" ? "" : title, amount, category, date, account: acct.id, to, person, note: noteBits.join(" · ").slice(0, 140),
-        recurringId: null, method, due: spentFile && isDate(spentCol(r, "pay back by")) ? spentCol(r, "pay back by") : "",
+        recurringId: null, method, due: spentFile && isDate(spentCol(r, "pay back by")) ? spentCol(r, "pay back by") : "", tags: spentFile ? cleanTags(spentCol(r, "tags")) : [],
         ...(spentFile ? foreign({ cur: spentCol(r, "original currency"), orig: parseMoneyCell(spentCol(r, "original amount")), rate: parseRate(spentCol(r, "rate")) }, state.settings.currency) : { cur: "", orig: 0, rate: 0 }),
       };
       const key = `${e.date}|${e.amount}|${e.account}|${isIn(e) ? "in" : "out"}`;
@@ -250,10 +250,10 @@
     const imp = { name: "", rows: [], header: [], map: {}, opts: { account: (live.find((a) => a.type === "bank") || live[0] || {}).id || "", order: "dmy", negative: "out", skipDupes: true, atm: true } };
     let result = [];
     const pickStep = (msg = "") => `
-      <p class="sheet-intro">Bring in transactions from your bank's CSV or Excel download, or from a CSV exported from Spent. Most banks offer one under statements or account history.</p>
+      <p class="sheet-intro">Bring in transactions from your bank's CSV, Excel or PDF statement, or from a CSV exported from Spent. Most banks offer these under statements or account history.</p>
       <div class="import-drop">
-        <label class="btn primary">${svg("upload")}Choose a file<input type="file" id="imp-file" class="sr" accept=".csv,.txt,.tsv,.xlsx,.xls,text/csv,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
-        <span class="hint">CSV, TXT, XLSX or XLS</span>
+        <label class="btn primary">${svg("upload")}Choose a file<input type="file" id="imp-file" class="sr" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
+        <span class="hint">CSV, Excel or PDF</span>
       </div>
       <label class="field"><span class="lab">Or paste the rows here</span><textarea class="copybox" id="imp-paste" placeholder="Date,Description,Amount&#10;12/11/2026,Swiggy,-420"></textarea></label>
       <p class="err" id="imp-err"${msg ? "" : " hidden"}>${esc(msg)}</p>
@@ -310,10 +310,17 @@
             if (f.size > 15 * 1024 * 1024) { step("pick", "That file is over 15 MB. Export a shorter date range from your bank."); return; }
             $("#sheet-body").innerHTML = `<div class="loading" role="status"><span class="spinner" aria-hidden="true"></span>Reading ${esc(f.name)}…</div>`;
             try {
-              if (/\.xlsx?$/i.test(f.name)) loadRows(await sheetRows(await f.arrayBuffer()), f.name);
+              if (isPdf(f)) loadRows(await pdfRows(await f.arrayBuffer()), f.name);
+              else if (/\.xlsx?$/i.test(f.name)) loadRows(await sheetRows(await f.arrayBuffer()), f.name);
               else loadRows(parseDelimited(await f.text()), f.name);
             } catch (err) {
-              step("pick", err && /network|timeout|missing/.test(err.message) ? "The spreadsheet reader couldn't load. Check your connection, or save the file as CSV and try again." : "That file couldn't be read. Try saving it as CSV from your bank or spreadsheet app.");
+              const why = (err && err.message) || "", pdf = isPdf(f);
+              step("pick", {
+                "pdf-locked": "This PDF is locked with a password, and Spent never asks for passwords. Open it in your PDF app and save an unlocked copy, or download a CSV or Excel statement from your bank instead.",
+                "pdf-notext": "This PDF has no text in it, so it's probably a scan or a photo. Download the statement from your bank's website or app instead.",
+                "pdf-notable": "We couldn't find transactions in this PDF. Try your bank's CSV or Excel download, or paste the rows below.",
+                "pdf-bad": "That PDF couldn't be opened. It may be damaged, so try downloading it again.",
+              }[why] || (/network|timeout|missing/.test(why) ? (pdf ? "The PDF reader couldn't load. Check your connection and try again." : "The spreadsheet reader couldn't load. Check your connection, or save the file as CSV and try again.") : "That file couldn't be read. Try saving it as CSV from your bank or spreadsheet app."));
             }
             return;
           }
