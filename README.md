@@ -16,6 +16,8 @@ Use it at **[royal-chemistry.github.io/Spent](https://royal-chemistry.github.io/
 - **Recurring** covers bills, income and transfers, from weekly to yearly. Each can have an end date, be skipped once, or add itself on its due date. A subscriptions summary shows what they cost a month and a year.
 - **Wallet** shows accounts with running balances, savings goals with what to put aside each month and day, money lent and borrowed with pay-back dates and a Settle up button, and your net worth.
 - **Plan** suggests how to split your monthly take-home between needs, wants, saving and investing, worked out from your own numbers: how much your essentials cost, how many months your savings would cover, and whether you owe money. Each reason is shown. Pick the suggested split, a preset (50/30/20, Saver, Investor) or your own, choose which categories count as needs, and see each month planned against actual, with the last six months and how many kept to plan. Money moved into savings, goal and investment accounts counts as saved or invested.
+- **Invest** tracks SIPs, stocks, fixed and recurring deposits, PPF, gold and anything else: what you've put in, what it's worth, the gain, allocation by type, SIPs due and deposits maturing. Log each SIP as it goes out (it can also be recorded as a transfer so the Plan counts it), update values by hand, or let fixed and recurring deposits work out their value from the rate.
+- **Ask Claude** on the Invest page: questions about your investments, savings and plan, answered from a summary of your own numbers. It uses your own Anthropic API key, kept in this browser only (on claude.ai it uses Claude directly). General guidance, not financial advice.
 - **Budgets** for the whole month and for single categories, with alerts at 50%, 80% and 100%, and an option to carry last month's unused budget forward.
 - **Insights** for a week, a month or a year: spending by day or month, by category and by payment method, budgets, and money in against money out. "What stands out" flags a forecast for the month, categories running ahead of usual, unusually large purchases, small purchases that add up, subscription costs and comparisons with earlier months. Each says how it was worked out.
 - **Money health score** out of 100 from five parts (savings rate, budget discipline, spending consistency, debt and emergency savings), with tips and every formula shown. It isn't a credit score.
@@ -34,7 +36,8 @@ Keyboard: `N` adds an entry, `/` jumps to search.
 - Everything is saved in your browser's local storage, on the device you're using. Nothing is sent anywhere, and there's no account to sign up for.
 - Clearing your browser data erases it, so download a backup from Settings now and then.
 - Imported files are read on your device only. Spent never asks for bank logins, UPI PINs or passwords.
-- Insights, automatic categories and the health score are calculated from your own entries. No AI service is used and nothing leaves your device.
+- Insights, automatic categories and the health score are calculated from your own entries on your device.
+- Ask Claude is off until you connect it. Only when you send a question does Spent send Anthropic a summary (holdings, plan, monthly totals by bucket, savings, card dues and goals); entry titles, notes and people's names aren't sent. Your API key stays in this browser and isn't in backups or synced.
 - Everything typed or imported is checked and limited in length before it's saved, and shown as plain text.
 - The [privacy policy](https://royal-chemistry.github.io/Spent/privacy.html) lists the outside services the app loads (fonts, and the import and report tools) and what they can see. It's linked from Settings › About.
 

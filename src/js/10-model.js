@@ -119,6 +119,7 @@
     out.settings.alerts = set.alerts !== false;
     out.settings.remind = !!set.remind;
     out.settings.plan = cleanPlan(set.plan);
+    out.settings.invest = cleanInvest(set.invest);
     out.settings.rates = {};
     if (set.rates && typeof set.rates === "object") for (const [c, r] of Object.entries(set.rates)) if (CURRENCIES.includes(c) && Number(r) > 0 && Number(r) < 1e7) out.settings.rates[c] = Number(r);
     const hex = (c) => /^#[0-9a-f]{6}$/i.test(c);

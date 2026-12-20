@@ -15,6 +15,8 @@
       { label: "Add a savings goal", icon: "target", keys: "goal save saving", run: () => accountForm(null, true) },
       { label: "Edit budgets", icon: "target", keys: "budget limit", run: () => budgetSheet() },
       { label: "Edit your money plan", icon: "plan", keys: "plan planner split invest save income salary needs wants 50/30/20", run: () => planSheet() },
+      { label: "Add an investment", icon: "trend", keys: "invest investment sip mutual fund stock fd rd deposit ppf gold portfolio", run: () => holdingForm() },
+      { label: "Ask Claude about my money", icon: "spark2", keys: "ai claude ask chat advice assistant", run: () => { location.hash = "invest"; setTimeout(() => $("#ai-input")?.focus(), 80); } },
       { label: "Import or export in Settings", icon: "gear", keys: "import export csv excel pdf report statement bank upload download backup", run: () => openDataSettings() },
       { label: hideMoney ? "Show amounts" : "Hide amounts", icon: hideMoney ? "eye" : "eye-off", keys: "hide show privacy amounts blur", run: () => toggleHide() },
       { label: "Settings and themes", icon: "gear", keys: "settings theme dark light currency appearance", run: () => settingsSheet() },
@@ -23,6 +25,7 @@
       { label: "Go to Recurring", icon: "repeat", keys: "recurring bills page", run: go("recurring") },
       { label: "Go to Wallet", icon: "wallet", keys: "wallet accounts goals people page", run: go("wallet") },
       { label: "Go to Plan", icon: "plan", keys: "plan planner split invest save page", run: go("plan") },
+      { label: "Go to Invest", icon: "trend", keys: "invest investments portfolio sip page", run: go("invest") },
       { label: "Go to Insights", icon: "chart", keys: "insights charts report page", run: go("insights") },
     ];
     if (typeof yearReview === "function") A.splice(9, 0, { label: "Your year in review", icon: "spark", keys: "year review wrapped recap summary", run: () => yearReview() });

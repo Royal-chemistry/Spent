@@ -136,13 +136,13 @@ svg { flex: none; }
   .btn-add { width: 40px; padding: 0; justify-content: center; }
   .btn-add span { display: none; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: grid; grid-template-columns: repeat(7, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px);
     border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
-    padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px));
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-block: 9px 7px; font-size: 11px; font-weight: 600; color: var(--fg-3); text-decoration: none; }
+  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-block: 9px 7px; font-size: 10.5px; white-space: nowrap; min-width: 0; font-weight: 600; color: var(--fg-3); text-decoration: none; }
   .tabbar a svg { width: 22px; height: 22px; }
   .tabbar a[aria-current="page"] { color: var(--fg); }
   .tabbar a[aria-current="page"] svg { color: var(--accent); }
