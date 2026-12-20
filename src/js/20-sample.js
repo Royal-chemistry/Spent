@@ -22,6 +22,7 @@
       newAccount("card", "Credit card", "card", 0),
       newAccount("cash", "Cash", "cash", amt(120)),
       newAccount("savings", "Savings", "savings", amt(8000)),
+      newAccount("invest", "Index fund", "invest", amt(3000)),
       newAccount("goal-safety", "Emergency fund", "goal", amt(6400), { target: amt(10000), color: "#0F766E" }),
       newAccount("goal-trip", "Japan trip", "goal", amt(900), { target: amt(3500), deadline: `${addMonths(cur, 7)}-01`, color: "#BE123C" }),
     ];
@@ -42,6 +43,7 @@
       rec("expense", "Cloud storage", "subscriptions", 29.99, "yearly", 20, addMonths(cur, -11)),
       rec("income", "Salary", "salary", 4300, "monthly", 1, first, { account: "bank" }),
       rec("transfer", "Japan trip savings", "", 250, "monthly", 26, first, { account: "bank", to: "goal-trip" }),
+      rec("transfer", "Index fund", "", 300, "monthly", 5, first, { account: "bank", to: "invest" }),
     ];
     const push = (date, type, title, category, usd, account, extra = {}) => s.entries.push({ id: uid(), type, title, amount: amt(round2(usd)), category, date, account, to: "", person: "", note: "", recurringId: null, ...extra });
     const spend = (date, title, category, usd, account = "card", extra) => push(date, "expense", title, category, usd, account, extra);

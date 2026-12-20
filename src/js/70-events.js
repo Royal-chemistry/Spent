@@ -71,6 +71,9 @@
       }
       case "settings": settingsSheet(); break;
       case "budgets": budgetSheet(); break;
+      case "edit-plan": planSheet(); break;
+      case "plan-suggested": withUndo(() => { planOf().split = null; }, "Using the suggested split"); break;
+      case "plan-budget": { const pl = planFor(monthOf(todayISO())), n = Math.round(pl.amounts.need + pl.amounts.want); if (n > 0) withUndo(() => { state.settings.budget = n; }, `Monthly budget set to ${W(n)}`); break; }
       case "add-acct": accountForm(null, false); break;
       case "add-goal": accountForm(null, true); break;
       case "edit-acct": { const a = acct(); if (a) accountForm(a); break; }
