@@ -3896,7 +3896,10 @@ a.data-row:hover { background: var(--bg-hover); }
   const AI_KEY = "spent.ai";
   const AI_MODELS = [["claude-sonnet-5-5", "Claude Sonnet 5.5 (balanced)"], ["claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)"], ["claude-opus-5-5", "Claude Opus 5.5 (most capable)"]];
   const aiConf = () => { try { const v = JSON.parse(localStorage.getItem(AI_KEY) || "{}"); return { key: typeof v.key === "string" ? v.key : "", model: AI_MODELS.some(([m]) => m === v.model) ? v.model : AI_MODELS[0][0] }; } catch { return { key: "", model: AI_MODELS[0][0] }; } };
-  const hostAI = () => !!(window.claude && typeof window.claude.complete === "function");
+  /* On claude.ai the page asks Claude through the viewer's own plan, with no API key or credit needed. */
+  let hostSample = null;
+  if (window.claude && typeof window.claude.use === "function") window.claude.use("sample").then((s) => { if (s) { hostSample = s; if (ui.view === "invest") render(); } }).catch(() => {});
+  const hostAI = () => !!hostSample;
   const aiReady = () => hostAI() || !!aiConf().key;
   const ai = { chat: [], busy: false };
   const AI_STARTERS = ["Review my portfolio", "How much should I invest each month?", "Am I diversified enough?", "What should I do with deposits maturing soon?"];
@@ -3960,8 +3963,10 @@ a.data-row:hover { background: var(--bg-hover); }
       const history = ai.chat.filter((m) => !m.err).slice(-10);
       let text;
       if (hostAI()) {
-        const convo = history.map((m) => `${m.role === "user" ? "User" : "Assistant"}: ${m.text}`).join("\n\n");
-        text = await window.claude.complete(`${AI_SYSTEM}\n\n${ctx}\n\n${convo}\n\nAssistant:`);
+        const messages = history.map((m) => ({ role: m.role, content: m.text }));
+        messages[0] = { role: "user", content: `${AI_SYSTEM}\n\n${ctx}\n\n${messages[0].content}` };
+        try { text = (await hostSample(messages, { modelTier: "default", cache: false })).text; }
+        catch (err) { throw new Error(err?.code === "not_granted" ? "Claude wasn't allowed for this page. Allow it when asked, then try again." : err?.code === "rate_limited" ? "You've reached your Claude usage limit for now. Try again later." : err?.message || "Claude couldn't answer."); }
       } else {
         const { key, model } = aiConf();
         const messages = history.map((m) => ({ role: m.role, content: m.text }));
