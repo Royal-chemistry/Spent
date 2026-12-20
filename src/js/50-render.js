@@ -1,11 +1,12 @@
   /* ================= rendering ================= */
-  const VIEWS = ["home", "activity", "recurring", "wallet", "insights"];
+  const VIEWS = ["home", "activity", "recurring", "wallet", "plan", "insights"];
   function render() {
     renderBanner();
     if (ui.view === "home") renderHome();
     else if (ui.view === "activity") renderActivity();
     else if (ui.view === "recurring") renderRecurring();
     else if (ui.view === "wallet") renderWallet();
+    else if (ui.view === "plan") renderPlan();
     else renderInsights();
     renderSelBar();
   }
