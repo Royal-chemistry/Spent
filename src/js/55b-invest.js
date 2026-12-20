@@ -19,6 +19,7 @@
       if (h.monthly > 0) bits.push(`${W(h.monthly)} a month${h.day ? ` on the ${ordinal(h.day)}` : ""}`);
       if (h.rate > 0) bits.push(`${h.rate}%`);
       if (h.maturity) bits.push(`${h.maturity < t ? "Matured" : "Matures"} ${fDate(h.maturity)}`);
+      if (loansOf().some((l) => l.against === h.id && l.outstanding > 0)) bits.push("Pledged for a loan");
       return `<div class="inv-row" style="--c:${T.color}">
         <button type="button" class="inv-main" data-act="inv-edit" data-id="${esc(h.id)}"><span class="ico" style="--c:${T.color}">${svg("trend")}</span>
           <span class="min0"><b>${esc(h.name)}</b><small>${esc(bits.join(" · "))}</small></span></button>
@@ -42,16 +43,82 @@
     $("#view-invest").innerHTML = `<div class="wrap view-body">
       <header class="view-head"><div><p class="eyebrow">Invest</p><h1 class="large-title">Your investments</h1><p class="view-sub">What you've put in, what it's worth and what's next. Ask Claude to look over it with you.</p></div></header>
       ${list.length ? `<div class="kpis">
-        ${kpi("Current value", W(pf.value), `${plural(list.length, "holding")}`)}
+        ${kpi("Current value", W(pf.value), pf.owed > 0 ? `${W(pf.net)} after ${W(pf.owed)} of loans` : `${plural(list.length, "holding")}`)}
         ${kpi("Invested", W(pf.invested), "Total put in")}
         ${kpi("Gain", `${pf.gain < 0 ? "−" : ""}${W(Math.abs(pf.gain))}`, pf.invested > 0 ? pctText(pf.pct) + " overall" : "–", pf.gain > 0 ? "good" : pf.gain < 0 ? "bad" : "")}
         ${kpi("Every month", W(pf.monthly), "SIPs and deposits")}
       </div>` : ""}
       ${body}
+      ${loansCard(pf, t)}
       ${aiCard()}
     </div>`;
     const inp = $("#ai-input"); if (inp && keep) inp.value = keep;
     const log = $("#ai-log"); if (log) log.scrollTop = log.scrollHeight;
+  }
+  function loansCard(pf, t) {
+    const loans = loansOf(), byId = new Map(pf.rows.map((r) => [r.h.id, r]));
+    const row = (l) => {
+      const r = byId.get(l.against), ltv = r && r.value > 0 ? l.outstanding / r.value : null;
+      const bits = [l.lender || "Loan"];
+      if (r) bits.push(`Against ${r.h.name}`);
+      if (l.rate) bits.push(`${l.rate}%`);
+      if (l.emi) bits.push(`${W(l.emi)} a month${l.day ? ` on the ${ordinal(l.day)}` : ""}`);
+      if (l.end) bits.push(`Ends ${fDate(l.end)}`);
+      const paid = l.amount > 0 ? Math.max(0, Math.min(100, ((l.amount - l.outstanding) / l.amount) * 100)) : 0;
+      return `<div class="inv-row loan" style="--c:#BE123C">
+        <button type="button" class="inv-main" data-act="loan-edit" data-id="${esc(l.id)}"><span class="ico" style="--c:#BE123C">${svg("coins")}</span>
+          <span class="min0"><b>${esc(l.name)}</b><small>${esc(bits.join(" · "))}</small>${l.amount > 0 ? `<span class="meter good" role="img" aria-label="${esc(`${Math.round(paid)}% repaid`)}"><i style="width:${paid}%"></i></span>` : ""}</span></button>
+        <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Outstanding"}</small></span>
+        <span class="inv-btns">${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
+    };
+    return `<section class="card loans-card"><div class="card-head split"><div><h3>Loans</h3><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
+      ${loans.length ? `<div class="inv-list">${loans.map(row).join("")}</div>` : ""}</section>`;
+  }
+  function loanForm(l = null) {
+    const d = l || { name: "", lender: "", against: "", amount: 0, outstanding: 0, rate: 0, emi: 0, day: 0, start: todayISO(), end: "", note: "" };
+    const pledgeable = investOf().holdings.filter((h) => h.type === "fd" || h.type === "mf" || h.id === d.against);
+    const num = (v) => (v ? esc(String(v)) : "");
+    const inp = (id, label, v, ph, extra = "") => `<label class="field"><span class="lab">${label}</span><input class="input" id="${id}" value="${v}" placeholder="${esc(ph)}" autocomplete="off"${extra}></label>`;
+    openSheet({
+      title: l ? "Edit loan" : "Add a loan",
+      body: `<label class="field"><span class="lab">Name</span><input class="input" id="ln-name" value="${esc(d.name)}" placeholder="e.g. Loan against FD" autocomplete="off" autofocus><span class="err" id="e-ln-name" hidden></span></label>
+        <label class="field"><span class="lab">Taken against</span>${select("ln-against", [["", "Nothing (not secured by an investment)"], ...pledgeable.map((h) => [h.id, `${h.name} (${INV_TYPES[h.type].label})`])], d.against)}<span class="hint">${pledgeable.length ? "Pick the FD or mutual fund pledged for this loan." : "Add your FD or mutual funds on the Invest page to link a loan to them."}</span></label>
+        <div class="grid2">${inp("ln-lender", "Lender", esc(d.lender), "e.g. SBI")}${inp("ln-rate", "Interest % a year", num(d.rate), "e.g. 7.45", ' inputmode="decimal"')}</div>
+        <div class="grid2">${inp("ln-amount", "Amount borrowed", num(d.amount), "e.g. 40000", ' inputmode="decimal"')}${inp("ln-out", "Still to repay", num(d.outstanding), "Leave empty if same", ' inputmode="decimal"')}</div>
+        <div class="grid2">${inp("ln-emi", "Monthly payment <span class=\"opt-lab\">(optional)</span>", num(d.emi), "EMI or interest", ' inputmode="decimal"')}${inp("ln-day", "Day of month", num(d.day), "e.g. 10", ' inputmode="numeric"')}</div>
+        <div class="grid2">${inp("ln-start", "Taken on", esc(d.start), "", ' type="date"')}${inp("ln-end", "Ends <span class=\"opt-lab\">(optional)</span>", esc(d.end), "", ' type="date"')}</div>
+        ${inp("ln-note", "Note <span class=\"opt-lab\">(optional)</span>", esc(d.note), "e.g. Overdraft against FD, interest only")}`,
+      foot: l ? FOOT_EDIT() : FOOT_ADD("Add"),
+      onDelete: l ? () => { withUndo(() => { investOf().loans = loansOf().filter((x) => x.id !== l.id); }, `${l.name} removed`); closeSheet(); } : null,
+      onSubmit() {
+        const name = val("ln-name");
+        if (!name) { showErr("e-ln-name", "Give it a name."); return stop("ln-name"); }
+        const amt = (id) => { const r = val(id); return r ? parseAmount(r) : 0; };
+        const amount = amt("ln-amount"), outstanding = val("ln-out") ? amt("ln-out") : amount;
+        const c = cleanLoan({ ...(l || {}), id: l ? l.id : uid(), name, lender: val("ln-lender"), against: val("ln-against"), amount, outstanding, rate: Number(val("ln-rate").replace(",", ".")) || 0, emi: amt("ln-emi"), day: val("ln-day"), start: val("ln-start"), end: val("ln-end"), note: val("ln-note"), log: l ? l.log : [] });
+        const all = loansOf();
+        if (l) all[all.findIndex((x) => x.id === l.id)] = c; else all.push(c);
+        commit(); toast(l ? "Saved" : `${c.name} added`);
+      },
+    });
+  }
+  /* A payment splits into interest (worked out from the rate, editable) and the rest, which lowers what's still owed. */
+  function loanPaySheet(l) {
+    const intr = loanInterest(l);
+    openSheet({
+      title: `Payment on ${l.name}`,
+      body: `<div class="grid2"><label class="field"><span class="lab">Amount paid</span><input class="input" id="lp-amt" inputmode="decimal" value="${esc(String(l.emi || ""))}" autocomplete="off" autofocus><span class="err" id="e-lp" hidden></span></label>
+        <label class="field"><span class="lab">Date</span><input class="input" id="lp-date" type="date" value="${todayISO()}"></label></div>
+        <label class="field"><span class="lab">Of which interest</span><input class="input" id="lp-int" inputmode="decimal" value="${intr ? esc(String(intr)) : "0"}" autocomplete="off"><span class="hint">About ${esc(W(intr))} a month at ${l.rate}% on ${esc(W(l.outstanding))}. The rest lowers what you owe.</span></label>`,
+      foot: FOOT_ADD("Log it"),
+      onSubmit() {
+        const a = parseAmount(val("lp-amt")), i = Math.max(0, parseAmount(val("lp-int")) || 0), date = isDate(val("lp-date")) ? val("lp-date") : todayISO();
+        if (!(a > 0)) { showErr("e-lp", "Enter the amount paid."); return stop("lp-amt"); }
+        if (i > a) { showErr("e-lp", "Interest can't be more than the payment."); return stop("lp-int"); }
+        const x = loansOf().find((v) => v.id === l.id); if (!x) return;
+        withUndo(() => { x.outstanding = round2(Math.max(0, x.outstanding - (a - i))); x.log.push({ d: date, a, i }); }, x.outstanding - (a - i) <= 0 ? `${x.name} repaid` : `${W(a)} logged. ${W(Math.max(0, x.outstanding - (a - i)))} left`);
+      },
+    });
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
 
@@ -165,6 +232,10 @@
       lines.push(`- ${h.name} [${INV_TYPES[h.type].label}]: invested ${f(r.invested)}, value ${f(r.value)} (${r.invested > 0 ? pctText((r.value - r.invested) / r.invested) : "n/a"})${h.monthly ? `, ${f(h.monthly)}/month${h.day ? ` on day ${h.day}` : ""}` : ""}${h.rate ? `, ${h.rate}% p.a.` : ""}${h.start ? `, started ${h.start}` : ""}${h.maturity ? `, matures ${h.maturity}` : ""}`);
     }
     lines.push(`Total: invested ${f(pf.invested)}, value ${f(pf.value)}, regular contributions ${f(pf.monthly)}/month.`);
+    if (loansOf().length) {
+      lines.push("", "LOANS");
+      for (const l of loansOf()) { const h = investOf().holdings.find((x) => x.id === l.against); lines.push(`- ${l.name}${l.lender ? ` (${l.lender})` : ""}: borrowed ${f(l.amount)}, outstanding ${f(l.outstanding)}${l.rate ? `, ${l.rate}% p.a.` : ""}${l.emi ? `, pays ${f(l.emi)}/month` : ""}${h ? `, secured against ${h.name}` : ""}${l.end ? `, ends ${l.end}` : ""}`); }
+    }
     const plan = planFor(m);
     lines.push("", "MONEY PLAN", `Monthly take-home used: ${f(plan.income.amount)}. Split needs/wants/save/invest: ${BUCKET_IDS.map((b) => plan.split[b] + "%").join(" / ")}.`);
     for (let i = 1; i <= 3; i++) {
@@ -224,6 +295,9 @@
       case "inv-edit": { const x = h(); if (x) holdingForm(x); break; }
       case "inv-log": { const x = h(); if (x) logSheet(x); break; }
       case "inv-value": { const x = h(); if (x) valueSheet(x); break; }
+      case "loan-add": loanForm(); break;
+      case "loan-edit": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanForm(x); break; }
+      case "loan-pay": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanPaySheet(x); break; }
       case "ai-ask": askClaude(el.dataset.q); break;
       case "ai-clear": ai.chat = []; render(); break;
     }

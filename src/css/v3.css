@@ -387,3 +387,5 @@ a.data-row:hover { background: var(--bg-hover); }
 .ai-form { display: flex; gap: 8px; }
 .ai-form .btn { height: 46px; width: 46px; padding: 0; flex: none; }
 .ai-form .btn svg { width: 18px; height: 18px; }
+.loans-card { margin-top: 14px; }
+.inv-row.loan .meter { display: block; margin-top: 6px; max-width: 220px; }
