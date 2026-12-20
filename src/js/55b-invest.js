@@ -122,27 +122,23 @@
   }
 
   /* ---------- Claude ----------
-     On claude.ai the page can ask Claude directly. Anywhere else it uses the person's own Anthropic API key, which is
-     kept in this browser only: never in backups, never synced. Nothing is sent until the person asks a question. */
-  const AI_KEY = "spent.ai";
-  const AI_MODELS = [["claude-sonnet-5-5", "Claude Sonnet 5.5 (balanced)"], ["claude-haiku-5-5", "Claude Haiku 5.5 (cheapest)"], ["claude-opus-5-5", "Claude Opus 5.5 (most capable)"]];
-  const aiConf = () => { try { const v = JSON.parse(localStorage.getItem(AI_KEY) || "{}"); return { key: typeof v.key === "string" ? v.key : "", model: AI_MODELS.some(([m]) => m === v.model) ? v.model : AI_MODELS[0][0] }; } catch { return { key: "", model: AI_MODELS[0][0] }; } };
-  /* On claude.ai the page asks Claude through the viewer's own plan, with no API key or credit needed. */
+     Off until turned on in Settings. On claude.ai the page asks Claude through the viewer's own plan and answers here.
+     Anywhere else it opens a Claude chat with the question and a summary copied, so it's still free on their plan.
+     Nothing is sent or copied until the person asks a question. */
   let hostSample = null;
   if (window.claude && typeof window.claude.use === "function") window.claude.use("sample").then((s) => { if (s) { hostSample = s; if (ui.view === "invest") render(); } }).catch(() => {});
   const hostAI = () => !!hostSample;
-  const aiReady = () => hostAI() || !!aiConf().key;
   const ai = { chat: [], busy: false };
   const AI_STARTERS = ["Review my portfolio", "How much should I invest each month?", "Am I diversified enough?", "What should I do with deposits maturing soon?"];
 
   function aiCard() {
+    if (!state.settings.ai) return "";
     const msgs = ai.chat.map((m) => `<div class="ai-msg ${m.role === "user" ? "me" : "bot"}${m.err ? " err" : ""}">${m.role === "user" ? esc(m.text) : mdLite(m.text)}</div>`).join("");
-    return `<section class="card ai-card"><div class="card-head split"><div><h3><span class="ai-mark">${svg("spark2")}</span>Ask Claude</h3><p>${aiReady() ? "Claude sees a summary of your investments, plan and recent months, only when you send a question." : "Connect Claude with your own Anthropic API key to get answers about your money."}</p></div>
-        <span class="ai-tools">${ai.chat.length ? `<button type="button" class="btn small" data-act="ai-clear">Clear</button>` : ""}${hostAI() ? "" : `<button type="button" class="icon-btn sm" data-act="ai-settings" aria-label="Claude settings">${svg("gear")}</button>`}</span></div>
-      ${aiReady() ? `${msgs ? `<div class="ai-log" id="ai-log" aria-live="polite">${msgs}${ai.busy ? `<div class="ai-msg bot typing">Thinking…</div>` : ""}</div>` : `<div class="ai-starters">${AI_STARTERS.map((s) => `<button type="button" class="chip" data-act="ai-ask" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
-        <form class="ai-form" id="ai-form"><input class="input" id="ai-input" placeholder="Ask about your investments, savings or plan" autocomplete="off" maxlength="600" aria-label="Question for Claude"${ai.busy ? " disabled" : ""}><button type="submit" class="btn primary" aria-label="Send"${ai.busy ? " disabled" : ""}>${svg("send")}</button></form>
-        <p class="hint">General guidance from an AI, not financial advice. Check anything important with a licensed advisor.</p>`
-        : `<button type="button" class="btn primary" data-act="ai-settings">${svg("spark2")}Connect Claude</button>`}
+    return `<section class="card ai-card"><div class="card-head split"><div><h3><span class="ai-mark">${svg("spark2")}</span>Ask Claude</h3><p>${hostAI() ? "Claude sees a summary of your investments, plan and recent months, only when you send a question." : "Opens a Claude chat with your question and a summary of your investments, plan and recent months copied, ready to paste."}</p></div>
+        <span class="ai-tools">${ai.chat.length ? `<button type="button" class="btn small" data-act="ai-clear">Clear</button>` : ""}</span></div>
+      ${msgs ? `<div class="ai-log" id="ai-log" aria-live="polite">${msgs}${ai.busy ? `<div class="ai-msg bot typing">Thinking…</div>` : ""}</div>` : `<div class="ai-starters">${AI_STARTERS.map((s) => `<button type="button" class="chip" data-act="ai-ask" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
+      <form class="ai-form" id="ai-form"><input class="input" id="ai-input" placeholder="Ask about your investments, savings or plan" autocomplete="off" maxlength="600" aria-label="Question for Claude"${ai.busy ? " disabled" : ""}><button type="submit" class="btn primary" aria-label="${hostAI() ? "Send" : "Ask in Claude"}"${ai.busy ? " disabled" : ""}>${svg("send")}</button></form>
+      <p class="hint">General guidance from an AI, not financial advice. Check anything important with a licensed advisor.</p>
     </section>`;
   }
   /* Escapes first, then allows **bold** and simple lists, so nothing in a reply can become markup. */
@@ -185,58 +181,39 @@
   }
   const AI_SYSTEM = "You are Claude, built into Spent, a personal money tracker. Help the user understand and organise their own savings, spending and investments using the data provided. Be concrete and use their numbers. Keep answers short: a few short paragraphs or a brief list, plain text, **bold** sparingly. Give general, educational guidance and explain the reasoning and trade-offs; you are not a licensed financial advisor, so don't tell them to buy or sell specific securities and say when something needs a professional. Don't invent figures that aren't in the data; say what's missing instead.";
 
+  /* Away from claude.ai: copy the question with the summary and open a new Claude chat to paste it into. */
+  async function askInClaude(q) {
+    const prompt = `${AI_SYSTEM.replace("built into Spent", "helping with Spent")}\n\nHere is my financial data from Spent:\n\n${aiContext()}\n\nMy question: ${q}`;
+    let copied = false;
+    try { await navigator.clipboard.writeText(prompt); copied = true; } catch { /* not allowed here */ }
+    const w = window.open(copied ? "https://claude.ai/new" : "https://claude.ai/new?q=" + encodeURIComponent(prompt), "_blank", "noopener");
+    if (!w && !copied) { toast("Your browser blocked the Claude tab. Allow pop-ups for this site and try again."); return; }
+    toast(copied ? "Copied. Paste it into the Claude chat (Ctrl V) and send." : "Opened in Claude");
+  }
   async function askClaude(q) {
     q = String(q || "").trim().slice(0, 600);
     if (!q || ai.busy) return;
+    if (!hostAI()) { askInClaude(q); return; }
     ai.chat.push({ role: "user", text: q }); ai.busy = true; render();
     try {
       const ctx = `Here is my financial data from Spent:\n\n${aiContext()}`;
-      const history = ai.chat.filter((m) => !m.err).slice(-10);
+      const messages = ai.chat.filter((m) => !m.err).slice(-10).map((m) => ({ role: m.role, content: m.text }));
+      messages[0] = { role: "user", content: `${AI_SYSTEM}\n\n${ctx}\n\n${messages[0].content}` };
       let text;
-      if (hostAI()) {
-        const messages = history.map((m) => ({ role: m.role, content: m.text }));
-        messages[0] = { role: "user", content: `${AI_SYSTEM}\n\n${ctx}\n\n${messages[0].content}` };
-        try { text = (await hostSample(messages, { modelTier: "default", cache: false })).text; }
-        catch (err) { throw new Error(err?.code === "not_granted" ? "Claude wasn't allowed for this page. Allow it when asked, then try again." : err?.code === "rate_limited" ? "You've reached your Claude usage limit for now. Try again later." : err?.message || "Claude couldn't answer."); }
-      } else {
-        const { key, model } = aiConf();
-        const messages = history.map((m) => ({ role: m.role, content: m.text }));
-        messages[0] = { role: "user", content: `${ctx}\n\n${messages[0].content}` };
-        const res = await fetch("https://api.anthropic.com/v1/messages", {
-          method: "POST",
-          headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
-          body: JSON.stringify({ model, max_tokens: 1200, system: AI_SYSTEM, messages }),
-        });
-        const j = await res.json().catch(() => ({}));
-        if (!res.ok) throw new Error(res.status === 401 ? "That API key wasn't accepted. Check it in Claude settings." : res.status === 429 ? "Too many requests, or your Anthropic credit has run out. Try again in a moment." : j?.error?.message || `Claude couldn't answer (error ${res.status}).`);
-        text = (j.content || []).filter((c) => c.type === "text").map((c) => c.text).join("\n");
-      }
+      try { text = (await hostSample(messages, { modelTier: "default", cache: false })).text; }
+      catch (err) { throw new Error(err?.code === "not_granted" ? "Claude wasn't allowed for this page. Allow it when asked, then try again." : err?.code === "rate_limited" ? "You've reached your Claude usage limit for now. Try again later." : err?.message || "Claude couldn't answer."); }
       ai.chat.push({ role: "assistant", text: String(text || "No answer came back.").trim() });
     } catch (e) {
-      ai.chat.push({ role: "assistant", err: true, text: e?.message && !/fetch/i.test(e.message) ? e.message : "Couldn't reach Claude. Check your connection and try again." });
+      ai.chat.push({ role: "assistant", err: true, text: e?.message || "Couldn't reach Claude. Try again." });
     } finally {
       ai.busy = false;
       if (ui.view === "invest") render();
       setTimeout(() => $("#ai-input")?.focus({ preventScroll: true }), 30);
     }
   }
-  function aiSettings() {
-    const c = aiConf();
-    openSheet({
-      title: "Connect Claude",
-      body: `<p class="sheet-intro">Spent uses your own Anthropic API key to ask Claude. The key is saved in this browser only. It isn't in backups or exports, and isn't synced. Usage is billed to your Anthropic account, usually a fraction of a rupee per question.</p>
-        <label class="field"><span class="lab">API key</span><input class="input" id="ai-key" type="password" value="${esc(c.key)}" placeholder="sk-ant-…" autocomplete="off" spellcheck="false"><span class="hint">Create one at console.anthropic.com under API keys.</span><span class="err" id="e-ai-key" hidden></span></label>
-        <label class="field"><span class="lab">Model</span>${select("ai-model", AI_MODELS, c.model)}</label>
-        <p class="hint">When you send a question, Spent sends Claude a summary: your holdings, plan, monthly totals by bucket, savings, card dues and goals. Entry titles, notes and people's names aren't sent.</p>`,
-      foot: c.key ? FOOT_EDIT(`${svg("trash")}Remove key`) : FOOT_ADD("Connect"),
-      onDelete: c.key ? () => { try { localStorage.removeItem(AI_KEY); } catch { /* ignore */ } closeSheet(); render(); toast("Key removed from this browser"); } : null,
-      onSubmit() {
-        const key = val("ai-key");
-        if (!/^sk-ant-[\w-]{20,}$/.test(key)) { showErr("e-ai-key", "That doesn't look like an Anthropic API key. It starts with sk-ant-."); return stop("ai-key"); }
-        try { localStorage.setItem(AI_KEY, JSON.stringify({ key, model: val("ai-model") })); } catch { showErr("e-ai-key", "This browser isn't letting Spent save the key."); return false; }
-        render(); toast("Claude connected");
-      },
-    });
+  /* The Settings section that turns Ask Claude on or off. */
+  function aiSetHTML() {
+    return `<h3>Claude</h3><label class="check"><input type="checkbox" id="set-ai"${state.settings.ai ? " checked" : ""}><span>Ask Claude on the Invest page<small>${hostAI() ? "Answers here using your Claude plan." : "Opens a Claude chat with your question and a summary copied, free on your Claude plan."} Nothing is sent until you ask. Not financial advice.</small></span></label>`;
   }
 
   document.addEventListener("click", (e) => {
@@ -247,7 +224,6 @@
       case "inv-edit": { const x = h(); if (x) holdingForm(x); break; }
       case "inv-log": { const x = h(); if (x) logSheet(x); break; }
       case "inv-value": { const x = h(); if (x) valueSheet(x); break; }
-      case "ai-settings": aiSettings(); break;
       case "ai-ask": askClaude(el.dataset.q); break;
       case "ai-clear": ai.chat = []; render(); break;
     }
@@ -257,6 +233,6 @@
     e.preventDefault();
     const inp = $("#ai-input"), q = inp?.value.trim();
     if (!q) { inp?.focus(); return; }
-    inp.value = "";
+    if (hostAI()) inp.value = "";
     askClaude(q);
   });

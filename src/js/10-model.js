@@ -118,6 +118,7 @@
     out.settings.carry = !!set.carry;
     out.settings.alerts = set.alerts !== false;
     out.settings.remind = !!set.remind;
+    out.settings.ai = !!set.ai;
     out.settings.plan = cleanPlan(set.plan);
     out.settings.invest = cleanInvest(set.invest);
     out.settings.rates = {};
