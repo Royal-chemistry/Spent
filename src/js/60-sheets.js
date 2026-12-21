@@ -52,7 +52,7 @@
     const d = item
       ? { type: item.type, amount: String(item.cur ? item.orig : item.amount), title: item.title, category: item.category, date: item.date, account: item.account, to: item.to, person: item.person, note: item.note, method: item.method, due: item.due, cur: item.cur || "", rate: item.cur ? String(item.rate) : "", tags: (item.tags || []).join(", ") }
       : { type: TYPES[preset.type] ? preset.type : "expense", amount: preset.amount ? String(preset.amount) : "", cur: preset.cur && preset.cur !== state.settings.currency ? preset.cur : "", rate: preset.cur && state.settings.rates?.[preset.cur] ? String(state.settings.rates[preset.cur]) : "", title: preset.title || "", category: preset.category || "", date: preset.date || todayISO(), account: preset.account || "", to: preset.to || "", person: preset.person || "", note: "", method: preset.method || "", due: "", tags: cleanTags(preset.tags).join(", "), split: !!(preset.split || preset.splitWith), splitWith: (preset.splitWith || "").trim() };
-    let methodTouched = !!(item || preset.method), catTouched = !!(item || preset.category), catTimer = 0;
+    let methodTouched = !!(item || preset.method), catTouched = !!(item || preset.category), catTimer = 0, quickTitle = "";
     const pool = () => state.accounts.filter((a) => !a.archived || a.id === d.account || a.id === d.to);
     const fix = () => { // keep the draft valid for its type
       const T = TYPES[d.type], list = pool();
@@ -108,7 +108,8 @@
           if (!text || (!q.amount && !q.title && !q.person)) { const h = $("#e-quick"); if (h) h.textContent = "Type something like “Spent ₹250 on food today” first."; $("#f-quick")?.focus(); return; }
           Object.assign(d, { type: q.type, date: q.date });
           if (q.amount) d.amount = String(q.amount);
-          if (q.title) d.title = q.title;
+          if (q.title || (quickTitle && d.title === quickTitle)) d.title = q.title || ""; // a second fill replaces what the first one wrote
+          quickTitle = q.title || "";
           if (q.category) { d.category = q.category; catTouched = true; }
           if (q.account) d.account = q.account;
           if (q.to) d.to = q.to;
@@ -157,6 +158,7 @@
         if (d.cur) state.settings.rates = { ...(state.settings.rates || {}), [d.cur]: rate };
         if (T.cat) ui.lastCat[T.cat] = d.category;
         ui.lastAccount = d.account;
+        savePrefs();
         if (!item && d.type === "expense" && d.split) {
           const names = splitNames(d.splitWith);
           showErr("e-split", names.length ? "" : "Add who you split it with, or untick Split this bill.");
@@ -174,7 +176,9 @@
           commit(); msg = "Saved";
           if (e && offerFixAll(e, oldCat)) return;
         } else {
-          state.entries.push({ id: uid(), ...data, recurringId: null });
+          const nid = uid();
+          state.entries.push({ id: nid, ...data, recurringId: null });
+          markFresh(nid);
           commit();
           msg = m === monthOf(todayISO()) ? `${entryTitle(data)} added` : `${entryTitle(data)} added to ${fMonth(m)}`;
         }
@@ -195,7 +199,13 @@
             if (hint) { hint.textContent = g.from === "history" ? "Picked from your past entries. Tap another to change it." : "Picked from the words you typed. Tap another to change it."; hint.hidden = false; }
           }, 220);
         });
-        card.addEventListener("keydown", (e) => { if (e.target.id === "f-quick" && e.key === "Enter") { e.preventDefault(); sheetAct?.("fill"); } });
+        card.addEventListener("keydown", (e) => {
+          if (e.target.id === "f-quick" && e.key === "Enter") { e.preventDefault(); sheetAct?.("fill"); }
+          if (e.target.id === "f-amount" && e.key === "Enter" && amountHasWords(e.target.value)) { e.preventDefault(); amountToQuick(); }
+        });
+        // "120 coffee" typed straight into the amount: read it like the quick box does
+        const amountToQuick = () => { const a = $("#f-amount"), qb = $("#f-quick"); if (!a || !qb || !amountHasWords(a.value)) return; qb.value = a.value.trim(); a.value = ""; sheetAct?.("fill"); };
+        card.addEventListener("focusout", (e) => { if (e.target.id === "f-amount" && amountHasWords(e.target.value)) amountToQuick(); });
         const fx = () => { read(); const out = $("#fx-out"); if (out) out.textContent = fxText(d); const so = $("#split-out"); if (so) so.textContent = splitText(d); };
         card.addEventListener("input", (e) => { if (e.target.id === "f-amount" || e.target.id === "f-rate" || e.target.id === "f-split-with") fx(); });
         card.addEventListener("change", (e) => {
@@ -221,10 +231,14 @@
   }
   function deleteEntry(id) {
     const e = state.entries.find((x) => x.id === id); if (!e) return;
-    withUndo(() => {
+    const go = () => withUndo(() => {
       state.entries = state.entries.filter((x) => x.id !== id);
       for (const r of state.recurring) for (const [k, v] of Object.entries(r.paid)) if (v === id) delete r.paid[k];
     }, `${entryTitle(e)} deleted`);
+    const row = document.querySelector(`#main .item[data-id="${CSS.escape(id)}"]`);
+    if (!row || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    row.classList.add("leaving"); // slide the row out, then remove it
+    setTimeout(go, 180);
   }
 
   /* ---------- recurring ---------- */

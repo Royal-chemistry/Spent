@@ -103,9 +103,27 @@
   }
   function budgetAlerts(m) {
     if (!state.settings.alerts) return "";
-    const list = budgetStatus(m).filter((b) => b.level >= 50).sort((a, b) => b.pct - a.pct);
+    const fc = paceForecast(m);
+    const list = budgetStatus(m).filter((b) => b.level >= 50 || fc.has(b.id)).sort((a, b) => b.pct - a.pct);
     if (!list.length) return "";
-    return `<div class="alerts" role="group" aria-label="Budget alerts">${list.map((b) => `<button type="button" class="alert-chip lvl-${b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${b.level >= 100 ? `over by ${esc(W(b.spent - b.total))}` : `${Math.floor(b.pct)}% used, ${esc(W(b.total - b.spent))} left`}</span></button>`).join("")}</div>`;
+    const say = (b) => b.level >= 100 ? `over by ${W(b.spent - b.total)}` : fc.has(b.id) ? `on pace to go over by about ${W(fc.get(b.id) - b.total)}` : `${Math.floor(b.pct)}% used, ${W(b.total - b.spent)} left`;
+    return `<div class="alerts" role="group" aria-label="Budget alerts">${list.map((b) => `<button type="button" class="alert-chip lvl-${fc.has(b.id) && b.level < 80 ? 80 : b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${esc(say(b))}</span></button>`).join("")}</div>`;
+  }
+  /* Category budgets still under their limit that would end the month over it at the pace so far.
+     Plain arithmetic on this month's entries: recurring bills once, plus day-to-day spending so far ÷ days gone × days in the month. */
+  function paceForecast(m) {
+    const out = new Map(), t = todayISO();
+    if (m !== monthOf(t)) return out;
+    const day = Number(t.slice(8)), days = daysInMonth(m);
+    if (day < 5 || day >= days) return out; // too early to tell, or the month is done
+    const fixed = new Map(); // recurring bills land once a month, so they aren't projected forward
+    for (const e of entriesIn(m)) if (e.type === "expense" && e.recurringId && e.category) fixed.set(e.category, (fixed.get(e.category) || 0) + e.amount);
+    for (const b of budgetStatus(m)) {
+      if (!b.id || b.level >= 100 || !(b.spent > 0)) continue;
+      const f = Math.min(b.spent, fixed.get(b.id) || 0), end = f + ((b.spent - f) / day) * days;
+      if (end > b.total * 1.05) out.set(b.id, end);
+    }
+    return out;
   }
 
   /* ---------- home ---------- */
@@ -278,7 +296,7 @@
   function itemRow(e, withDate) {
     const v = entryVisual(e), a = entryAmount(e);
     const sel = ui.selMode && ui.view === "activity", on = sel && ui.sel.has(e.id);
-    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
+    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}${e.id === freshId ? " fresh" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
   }
   function renderActList() {
     const el = $("#act-list"); if (!el) return;
@@ -449,11 +467,11 @@
       </div>
       ${worthSection()}
       <section class="sec"><div class="sec-head"><div><h2>Accounts</h2><p>Where your money sits. Tap one to edit it or see its activity.</p></div><button type="button" class="btn" data-act="add-acct">${svg("plus")}Add account</button></div>
-        ${accts.length ? `<div class="acct-grid">${accts.map((a) => acctCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>No accounts</h3><p>Add the places you keep money: cash, a bank account, a card.</p></div>`}</section>
+        ${accts.length ? `<div class="acct-grid">${accts.map((a) => acctCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>No accounts</h3><p>Add the places you keep money: cash, a bank account, a card.</p><button type="button" class="btn primary" data-act="add-acct">${svg("plus")}Add account</button></div>`}</section>
       <section class="sec"><div class="sec-head"><div><h2>Goals</h2><p>Money you're putting aside for something. Add to a goal with a transfer.</p></div><button type="button" class="btn" data-act="add-goal">${svg("plus")}Add goal</button></div>
         ${goals.length ? `<div class="acct-grid">${goals.map((a) => goalCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>Saving for something?</h3><p>Set a target, move money into it when you can, and watch it fill up.</p><button type="button" class="btn primary" data-act="add-goal">${svg("plus")}Add goal</button></div>`}</section>
       <section class="sec"><div class="sec-head"><div><h2>People</h2><p>Money you've lent or borrowed. It stays out of your spending and income.</p></div><button type="button" class="btn" data-act="lend">${svg("plus")}Lent or borrowed</button></div>
-        ${ppl.length ? `<div class="list">${ppl.map(prow).join("")}</div>` : `<div class="empty"><h3>Nobody owes anybody</h3><p>When you lend or borrow money, add it here and settle up later.</p></div>`}</section>
+        ${ppl.length ? `<div class="list">${ppl.map(prow).join("")}</div>` : `<div class="empty"><h3>Nobody owes anybody</h3><p>When you lend or borrow money, add it here and settle up later.</p><button type="button" class="btn" data-act="lend">${svg("plus")}Lend or borrow</button></div>`}</section>
       ${archived.length ? `<section class="sec"><div class="sec-head"><div><h2>Archived</h2><p>Hidden from pickers, still counted in your totals.</p></div></div><div class="list">${archived.map((a) => `<div class="prow"><span class="pmain static"><span class="ico" style="--c:${acctColor(a)}">${svg((ACCT[a.type] || ACCT.bank).icon)}</span><span class="min0"><span class="item-title">${esc(a.name)}</span><span class="item-meta">${esc((ACCT[a.type] || ACCT.bank).label)}</span></span></span><span class="p-bal">${esc(balText(a, bal.get(a.id) || 0))}</span><button type="button" class="btn small" data-act="restore-acct" data-id="${esc(a.id)}">Restore</button></div>`).join("")}</div></section>` : ""}
     </div>`;
   }

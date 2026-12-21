@@ -8,7 +8,8 @@
 <meta name="description" content="Spent is a free, private money tracker: expenses, income, transfers, bills, goals and money between people, in the theme you choose.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Fraunces:opsz,wght@9..144,300..900&family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Fraunces:opsz,wght@9..144,300..900&family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400..800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Fraunces:opsz,wght@9..144,300..900&family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400..800&display=swap"></noscript>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3CradialGradient id='g' cx='22%25' cy='18%25' r='95%25'%3E%3Cstop offset='0' stop-color='%236E93BE'/%3E%3Cstop offset='.55' stop-color='%231B2535'/%3E%3Cstop offset='1' stop-color='%232B2747'/%3E%3C/radialGradient%3E%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E%3Cpath d='M43 22c-2-4-6-6-11-6-6 0-11 3-11 8 0 12 23 5 23 17 0 5-5 8-12 8-6 0-10-3-12-7' fill='none' stroke='%23F4F7FB' stroke-width='7' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#090D14">
@@ -1165,6 +1166,23 @@ a.data-row:hover { background: var(--bg-hover); }
 .ai-form .btn svg { width: 18px; height: 18px; }
 .loans-card { margin-top: 14px; }
 .inv-row.loan .meter { display: block; margin-top: 6px; max-width: 220px; }
+/* ---------- welcome, fresh entry, empty screens ---------- */
+.wel-steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.wel-step { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 16px; background: var(--bg-card); }
+.wel-n { display: none; }
+.wel-ico { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.wel-ico svg { width: 20px; height: 20px; }
+.wel-step .min0 { flex: 1; gap: 2px; }
+.wel-step b { font-weight: 650; }
+.wel-step .min0 span { font-size: 13px; line-height: 1.4; color: var(--fg-2); }
+.wel-step .btn { flex: none; }
+.item.fresh { animation: fresh 2.2s ease-out; }
+@keyframes fresh { 0%, 30% { background: var(--accent-soft); } 100% { background: transparent; } }
+.empty { animation: enter .5s cubic-bezier(.2, .8, .2, 1) both; }
+.empty .btn { margin-top: 4px; }
+.item.leaving { opacity: 0; transform: translateX(-24px); transition: opacity .18s ease-in, transform .18s ease-in; pointer-events: none; }
+/* Mostly solid, so labels stay readable when a dark card scrolls behind the bar. */
+.tabbar { background: color-mix(in srgb, var(--bg) 90%, transparent); }
 </style>
 <script>
 /* Themes. Each one is ten colours per mode plus a few type and shape settings; every other token is derived from those.
@@ -3076,9 +3094,27 @@ a.data-row:hover { background: var(--bg-hover); }
   }
   function budgetAlerts(m) {
     if (!state.settings.alerts) return "";
-    const list = budgetStatus(m).filter((b) => b.level >= 50).sort((a, b) => b.pct - a.pct);
+    const fc = paceForecast(m);
+    const list = budgetStatus(m).filter((b) => b.level >= 50 || fc.has(b.id)).sort((a, b) => b.pct - a.pct);
     if (!list.length) return "";
-    return `<div class="alerts" role="group" aria-label="Budget alerts">${list.map((b) => `<button type="button" class="alert-chip lvl-${b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${b.level >= 100 ? `over by ${esc(W(b.spent - b.total))}` : `${Math.floor(b.pct)}% used, ${esc(W(b.total - b.spent))} left`}</span></button>`).join("")}</div>`;
+    const say = (b) => b.level >= 100 ? `over by ${W(b.spent - b.total)}` : fc.has(b.id) ? `on pace to go over by about ${W(fc.get(b.id) - b.total)}` : `${Math.floor(b.pct)}% used, ${W(b.total - b.spent)} left`;
+    return `<div class="alerts" role="group" aria-label="Budget alerts">${list.map((b) => `<button type="button" class="alert-chip lvl-${fc.has(b.id) && b.level < 80 ? 80 : b.level}" data-act="${b.id ? "go-cat" : "budgets"}"${b.id ? ` data-cat="${esc(b.id)}"` : ""}>${svg(b.level >= 100 ? "alert" : "bell")}<span><b>${esc(b.name)}</b> ${esc(say(b))}</span></button>`).join("")}</div>`;
+  }
+  /* Category budgets still under their limit that would end the month over it at the pace so far.
+     Plain arithmetic on this month's entries: recurring bills once, plus day-to-day spending so far ÷ days gone × days in the month. */
+  function paceForecast(m) {
+    const out = new Map(), t = todayISO();
+    if (m !== monthOf(t)) return out;
+    const day = Number(t.slice(8)), days = daysInMonth(m);
+    if (day < 5 || day >= days) return out; // too early to tell, or the month is done
+    const fixed = new Map(); // recurring bills land once a month, so they aren't projected forward
+    for (const e of entriesIn(m)) if (e.type === "expense" && e.recurringId && e.category) fixed.set(e.category, (fixed.get(e.category) || 0) + e.amount);
+    for (const b of budgetStatus(m)) {
+      if (!b.id || b.level >= 100 || !(b.spent > 0)) continue;
+      const f = Math.min(b.spent, fixed.get(b.id) || 0), end = f + ((b.spent - f) / day) * days;
+      if (end > b.total * 1.05) out.set(b.id, end);
+    }
+    return out;
   }
 
   /* ---------- home ---------- */
@@ -3251,7 +3287,7 @@ a.data-row:hover { background: var(--bg-hover); }
   function itemRow(e, withDate) {
     const v = entryVisual(e), a = entryAmount(e);
     const sel = ui.selMode && ui.view === "activity", on = sel && ui.sel.has(e.id);
-    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
+    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}${e.id === freshId ? " fresh" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
   }
   function renderActList() {
     const el = $("#act-list"); if (!el) return;
@@ -3422,11 +3458,11 @@ a.data-row:hover { background: var(--bg-hover); }
       </div>
       ${worthSection()}
       <section class="sec"><div class="sec-head"><div><h2>Accounts</h2><p>Where your money sits. Tap one to edit it or see its activity.</p></div><button type="button" class="btn" data-act="add-acct">${svg("plus")}Add account</button></div>
-        ${accts.length ? `<div class="acct-grid">${accts.map((a) => acctCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>No accounts</h3><p>Add the places you keep money: cash, a bank account, a card.</p></div>`}</section>
+        ${accts.length ? `<div class="acct-grid">${accts.map((a) => acctCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>No accounts</h3><p>Add the places you keep money: cash, a bank account, a card.</p><button type="button" class="btn primary" data-act="add-acct">${svg("plus")}Add account</button></div>`}</section>
       <section class="sec"><div class="sec-head"><div><h2>Goals</h2><p>Money you're putting aside for something. Add to a goal with a transfer.</p></div><button type="button" class="btn" data-act="add-goal">${svg("plus")}Add goal</button></div>
         ${goals.length ? `<div class="acct-grid">${goals.map((a) => goalCard(a, bal.get(a.id) || 0)).join("")}</div>` : `<div class="empty"><h3>Saving for something?</h3><p>Set a target, move money into it when you can, and watch it fill up.</p><button type="button" class="btn primary" data-act="add-goal">${svg("plus")}Add goal</button></div>`}</section>
       <section class="sec"><div class="sec-head"><div><h2>People</h2><p>Money you've lent or borrowed. It stays out of your spending and income.</p></div><button type="button" class="btn" data-act="lend">${svg("plus")}Lent or borrowed</button></div>
-        ${ppl.length ? `<div class="list">${ppl.map(prow).join("")}</div>` : `<div class="empty"><h3>Nobody owes anybody</h3><p>When you lend or borrow money, add it here and settle up later.</p></div>`}</section>
+        ${ppl.length ? `<div class="list">${ppl.map(prow).join("")}</div>` : `<div class="empty"><h3>Nobody owes anybody</h3><p>When you lend or borrow money, add it here and settle up later.</p><button type="button" class="btn" data-act="lend">${svg("plus")}Lend or borrow</button></div>`}</section>
       ${archived.length ? `<section class="sec"><div class="sec-head"><div><h2>Archived</h2><p>Hidden from pickers, still counted in your totals.</p></div></div><div class="list">${archived.map((a) => `<div class="prow"><span class="pmain static"><span class="ico" style="--c:${acctColor(a)}">${svg((ACCT[a.type] || ACCT.bank).icon)}</span><span class="min0"><span class="item-title">${esc(a.name)}</span><span class="item-meta">${esc((ACCT[a.type] || ACCT.bank).label)}</span></span></span><span class="p-bal">${esc(balText(a, bal.get(a.id) || 0))}</span><button type="button" class="btn small" data-act="restore-acct" data-id="${esc(a.id)}">Restore</button></div>`).join("")}</div></section>` : ""}
     </div>`;
   }
@@ -4428,7 +4464,7 @@ a.data-row:hover { background: var(--bg-hover); }
     const d = item
       ? { type: item.type, amount: String(item.cur ? item.orig : item.amount), title: item.title, category: item.category, date: item.date, account: item.account, to: item.to, person: item.person, note: item.note, method: item.method, due: item.due, cur: item.cur || "", rate: item.cur ? String(item.rate) : "", tags: (item.tags || []).join(", ") }
       : { type: TYPES[preset.type] ? preset.type : "expense", amount: preset.amount ? String(preset.amount) : "", cur: preset.cur && preset.cur !== state.settings.currency ? preset.cur : "", rate: preset.cur && state.settings.rates?.[preset.cur] ? String(state.settings.rates[preset.cur]) : "", title: preset.title || "", category: preset.category || "", date: preset.date || todayISO(), account: preset.account || "", to: preset.to || "", person: preset.person || "", note: "", method: preset.method || "", due: "", tags: cleanTags(preset.tags).join(", "), split: !!(preset.split || preset.splitWith), splitWith: (preset.splitWith || "").trim() };
-    let methodTouched = !!(item || preset.method), catTouched = !!(item || preset.category), catTimer = 0;
+    let methodTouched = !!(item || preset.method), catTouched = !!(item || preset.category), catTimer = 0, quickTitle = "";
     const pool = () => state.accounts.filter((a) => !a.archived || a.id === d.account || a.id === d.to);
     const fix = () => { // keep the draft valid for its type
       const T = TYPES[d.type], list = pool();
@@ -4484,7 +4520,8 @@ a.data-row:hover { background: var(--bg-hover); }
           if (!text || (!q.amount && !q.title && !q.person)) { const h = $("#e-quick"); if (h) h.textContent = "Type something like “Spent ₹250 on food today” first."; $("#f-quick")?.focus(); return; }
           Object.assign(d, { type: q.type, date: q.date });
           if (q.amount) d.amount = String(q.amount);
-          if (q.title) d.title = q.title;
+          if (q.title || (quickTitle && d.title === quickTitle)) d.title = q.title || ""; // a second fill replaces what the first one wrote
+          quickTitle = q.title || "";
           if (q.category) { d.category = q.category; catTouched = true; }
           if (q.account) d.account = q.account;
           if (q.to) d.to = q.to;
@@ -4533,6 +4570,7 @@ a.data-row:hover { background: var(--bg-hover); }
         if (d.cur) state.settings.rates = { ...(state.settings.rates || {}), [d.cur]: rate };
         if (T.cat) ui.lastCat[T.cat] = d.category;
         ui.lastAccount = d.account;
+        savePrefs();
         if (!item && d.type === "expense" && d.split) {
           const names = splitNames(d.splitWith);
           showErr("e-split", names.length ? "" : "Add who you split it with, or untick Split this bill.");
@@ -4550,7 +4588,9 @@ a.data-row:hover { background: var(--bg-hover); }
           commit(); msg = "Saved";
           if (e && offerFixAll(e, oldCat)) return;
         } else {
-          state.entries.push({ id: uid(), ...data, recurringId: null });
+          const nid = uid();
+          state.entries.push({ id: nid, ...data, recurringId: null });
+          markFresh(nid);
           commit();
           msg = m === monthOf(todayISO()) ? `${entryTitle(data)} added` : `${entryTitle(data)} added to ${fMonth(m)}`;
         }
@@ -4571,7 +4611,13 @@ a.data-row:hover { background: var(--bg-hover); }
             if (hint) { hint.textContent = g.from === "history" ? "Picked from your past entries. Tap another to change it." : "Picked from the words you typed. Tap another to change it."; hint.hidden = false; }
           }, 220);
         });
-        card.addEventListener("keydown", (e) => { if (e.target.id === "f-quick" && e.key === "Enter") { e.preventDefault(); sheetAct?.("fill"); } });
+        card.addEventListener("keydown", (e) => {
+          if (e.target.id === "f-quick" && e.key === "Enter") { e.preventDefault(); sheetAct?.("fill"); }
+          if (e.target.id === "f-amount" && e.key === "Enter" && amountHasWords(e.target.value)) { e.preventDefault(); amountToQuick(); }
+        });
+        // "120 coffee" typed straight into the amount: read it like the quick box does
+        const amountToQuick = () => { const a = $("#f-amount"), qb = $("#f-quick"); if (!a || !qb || !amountHasWords(a.value)) return; qb.value = a.value.trim(); a.value = ""; sheetAct?.("fill"); };
+        card.addEventListener("focusout", (e) => { if (e.target.id === "f-amount" && amountHasWords(e.target.value)) amountToQuick(); });
         const fx = () => { read(); const out = $("#fx-out"); if (out) out.textContent = fxText(d); const so = $("#split-out"); if (so) so.textContent = splitText(d); };
         card.addEventListener("input", (e) => { if (e.target.id === "f-amount" || e.target.id === "f-rate" || e.target.id === "f-split-with") fx(); });
         card.addEventListener("change", (e) => {
@@ -4597,10 +4643,14 @@ a.data-row:hover { background: var(--bg-hover); }
   }
   function deleteEntry(id) {
     const e = state.entries.find((x) => x.id === id); if (!e) return;
-    withUndo(() => {
+    const go = () => withUndo(() => {
       state.entries = state.entries.filter((x) => x.id !== id);
       for (const r of state.recurring) for (const [k, v] of Object.entries(r.paid)) if (v === id) delete r.paid[k];
     }, `${entryTitle(e)} deleted`);
+    const row = document.querySelector(`#main .item[data-id="${CSS.escape(id)}"]`);
+    if (!row || matchMedia("(prefers-reduced-motion: reduce)").matches) return go();
+    row.classList.add("leaving"); // slide the row out, then remove it
+    setTimeout(go, 180);
   }
 
   /* ---------- recurring ---------- */
@@ -6435,6 +6485,61 @@ a.data-row:hover { background: var(--bg-hover); }
     const open = !$("#sheet").hidden || !!$("#palette") || !!$("#yr");
     for (const sel of ["#topbar", "#main", ".tabbar"]) $(sel)?.toggleAttribute("inert", open);
   }
+  /* ================= first-run welcome, remembered choices, fresh-entry highlight ================= */
+  // Last account and categories used, kept on this device so the next entry starts where you left off.
+  const PREFS_KEY = "spent.prefs";
+  function savePrefs() {
+    try { localStorage.setItem(PREFS_KEY, JSON.stringify({ lastAccount: ui.lastAccount, lastCat: ui.lastCat })); } catch {}
+  }
+  try {
+    const p = JSON.parse(localStorage.getItem(PREFS_KEY) || "null");
+    if (p && typeof p === "object") {
+      if (typeof p.lastAccount === "string") ui.lastAccount = p.lastAccount;
+      if (p.lastCat && typeof p.lastCat === "object") for (const [k, v] of Object.entries(p.lastCat)) if (typeof v === "string") ui.lastCat[k] = v;
+    }
+  } catch {}
+
+  // "120 coffee" typed into the amount box: a number plus at least one word.
+  function amountHasWords(v) { return /\d/.test(v) && /\p{L}{2,}/u.test(v); }
+
+  // A just-added entry glows briefly in the list. var, not let: render() can run before this file does.
+  var freshId = "", freshTimer = 0;
+  function markFresh(id) {
+    freshId = id;
+    clearTimeout(freshTimer);
+    freshTimer = setTimeout(() => { freshId = ""; document.querySelectorAll(".item.fresh").forEach((x) => x.classList.remove("fresh")); }, 2400);
+  }
+
+  // Shown once, on the very first visit. Skippable, and never again after that.
+  const WELCOMED_KEY = "spent.welcomed";
+  function welcomeSheet() {
+    try { localStorage.setItem(WELCOMED_KEY, "1"); } catch {}
+    const step = (n, icon, title, text, k, label) => `<li class="wel-step"><span class="wel-n" aria-hidden="true">${n}</span><span class="wel-ico" aria-hidden="true">${svg(icon)}</span><span class="min0"><b>${title}</b><span>${text}</span></span><button type="button" class="btn small" data-act="sheet" data-k="${k}">${label}</button></li>`;
+    openSheet({
+      title: "Welcome to Spent",
+      body: `<p class="sheet-intro">A private money tracker with no bank logins, no ads and no tracking. Three things get you going:</p>
+        <ol class="wel-steps">
+          ${step(1, "plus", "Add what you spend", "Type “120 coffee” and Spent fills in the rest.", "w-add", "Add")}
+          ${step(2, "chart", "Set a monthly budget", "See your pace every day and get a nudge before you go over.", "w-budget", "Set")}
+          ${step(3, "upload", "Bring in a bank statement", "CSV, Excel or PDF. It's read here and never uploaded.", "w-import", "Import")}
+        </ol>
+        <p class="hint">The numbers you see now are an example. Clear them from the banner at the top whenever you're ready. Spent never asks for passwords, PINs or bank logins.</p>`,
+      foot: `<button type="button" class="btn" data-sheet-close>Skip</button><button type="submit" class="btn primary">Add my first entry</button>`,
+      onSubmit() { closeSheet(); entryForm(null, addPreset()); },
+      onAct(k) {
+        closeSheet();
+        if (k === "w-add") entryForm(null, addPreset());
+        else if (k === "w-budget") budgetSheet();
+        else if (k === "w-import") importSheet();
+      },
+    });
+  }
+  (function maybeWelcome() {
+    let seen = true;
+    try { seen = !!localStorage.getItem(WELCOMED_KEY); } catch {}
+    if (seen || saved || navigator.webdriver || location.hash === "#add") return;
+    setTimeout(() => { if ($("#sheet").hidden) welcomeSheet(); }, 700);
+  })();
 })();
 </script>
 </body>
