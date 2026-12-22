@@ -1,4 +1,4 @@
-/* Spent's service worker: keeps the app working offline, and shows reminders where the browser allows it while closed. */
+/* Kaizen's service worker: keeps the app working offline, and shows reminders where the browser allows it while closed. */
 const VERSION = "spent-__HASH__";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "spent-runtime", DATA = "spent-data";

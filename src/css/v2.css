@@ -164,12 +164,15 @@
   filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--lg-hi) 45%, transparent)) drop-shadow(0 5px 12px var(--lg-drop));
 }
 .topbar .brand::before {
-  content: "Spent"; position: absolute; left: 0; top: 0; padding-bottom: 6px; -webkit-text-stroke: 0;
+  content: "Kaizen"; position: absolute; left: 0; top: 0; padding-bottom: 6px; -webkit-text-stroke: 0;
   background: linear-gradient(176deg, var(--lg-hi) 0%, color-mix(in srgb, var(--lg-hi) 55%, transparent) 34%, var(--lg-body) 48%, var(--lg-body) 72%, color-mix(in srgb, var(--lg-hi) 60%, transparent) 100%), linear-gradient(var(--lg-base), var(--lg-base));
   background-size: 100% 180%, auto; background-position: 50% 0, 0 0; -webkit-background-clip: text; background-clip: text;
   transition: background-position .6s cubic-bezier(.2, .8, .2, 1);
 }
 .topbar .brand:hover::before { background-position: 50% 70%, 0 0; }
+/* On dark pages a light rim fills the gap under the dot and turns the "i" into an "l", so there it's finer and the letters sit further apart */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .topbar .brand { font-weight: min(var(--w-brand), 800); letter-spacing: calc(-.025em * var(--ls)); -webkit-text-stroke-width: .037em; filter: drop-shadow(0 5px 12px var(--lg-drop)); } }
+:root[data-theme="dark"] .topbar .brand { font-weight: min(var(--w-brand), 800); letter-spacing: calc(-.025em * var(--ls)); -webkit-text-stroke-width: .037em; filter: drop-shadow(0 5px 12px var(--lg-drop)); }
 
 /* Category and account icons as liquid glass: a tinted, see-through tile with a bright rim, a curved highlight and a soft coloured glow. */
 .ico, :root[data-glass] .ico {

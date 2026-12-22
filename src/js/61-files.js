@@ -1,7 +1,7 @@
   /* Saves text or a file. Inside claude.ai it asks the viewer to confirm; on its own site it's a normal download. */
   async function saveFile(filename, text, type) {
     const binary = typeof text !== "string";
-    const noSave = () => toast("Saving files isn't available in this view. Open Spent from its own web address to download it.");
+    const noSave = () => toast("Saving files isn't available in this view. Open Kaizen from its own web address to download it.");
     if (window.claude && typeof window.claude.use === "function") {
       let dl = null;
       try { dl = await window.claude.use("downloads"); } catch { dl = null; }

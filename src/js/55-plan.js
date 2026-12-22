@@ -43,7 +43,7 @@
 
     let body;
     if (inc.how === "none") {
-      body = `<div class="empty"><h3>What's your monthly take-home?</h3><p>Enter what you earn after tax, or log your salary as income, and Spent suggests how much to spend on needs and wants and how much to save and invest. Then it tracks every month against that plan.</p><button type="button" class="btn primary" data-act="edit-plan">${svg("plan")}Set up your plan</button></div>`;
+      body = `<div class="empty"><h3>What's your monthly take-home?</h3><p>Enter what you earn after tax, or log your salary as income, and Kaizen suggests how much to spend on needs and wants and how much to save and invest. Then it tracks every month against that plan.</p><button type="button" class="btn primary" data-act="edit-plan">${svg("plan")}Set up your plan</button></div>`;
     } else {
       const sug = plan.suggested;
       const sugText = BUCKET_IDS.map((b) => sug.split[b]).join(" / ");

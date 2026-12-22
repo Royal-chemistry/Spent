@@ -32,8 +32,8 @@
     return `
       <div class="data-card" role="group" aria-labelledby="dh-in">
         <p class="data-head" id="dh-in">Bring data in</p>
-        <button type="button" class="data-row" data-act="import">${row("bank", "Import from your bank", "A CSV, Excel or PDF statement, or a file exported from Spent. You see what will be added first.")}${go}</button>
-        <label class="data-row">${row("restore", "Restore a backup", "Replace everything here with a Spent backup file. You can undo it right after.")}${go}<input type="file" id="set-restore" class="sr" accept=".json,application/json"></label>
+        <button type="button" class="data-row" data-act="import">${row("bank", "Import from your bank", "A CSV, Excel or PDF statement, or a file exported from Kaizen. You see what will be added first.")}${go}</button>
+        <label class="data-row">${row("restore", "Restore a backup", "Replace everything here with a Kaizen backup file. You can undo it right after.")}${go}<input type="file" id="set-restore" class="sr" accept=".json,application/json"></label>
       </div>
       <div class="data-card" role="group" aria-labelledby="dh-out">
         <p class="data-head" id="dh-out">Take data out</p>

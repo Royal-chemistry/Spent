@@ -31,7 +31,7 @@
       <div class="legend plan-key" aria-hidden="true">${alloc.map(([k, v]) => `<span><i style="background:${INV_TYPES[k].color}"></i>${esc(INV_TYPES[k].label)} ${esc(W(v))}</span>`).join("")}</div>` : "";
 
     const body = !list.length
-      ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Spent shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
+      ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Kaizen shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
       : `<div class="insights plan">
         <section class="card span2"><div class="card-head split"><div><h2>Holdings</h2><p>Tap one to edit it. Log each SIP as it goes out, and update values from your app or statement now and then.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add</button></div>
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
@@ -250,11 +250,11 @@
     if (goals.length) lines.push("Goals: " + goals.map((g) => `${g.name} ${f(bal.get(g.id) || 0)} of ${f(g.target)}${g.deadline ? ` by ${g.deadline}` : ""}`).join("; "));
     return lines.join("\n");
   }
-  const AI_SYSTEM = "You are Claude, built into Spent, a personal money tracker. Help the user understand and organise their own savings, spending and investments using the data provided. Be concrete and use their numbers. Keep answers short: a few short paragraphs or a brief list, plain text, **bold** sparingly. Give general, educational guidance and explain the reasoning and trade-offs; you are not a licensed financial advisor, so don't tell them to buy or sell specific securities and say when something needs a professional. Don't invent figures that aren't in the data; say what's missing instead.";
+  const AI_SYSTEM = "You are Claude, built into Kaizen, a personal money tracker. Help the user understand and organise their own savings, spending and investments using the data provided. Be concrete and use their numbers. Keep answers short: a few short paragraphs or a brief list, plain text, **bold** sparingly. Give general, educational guidance and explain the reasoning and trade-offs; you are not a licensed financial advisor, so don't tell them to buy or sell specific securities and say when something needs a professional. Don't invent figures that aren't in the data; say what's missing instead.";
 
   /* Away from claude.ai: copy the question with the summary and open a new Claude chat to paste it into. */
   async function askInClaude(q) {
-    openInClaude(`${AI_SYSTEM.replace("built into Spent", "helping with Spent")}\n\nHere is my financial data from Spent:\n\n${aiContext()}\n\nMy question: ${q}`);
+    openInClaude(`${AI_SYSTEM.replace("built into Kaizen", "helping with Kaizen")}\n\nHere is my financial data from Kaizen:\n\n${aiContext()}\n\nMy question: ${q}`);
   }
   async function openInClaude(prompt) {
     let copied = false;
@@ -269,7 +269,7 @@
     if (!hostAI()) { askInClaude(q); return; }
     ai.chat.push({ role: "user", text: q }); ai.busy = true; render();
     try {
-      const ctx = `Here is my financial data from Spent:\n\n${aiContext()}`;
+      const ctx = `Here is my financial data from Kaizen:\n\n${aiContext()}`;
       const messages = ai.chat.filter((m) => !m.err).slice(-10).map((m) => ({ role: m.role, content: m.text }));
       messages[0] = { role: "user", content: `${AI_SYSTEM}\n\n${ctx}\n\n${messages[0].content}` };
       let text;

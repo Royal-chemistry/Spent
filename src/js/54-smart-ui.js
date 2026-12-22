@@ -35,7 +35,7 @@
         ${scoreRing(h.score)}
         <div class="health-sum"><p class="eyebrow">Money health</p><h2>${esc(h.label)}</h2>
           <p>${h.score === null ? "Add a few weeks of entries, with your income, to see a score." : h.tips.length ? `To improve it: ${esc(h.tips.map((t) => t.tip.replace(/\.$/, "")).join(". "))}.` : "Everything we can measure looks healthy. Keep it up."}</p>
-          <p class="hint">This isn't a credit score. It's worked out only from what you've entered in Spent${h.partial ? ", and for now only from this month so far" : `, over the last ${plural(h.months, "month")}`}. Nothing is sent anywhere.</p></div>
+          <p class="hint">This isn't a credit score. It's worked out only from what you've entered in Kaizen${h.partial ? ", and for now only from this month so far" : `, over the last ${plural(h.months, "month")}`}. Nothing is sent anywhere.</p></div>
       </div>
       <div class="hparts">${parts}</div>
       <details class="tbl"><summary>How the score is worked out</summary><ul class="how-list"><li>Five parts, each scored out of 20. Parts without enough data are left out and the rest are scaled to 100.</li>${how}</ul></details>

@@ -12,7 +12,7 @@
   function foundMeta(x) {
     if (x.k === "goal") return [areaById(x.area).name, x.target && `${x.unit === "money" ? W(x.target) : `${x.target.toLocaleString(LOCALE)} ${x.unit}`}`, x.due ? `by ${fDateLong(x.due)}` : x.year].filter(Boolean).join(" · ");
     if (x.k === "supp") return [x.dose, SUPP_WHEN[x.when]].filter(Boolean).join(" · ");
-    if (x.k === "money") return "Goes into your Spent entries";
+    if (x.k === "money") return "Goes into your money entries";
     if (x.k === "log" || x.k === "period") return relDay(x.date);
     return x.rep || x.date ? whenText(x) : "";
   }
@@ -224,7 +224,7 @@
         <div class="grid2"><label class="field"><span class="lab">Part of life</span>${select("lg-area", AREAS.map((a) => [a.id, a.name]), x.area)}</label><label class="field"><span class="lab">Year</span><input class="input" type="number" id="lg-year" min="2000" max="2100" value="${x.year}"></label>
         <label class="field"><span class="lab">Count to <span class="opt-lab">(optional)</span></span><input class="input" id="lg-target" inputmode="decimal" value="${x.target || ""}" placeholder="24"></label><label class="field"><span class="lab">Of what</span><input class="input" id="lg-unit" maxlength="16" value="${esc(x.unit)}" placeholder="books"></label>
         <label class="field"><span class="lab">So far</span><input class="input" id="lg-now" inputmode="decimal" value="${x.now || ""}" placeholder="0"></label><label class="field"><span class="lab">By <span class="opt-lab">(optional)</span></span><input class="input" type="date" id="lg-due" value="${x.due}"></label></div>
-        ${linked.length ? `<label class="field"><span class="lab">Follow a Spent savings goal</span>${select("lg-acct", [["", "No"], ...linked.map((a) => [a.id, a.name])], x.acct)}<span class="hint">Its balance becomes the progress here.</span></label>` : ""}
+        ${linked.length ? `<label class="field"><span class="lab">Follow a savings goal</span>${select("lg-acct", [["", "No"], ...linked.map((a) => [a.id, a.name])], x.acct)}<span class="hint">Its balance becomes the progress here.</span></label>` : ""}
         <label class="check"><input type="checkbox" id="lg-done"${x.done ? " checked" : ""}><span>Done</span></label>`,
       foot: g ? FOOT_EDIT() : FOOT_ADD("Add goal"),
       onDelete() { closeSheet(); lifeDo((l) => { l.goals = l.goals.filter((y) => y.id !== g.id); }, "Goal deleted"); },
@@ -253,7 +253,7 @@
     openSheet({
       title: s ? "Edit supplement" : "Add a supplement",
       body: `<label class="field"><span class="lab">Name</span><input class="input" id="lp-name" maxlength="50" autofocus autocomplete="off" list="lp-list" value="${esc(s?.name || "")}" placeholder="Vitamin D"><datalist id="lp-list">${SUPPS.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><p class="err" id="e-lp" hidden></p></label>
-        <div class="grid2"><label class="field"><span class="lab">Amount <span class="opt-lab">(optional)</span></span><input class="input" id="lp-dose" maxlength="40" value="${esc(s?.dose || "")}" placeholder="As on the label"></label><label class="field"><span class="lab">When</span>${select("lp-when", Object.entries(SUPP_WHEN), s?.when || "any")}</label></div><p class="hint">Spent only keeps your list. It never suggests what or how much to take.</p>`,
+        <div class="grid2"><label class="field"><span class="lab">Amount <span class="opt-lab">(optional)</span></span><input class="input" id="lp-dose" maxlength="40" value="${esc(s?.dose || "")}" placeholder="As on the label"></label><label class="field"><span class="lab">When</span>${select("lp-when", Object.entries(SUPP_WHEN), s?.when || "any")}</label></div><p class="hint">Kaizen only keeps your list. It never suggests what or how much to take.</p>`,
       foot: s ? FOOT_EDIT() : FOOT_ADD("Add"),
       onDelete() { closeSheet(); lifeDo((l) => { l.supps = l.supps.filter((y) => y.id !== s.id); }, `${s.name} removed`); },
       onSubmit() {

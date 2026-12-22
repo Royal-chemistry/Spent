@@ -55,7 +55,7 @@
     }
 
     // Title
-    font("bold", 22, ACC); doc.text("Spent", M, y + 16);
+    font("bold", 22, ACC); doc.text("Kaizen", M, y + 16);
     font("bold", 17); doc.text(T(`Report for ${d.label}`), M, y + 44);
     font("normal", 9.5, GREY); doc.text(T(`Created ${fDateLong(todayISO())}  ·  Amounts in ${cur}  ·  ${plural(d.list.length, "entry", "entries")}`), M, y + 61);
     y += 80;
@@ -94,8 +94,8 @@
     table("All entries", ["Date", "Type", "Description", "Method", "Account", "Amount"], d.list.map((e) => [fDate(e.date), TYPES[e.type].label, entryTitle(e), METHODS[e.method] || "", e.type === "transfer" ? `${acctName(e.account)} to ${acctName(e.to)}` : acctName(e.account), `${isIn(e) ? "+" : e.type === "transfer" ? "" : "-"}${pdfMoney(e.amount)}`]), [0.1, 0.1, 0.29, 0.15, 0.18, 0.18], ["l", "l", "l", "l", "l", "r"]);
     // Page numbers
     const pages = doc.getNumberOfPages();
-    for (let i = 1; i <= pages; i++) { doc.setPage(i); font("normal", 8, GREY); doc.text(T(`Spent  ·  ${d.label}`), M, H - 24); doc.text(`Page ${i} of ${pages}`, W - M, H - 24, { align: "right" }); }
-    await saveFile(`spent-report-${d.slug}.pdf`, doc.output("blob"), "application/pdf");
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); font("normal", 8, GREY); doc.text(T(`Kaizen  ·  ${d.label}`), M, H - 24); doc.text(`Page ${i} of ${pages}`, W - M, H - 24, { align: "right" }); }
+    await saveFile(`kaizen-report-${d.slug}.pdf`, doc.output("blob"), "application/pdf");
   }
 
   async function exportXLSX(p, anchor) {
@@ -109,7 +109,7 @@
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
     const num = "#,##0.00";
-    sheet("Summary", [["Spent report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Savings rate", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
+    sheet("Summary", [["Kaizen report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Savings rate", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
     const wsSum = wb.Sheets.Summary;
     for (const r of [6, 7, 8]) if (wsSum[`B${r}`]) wsSum[`B${r}`].z = num;
     if (wsSum.B9 && typeof wsSum.B9.v === "number") wsSum.B9.z = "0%";
@@ -122,10 +122,10 @@
     if (d.budgets.length) sheet("Budgets", [["Budget", "Spent", "Limit", "Carried over", "Left"], ...d.budgets.map((b) => [b.name, b.spent, b.total, b.carry, round2(b.total - b.spent)])], [22, 14, 14, 14, 14], { 1: num, 2: num, 3: num, 4: num });
     const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    await saveFile(`spent-report-${d.slug}.xlsx`, new Blob([out], { type: mime }), mime);
+    await saveFile(`kaizen-report-${d.slug}.xlsx`, new Blob([out], { type: mime }), mime);
   }
   async function runExport(kind, p = ui.insPeriod, anchor = ui.anchor) {
-    if (kind === "csv") { const r = periodRange(p, anchor); await saveFile(`spent-entries-${reportData(p, anchor).slug}.csv`, toCSV(entriesBetween(r.from, r.to)), "text/csv"); return; }
+    if (kind === "csv") { const r = periodRange(p, anchor); await saveFile(`kaizen-entries-${reportData(p, anchor).slug}.csv`, toCSV(entriesBetween(r.from, r.to)), "text/csv"); return; }
     toast(kind === "pdf" ? "Preparing your PDF report…" : "Preparing your Excel workbook…");
     try { await (kind === "pdf" ? exportPDF(p, anchor) : exportXLSX(p, anchor)); }
     catch (e) { toast(e && /network|timeout|missing/.test(e.message) ? `The ${kind === "pdf" ? "PDF" : "Excel"} tool couldn't load. Check your connection and try again.` : "That report couldn't be made. Try again, or export a CSV instead."); }

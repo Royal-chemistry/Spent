@@ -167,7 +167,7 @@
     const slot = (x) => x.time || { m: "11:59", a: "16:59", e: "23:59" }[x.part] || "99";
     return out.sort((a, b) => (slot(a) < slot(b) ? -1 : slot(a) > slot(b) ? 1 : a.it.title.localeCompare(b.it.title)));
   }
-  /* Bills, income and transfers from Spent that fall due on a day and haven't been dealt with. */
+  /* Bills, income and transfers from the money pages that fall due on a day and haven't been dealt with. */
   const dayBills = (d) => state.recurring.filter((r) => r.active !== false).flatMap((r) => occurrencesBetween(r, d, d).filter((o) => !r.paid?.[o.key]).map(() => r));
 
   /* ---------- how a day went ---------- */
@@ -467,7 +467,7 @@
     if (/^(?:no|avoid|less|stop|limit|cut|never|don'?t)\b.*\b(caffeine|coffee|tea|screens?|phone|alcohol|naps?)\b/i.test(text) && !w.rep) return { k: "sleepNote", title: tidyRule(text), area: "body" };
     if (/\b(veg|veggies|vegetables|protein|fruits?|salad|sugar|fib(?:re|er)|greens|junk)\b/i.test(text) && /\b(with|at|for|no|less|more|eat|add|avoid|every)\b/i.test(text) && !/\b(buy|get|order|pick)\b/i.test(text) && !w.time) return { k: "food", title: tidyRule(text.replace(/\bevery ?day\b|\bdaily\b/i, "")), area: "body" };
 
-    // Money you've already spent or received becomes a normal Spent entry
+    // Money you've already spent or received becomes a normal money entry
     if (!w.rep && !o.brief && (m = low.match(/\b(spent|paid|bought|earned|received|got paid|lent|borrowed)\b/))) { const raw = moneyText(text, w.rest, m[1]), q = raw && parseQuick(raw); if (q?.amount > 0) return { k: "money", raw, said: text, title: quickSummary(q), area: "money", date: q.date }; }
     // Anything else that's already done, like "bought 2 books" or "had a glass of wine", is a note
     if (!w.rep && !(w.date > t) && (/^(?:(?:i|we)(?:'ve| have)? )?(?:just |already )?(?:had|drank|ate|bought|received|borrowed|lent|spent|earned)\b(?! to\b)/.test(low) || (supp && !w.date && NOT_THIS.test(low)))) return { k: "note", title: text[0].toUpperCase() + text.slice(1), area: guessArea(text) };

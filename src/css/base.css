@@ -143,6 +143,7 @@ main > .parts { display: none; }
   .topbar-in { height: auto; flex-wrap: wrap; row-gap: 4px; padding-block: 12px; }
   .nav { order: 1; flex-basis: 100%; margin-bottom: -8px; }
 }
+@media (min-width: 1201px) and (max-width: 1290px) { :root[data-skin="terminal"] .nav { gap: 16px; } :root[data-skin="terminal"] .nav a { font-size: 13px; } } /* its letters are wider */
 .tabbar { display: none; }
 @media (max-width: 900px) {
   .nav, .topbar .parts { display: none; }
@@ -167,6 +168,7 @@ main > .parts { display: none; }
   .tabbar a[aria-current="page"] svg { color: var(--accent); }
   main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (max-width: 359px) { .topbar-in { gap: 10px; } .brand { font-size: 21px; } }
 
 /* ---------- buttons, pills, inputs ---------- */
 .btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .2s, border-color .2s; }

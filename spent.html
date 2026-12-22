@@ -1,7 +1,7 @@
-<title>Spent</title>
-<meta name="claude:search" content="Spent is a private money tracker with a life planner beside it. People log expenses, income, bills, budgets, savings goals and money between friends, and plan their days, habits, sleep, water, supplements, reading and yearly goals by typing or saying them in plain words. It looks like a soft, frosted-glass dashboard with charts, and the planner is deep magenta with rounded cards. Also called an expense tracker, budget app, daily planner, habit tracker or life dashboard.">
+<title>Kaizen</title>
+<meta name="claude:search" content="Kaizen is a private money tracker with a life planner beside it. People log expenses, income, bills, budgets, savings goals and money between friends, and plan their days, habits, sleep, water, supplements, reading and yearly goals by typing or saying them in plain words. It looks like a soft, frosted-glass dashboard with charts, and the planner is deep magenta with rounded cards. Also called an expense tracker, budget app, daily planner, habit tracker or life dashboard.">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="description" content="Spent is a free, private money tracker: expenses, income, transfers, bills, goals and money between people, with a planner for your days, habits and goals.">
+<meta name="description" content="Kaizen is a free, private money tracker: expenses, income, transfers, bills, goals and money between people, with a planner for your days, habits and goals.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Bricolage+Grotesque:opsz,wght@12..96,200..800&family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,300..900&family=Instrument+Sans:wdth,wght@75..100,400..700&family=JetBrains+Mono:wght@400..800&display=swap" media="print" onload="this.media='all'">
@@ -152,6 +152,7 @@ main > .parts { display: none; }
   .topbar-in { height: auto; flex-wrap: wrap; row-gap: 4px; padding-block: 12px; }
   .nav { order: 1; flex-basis: 100%; margin-bottom: -8px; }
 }
+@media (min-width: 1201px) and (max-width: 1290px) { :root[data-skin="terminal"] .nav { gap: 16px; } :root[data-skin="terminal"] .nav a { font-size: 13px; } } /* its letters are wider */
 .tabbar { display: none; }
 @media (max-width: 900px) {
   .nav, .topbar .parts { display: none; }
@@ -176,6 +177,7 @@ main > .parts { display: none; }
   .tabbar a[aria-current="page"] svg { color: var(--accent); }
   main { padding-bottom: calc(72px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (max-width: 359px) { .topbar-in { gap: 10px; } .brand { font-size: 21px; } }
 
 /* ---------- buttons, pills, inputs ---------- */
 .btn { height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line-strong); background: transparent; color: var(--fg); font-weight: 600; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; white-space: nowrap; cursor: pointer; text-decoration: none; transition: background-color .2s, border-color .2s; }
@@ -688,12 +690,15 @@ legend { padding: 0; margin-bottom: 8px; }
   filter: drop-shadow(0 1px 0 color-mix(in srgb, var(--lg-hi) 45%, transparent)) drop-shadow(0 5px 12px var(--lg-drop));
 }
 .topbar .brand::before {
-  content: "Spent"; position: absolute; left: 0; top: 0; padding-bottom: 6px; -webkit-text-stroke: 0;
+  content: "Kaizen"; position: absolute; left: 0; top: 0; padding-bottom: 6px; -webkit-text-stroke: 0;
   background: linear-gradient(176deg, var(--lg-hi) 0%, color-mix(in srgb, var(--lg-hi) 55%, transparent) 34%, var(--lg-body) 48%, var(--lg-body) 72%, color-mix(in srgb, var(--lg-hi) 60%, transparent) 100%), linear-gradient(var(--lg-base), var(--lg-base));
   background-size: 100% 180%, auto; background-position: 50% 0, 0 0; -webkit-background-clip: text; background-clip: text;
   transition: background-position .6s cubic-bezier(.2, .8, .2, 1);
 }
 .topbar .brand:hover::before { background-position: 50% 70%, 0 0; }
+/* On dark pages a light rim fills the gap under the dot and turns the "i" into an "l", so there it's finer and the letters sit further apart */
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .topbar .brand { font-weight: min(var(--w-brand), 800); letter-spacing: calc(-.025em * var(--ls)); -webkit-text-stroke-width: .037em; filter: drop-shadow(0 5px 12px var(--lg-drop)); } }
+:root[data-theme="dark"] .topbar .brand { font-weight: min(var(--w-brand), 800); letter-spacing: calc(-.025em * var(--ls)); -webkit-text-stroke-width: .037em; filter: drop-shadow(0 5px 12px var(--lg-drop)); }
 
 /* Category and account icons as liquid glass: a tinted, see-through tile with a bright rim, a curved highlight and a soft coloured glow. */
 .ico, :root[data-glass] .ico {
@@ -1625,7 +1630,7 @@ button.lf-orb { cursor: pointer; }
 <div class="mist" aria-hidden="true"></div>
 <header class="topbar" id="topbar">
   <div class="wrap topbar-in">
-    <a class="brand" href="#home" aria-label="Spent, home">Spent</a>
+    <a class="brand" href="#home" aria-label="Kaizen, home">Kaizen</a>
     <nav class="parts" aria-label="Main">
       <a href="#home" data-part="money"><i data-icon="coins"></i>Money</a>
       <a href="#life" data-part="life"><i data-icon="sun"></i>Life</a>
@@ -1664,7 +1669,7 @@ button.lf-orb { cursor: pointer; }
   <section class="view" id="view-life" aria-label="Life planner" hidden></section>
   <footer class="site-foot">
     <div class="wrap">
-      <p>Spent is free for anyone to use. Your entries are private to you.</p>
+      <p>Kaizen is free for anyone to use. Your entries are private to you.</p>
     </div>
   </footer>
 </main>
@@ -3163,7 +3168,7 @@ button.lf-orb { cursor: pointer; }
     const slot = (x) => x.time || { m: "11:59", a: "16:59", e: "23:59" }[x.part] || "99";
     return out.sort((a, b) => (slot(a) < slot(b) ? -1 : slot(a) > slot(b) ? 1 : a.it.title.localeCompare(b.it.title)));
   }
-  /* Bills, income and transfers from Spent that fall due on a day and haven't been dealt with. */
+  /* Bills, income and transfers from the money pages that fall due on a day and haven't been dealt with. */
   const dayBills = (d) => state.recurring.filter((r) => r.active !== false).flatMap((r) => occurrencesBetween(r, d, d).filter((o) => !r.paid?.[o.key]).map(() => r));
 
   /* ---------- how a day went ---------- */
@@ -3463,7 +3468,7 @@ button.lf-orb { cursor: pointer; }
     if (/^(?:no|avoid|less|stop|limit|cut|never|don'?t)\b.*\b(caffeine|coffee|tea|screens?|phone|alcohol|naps?)\b/i.test(text) && !w.rep) return { k: "sleepNote", title: tidyRule(text), area: "body" };
     if (/\b(veg|veggies|vegetables|protein|fruits?|salad|sugar|fib(?:re|er)|greens|junk)\b/i.test(text) && /\b(with|at|for|no|less|more|eat|add|avoid|every)\b/i.test(text) && !/\b(buy|get|order|pick)\b/i.test(text) && !w.time) return { k: "food", title: tidyRule(text.replace(/\bevery ?day\b|\bdaily\b/i, "")), area: "body" };
 
-    // Money you've already spent or received becomes a normal Spent entry
+    // Money you've already spent or received becomes a normal money entry
     if (!w.rep && !o.brief && (m = low.match(/\b(spent|paid|bought|earned|received|got paid|lent|borrowed)\b/))) { const raw = moneyText(text, w.rest, m[1]), q = raw && parseQuick(raw); if (q?.amount > 0) return { k: "money", raw, said: text, title: quickSummary(q), area: "money", date: q.date }; }
     // Anything else that's already done, like "bought 2 books" or "had a glass of wine", is a note
     if (!w.rep && !(w.date > t) && (/^(?:(?:i|we)(?:'ve| have)? )?(?:just |already )?(?:had|drank|ate|bought|received|borrowed|lent|spent|earned)\b(?! to\b)/.test(low) || (supp && !w.date && NOT_THIS.test(low)))) return { k: "note", title: text[0].toUpperCase() + text.slice(1), area: guessArea(text) };
@@ -3851,7 +3856,7 @@ button.lf-orb { cursor: pointer; }
     cloud.ready = true;
     cloud.last = {};
     for (const [k, v] of Object.entries(docs)) cloud.last[k] = JSON.stringify(v);
-    // A tab still running an older Spent blanks planner documents it doesn't know, so those are put back from this device
+    // A tab still running an older version blanks planner documents it doesn't know, so those are put back from this device
     const blanked = Object.keys(docs).filter((k) => k[0] === "l" && docs[k].entries), mine = blanked.length && !state.sample ? lifeDocs(state.life) : {};
     for (const k of blanked) if (mine[k]) docs[k] = mine[k]; else delete docs[k];
     const remote = stateFromDocs(docs);
@@ -3892,7 +3897,7 @@ button.lf-orb { cursor: pointer; }
       const docs = docsOf(state);
       const keys = new Set([...Object.keys(docs), ...Object.keys(cloud.last)]);
       for (const k of keys) {
-        if (!docs[k] && k[0] === "l" && JSON.parse(cloud.last[k]).entries) continue; // blanked by an older Spent: left for a device that still has it
+        if (!docs[k] && k[0] === "l" && JSON.parse(cloud.last[k]).entries) continue; // blanked by an older version: left for a device that still has it
         const body = docs[k] || (k === "life" ? {} : k[0] === "l" ? { month: k.slice(1), days: {}, items: [], notes: [] } : { month: k.slice(1), entries: [] });
         const json = JSON.stringify(body);
         if (cloud.last[k] === json) continue;
@@ -4611,7 +4616,7 @@ button.lf-orb { cursor: pointer; }
         ${scoreRing(h.score)}
         <div class="health-sum"><p class="eyebrow">Money health</p><h2>${esc(h.label)}</h2>
           <p>${h.score === null ? "Add a few weeks of entries, with your income, to see a score." : h.tips.length ? `To improve it: ${esc(h.tips.map((t) => t.tip.replace(/\.$/, "")).join(". "))}.` : "Everything we can measure looks healthy. Keep it up."}</p>
-          <p class="hint">This isn't a credit score. It's worked out only from what you've entered in Spent${h.partial ? ", and for now only from this month so far" : `, over the last ${plural(h.months, "month")}`}. Nothing is sent anywhere.</p></div>
+          <p class="hint">This isn't a credit score. It's worked out only from what you've entered in Kaizen${h.partial ? ", and for now only from this month so far" : `, over the last ${plural(h.months, "month")}`}. Nothing is sent anywhere.</p></div>
       </div>
       <div class="hparts">${parts}</div>
       <details class="tbl"><summary>How the score is worked out</summary><ul class="how-list"><li>Five parts, each scored out of 20. Parts without enough data are left out and the rest are scaled to 100.</li>${how}</ul></details>
@@ -4713,7 +4718,7 @@ button.lf-orb { cursor: pointer; }
 
     let body;
     if (inc.how === "none") {
-      body = `<div class="empty"><h3>What's your monthly take-home?</h3><p>Enter what you earn after tax, or log your salary as income, and Spent suggests how much to spend on needs and wants and how much to save and invest. Then it tracks every month against that plan.</p><button type="button" class="btn primary" data-act="edit-plan">${svg("plan")}Set up your plan</button></div>`;
+      body = `<div class="empty"><h3>What's your monthly take-home?</h3><p>Enter what you earn after tax, or log your salary as income, and Kaizen suggests how much to spend on needs and wants and how much to save and invest. Then it tracks every month against that plan.</p><button type="button" class="btn primary" data-act="edit-plan">${svg("plan")}Set up your plan</button></div>`;
     } else {
       const sug = plan.suggested;
       const sugText = BUCKET_IDS.map((b) => sug.split[b]).join(" / ");
@@ -4846,7 +4851,7 @@ button.lf-orb { cursor: pointer; }
       <div class="legend plan-key" aria-hidden="true">${alloc.map(([k, v]) => `<span><i style="background:${INV_TYPES[k].color}"></i>${esc(INV_TYPES[k].label)} ${esc(W(v))}</span>`).join("")}</div>` : "";
 
     const body = !list.length
-      ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Spent shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
+      ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Kaizen shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
       : `<div class="insights plan">
         <section class="card span2"><div class="card-head split"><div><h2>Holdings</h2><p>Tap one to edit it. Log each SIP as it goes out, and update values from your app or statement now and then.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add</button></div>
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
@@ -5065,11 +5070,11 @@ button.lf-orb { cursor: pointer; }
     if (goals.length) lines.push("Goals: " + goals.map((g) => `${g.name} ${f(bal.get(g.id) || 0)} of ${f(g.target)}${g.deadline ? ` by ${g.deadline}` : ""}`).join("; "));
     return lines.join("\n");
   }
-  const AI_SYSTEM = "You are Claude, built into Spent, a personal money tracker. Help the user understand and organise their own savings, spending and investments using the data provided. Be concrete and use their numbers. Keep answers short: a few short paragraphs or a brief list, plain text, **bold** sparingly. Give general, educational guidance and explain the reasoning and trade-offs; you are not a licensed financial advisor, so don't tell them to buy or sell specific securities and say when something needs a professional. Don't invent figures that aren't in the data; say what's missing instead.";
+  const AI_SYSTEM = "You are Claude, built into Kaizen, a personal money tracker. Help the user understand and organise their own savings, spending and investments using the data provided. Be concrete and use their numbers. Keep answers short: a few short paragraphs or a brief list, plain text, **bold** sparingly. Give general, educational guidance and explain the reasoning and trade-offs; you are not a licensed financial advisor, so don't tell them to buy or sell specific securities and say when something needs a professional. Don't invent figures that aren't in the data; say what's missing instead.";
 
   /* Away from claude.ai: copy the question with the summary and open a new Claude chat to paste it into. */
   async function askInClaude(q) {
-    openInClaude(`${AI_SYSTEM.replace("built into Spent", "helping with Spent")}\n\nHere is my financial data from Spent:\n\n${aiContext()}\n\nMy question: ${q}`);
+    openInClaude(`${AI_SYSTEM.replace("built into Kaizen", "helping with Kaizen")}\n\nHere is my financial data from Kaizen:\n\n${aiContext()}\n\nMy question: ${q}`);
   }
   async function openInClaude(prompt) {
     let copied = false;
@@ -5084,7 +5089,7 @@ button.lf-orb { cursor: pointer; }
     if (!hostAI()) { askInClaude(q); return; }
     ai.chat.push({ role: "user", text: q }); ai.busy = true; render();
     try {
-      const ctx = `Here is my financial data from Spent:\n\n${aiContext()}`;
+      const ctx = `Here is my financial data from Kaizen:\n\n${aiContext()}`;
       const messages = ai.chat.filter((m) => !m.err).slice(-10).map((m) => ({ role: m.role, content: m.text }));
       messages[0] = { role: "user", content: `${AI_SYSTEM}\n\n${ctx}\n\n${messages[0].content}` };
       let text;
@@ -5269,7 +5274,7 @@ button.lf-orb { cursor: pointer; }
   const lifeBar = (key, n, what) => `<span class="lf-bar" data-live role="img" aria-label="${esc(what)} ${n}%" ${glide(key, n)}><i></i></span>`;
   const areaDot = (a) => `<i class="lf-dot a-${a || "none"}" aria-hidden="true"></i>`;
   const goalsYear = () => lifeOf().set.year || lifeYear();
-  /* A goal linked to a Spent savings goal follows that account's balance. */
+  /* A goal linked to a Kaizen savings goal follows that account's balance. */
   function goalNow(g, bal) { const a = g.acct && acctById(g.acct); return a ? { now: Math.max(0, bal.get(a.id) || 0), target: a.target || g.target } : { now: g.now, target: g.target }; }
   function goalPct(g, bal = balances()) { const v = goalNow(g, bal); return g.done ? 100 : v.target ? pctOf(v.now, v.target) : 0; }
   const areaGoals = (y, a) => lifeOf().goals.filter((g) => g.year === y && (!a || g.area === a));
@@ -5277,7 +5282,7 @@ button.lf-orb { cursor: pointer; }
 
   function lifeNav(tab) {
     const name = lifeOf().set.name;
-    return `<nav class="lf-nav" aria-label="Life planner"><a class="lf-logo" href="#life">${esc(name || "Spent")} <i>Planner</i></a>
+    return `<nav class="lf-nav" aria-label="Life planner"><a class="lf-logo" href="#life">${esc(name || "Kaizen")} <i>Planner</i></a>
       <div class="lf-menu">${LIFE_TABS.map(([k, l, ic]) => `<a href="${lifeHref(k)}"${k === tab ? ' aria-current="page"' : ""}>${svg(ic)}<span>${l}</span></a>`).join("")}</div></nav>`;
   }
   const lifeHead = (title, text, tools = "") => `<header class="lf-head"><div><h1>${title}</h1>${text ? `<p>${text}</p>` : ""}</div>${tools ? `<div class="lf-tools">${tools}</div>` : ""}</header>`;
@@ -5315,7 +5320,7 @@ button.lf-orb { cursor: pointer; }
     const it = x.it, meta = itemMeta(x);
     return `<li class="lf-item${x.done ? " done" : ""}"><span class="lf-time">${x.time ? fTime(x.time) : ""}</span>${areaDot(it.area)}<button type="button" class="lf-what" data-act="life-edit" data-id="${esc(it.id)}" data-d="${d}"><b>${esc(it.title)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</button><button type="button" class="lf-tick" role="checkbox" aria-checked="${x.done}" data-act="life-tick" data-id="${esc(it.id)}" data-d="${d}" aria-label="${esc(it.title)}">${svg("check")}</button></li>`;
   }
-  const billRow = (r) => `<li class="lf-item"><span class="lf-time"></span><i class="lf-dot a-money" aria-hidden="true"></i><a class="lf-what" href="#recurring"><b>${esc(r.name)}</b><small>${r.kind === "income" ? "Money coming in" : "Due"} · ${esc(money(r.amount))} · from Spent</small></a><span class="lf-go" aria-hidden="true">${svg("right")}</span></li>`;
+  const billRow = (r) => `<li class="lf-item"><span class="lf-time"></span><i class="lf-dot a-money" aria-hidden="true"></i><a class="lf-what" href="#recurring"><b>${esc(r.name)}</b><small>${r.kind === "income" ? "Money coming in" : "Due"} · ${esc(money(r.amount))} · from Money</small></a><span class="lf-go" aria-hidden="true">${svg("right")}</span></li>`;
   function dayCard(d) {
     const plan = dayPlan(d), bills = dayBills(d), t = todayISO();
     const groups = [["m", "Morning"], ["a", "Afternoon"], ["e", "Evening"], ["", "Any time"]].map(([p, l]) => { const rows = plan.filter((x) => x.part === p).map((x) => dayRow(x, d)).join("") + (p ? "" : bills.map(billRow).join("")); return rows ? `<h3>${l}</h3><ul>${rows}</ul>` : ""; }).join("");
@@ -5512,7 +5517,7 @@ button.lf-orb { cursor: pointer; }
     const listed = (title, rows, buttons) => `<section class="lf-card"><header class="lf-ch"><h2>${title}</h2><span class="lf-tools">${buttons}</span></header>${rows}</section>`;
     return `${lifeHead("Edit", "Make this page yours")}
       <section class="lf-card"><header class="lf-ch"><h2>Look</h2></header>
-        <div class="set-line"><span>Colours<small>Only this page changes. The rest of Spent keeps its own theme.</small></span>${seg("life-look", s.look, [["pink", "Magenta"], ["app", "Same as Spent"]])}</div>
+        <div class="set-line"><span>Colours<small>Only this page changes. The rest of Kaizen keeps its own theme.</small></span>${seg("life-look", s.look, [["pink", "Magenta"], ["app", "Same as Kaizen"]])}</div>
         <div class="set-line"><span>Clock</span>${seg("life-clock", s.h12 ? "12" : "24", [["24", "16:00"], ["12", "4 pm"]])}</div></section>
       <section class="lf-card"><header class="lf-ch"><h2>Cards</h2></header><ul class="lf-order">${order.map((k, i) => `<li><label class="check"><input type="checkbox" data-life-card="${k}"${cardOn(k) ? " checked" : ""}><span>${LIFE_CARDS[k]}</span></label><span class="lf-tools"><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="-1" aria-label="Move ${LIFE_CARDS[k]} up"${i && cardOn(k) ? "" : " disabled"}>${svg("up")}</button><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="1" aria-label="Move ${LIFE_CARDS[k]} down"${cardOn(k) && i < cardsShown().length - 1 ? "" : " disabled"}>${svg("down")}</button></span></li>`).join("")}</ul></section>
       <section class="lf-card" id="life-targets"><header class="lf-ch"><h2>Targets</h2></header><div class="lf-nums">
@@ -5536,7 +5541,7 @@ button.lf-orb { cursor: pointer; }
   }
   function goalRow(g, bal) {
     const v = goalNow(g, bal), n = goalPct(g, bal), cash = g.unit === "money", show = (x) => (cash ? W(x) : x.toLocaleString(LOCALE));
-    const sub = v.target ? `${show(v.now)} of ${show(v.target)}${cash ? "" : ` ${g.unit}`}${g.acct ? " · from your Spent savings goal" : ""}` : g.done ? "Done" : "Tick it when it's done";
+    const sub = v.target ? `${show(v.now)} of ${show(v.target)}${cash ? "" : ` ${g.unit}`}${g.acct ? " · from your savings goal" : ""}` : g.done ? "Done" : "Tick it when it's done";
     return `<li class="lf-goal${n >= 100 ? " done" : ""}">${v.target ? pctRing("g-" + g.id, n, g.title) : `<button type="button" class="lf-tick big" role="checkbox" aria-checked="${g.done}" data-act="life-goal-done" data-id="${esc(g.id)}" aria-label="${esc(g.title)}">${svg("check")}</button>`}<button type="button" class="lf-what" data-act="life-goal" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc([sub, g.due && `by ${fDateLong(g.due)}`].filter(Boolean).join(" · "))}</small></button>${v.target && !g.acct && !cash ? `<button type="button" class="lf-round" data-act="life-goal-plus" data-id="${esc(g.id)}" aria-label="Add 1 to ${esc(g.title)}">+</button>` : ""}</li>`;
   }
   function goalsView() {
@@ -6242,7 +6247,7 @@ button.lf-orb { cursor: pointer; }
           <span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
       }).join("")}</div>
-      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Spent"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
+      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Kaizen"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
   }
 
   /* ---------- settings ---------- */
@@ -6339,7 +6344,7 @@ button.lf-orb { cursor: pointer; }
       let data = null;
       try { data = JSON.parse(String(reader.result)); } catch { data = null; }
       const next = data && (Array.isArray(data.entries) || Array.isArray(data.expenses) || Array.isArray(data.recurring)) ? normalize(data) : null;
-      if (!next) { confirmBox("That file isn't a Spent backup. Choose a .json file you downloaded from Spent.", "OK", () => {}); return; }
+      if (!next) { confirmBox("That file isn't a Kaizen backup. Choose a .json file you downloaded from Kaizen.", "OK", () => {}); return; }
       confirmBox(`Replace everything here with this backup? It has <b>${plural(next.entries.length, "entry", "entries")}</b>, <b>${plural(next.accounts.length, "account")}</b> and <b>${plural(next.recurring.length, "recurring item")}</b>.`, "Replace my data", () => {
         withUndo(() => { state = next; state.sample = false; }, "Backup restored");
         closeSheet();
@@ -6364,7 +6369,7 @@ button.lf-orb { cursor: pointer; }
   /* Saves text or a file. Inside claude.ai it asks the viewer to confirm; on its own site it's a normal download. */
   async function saveFile(filename, text, type) {
     const binary = typeof text !== "string";
-    const noSave = () => toast("Saving files isn't available in this view. Open Spent from its own web address to download it.");
+    const noSave = () => toast("Saving files isn't available in this view. Open Kaizen from its own web address to download it.");
     if (window.claude && typeof window.claude.use === "function") {
       let dl = null;
       try { dl = await window.claude.use("downloads"); } catch { dl = null; }
@@ -6450,7 +6455,7 @@ button.lf-orb { cursor: pointer; }
   const hideTip = () => { tip.hidden = true; };
 
   /* ================= import from a bank statement, a spreadsheet or a CSV ================= */
-  /* Files are read on this device only. Nothing is uploaded, and Spent never asks for bank logins, PINs or passwords. */
+  /* Files are read on this device only. Nothing is uploaded, and Kaizen never asks for bank logins, PINs or passwords. */
   const LIBS = {
     xlsx: { url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", get: () => window.XLSX },
     pdf: { url: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", get: () => window.jspdf && window.jspdf.jsPDF },
@@ -6701,14 +6706,14 @@ button.lf-orb { cursor: pointer; }
     const imp = { name: "", rows: [], header: [], map: {}, opts: { account: (live.find((a) => a.type === "bank") || live[0] || {}).id || "", order: "dmy", negative: "out", skipDupes: true, atm: true } };
     let result = [];
     const pickStep = (msg = "") => `
-      <p class="sheet-intro">Bring in transactions from your bank's CSV, Excel or PDF statement, or from a CSV exported from Spent. Most banks offer these under statements or account history.</p>
+      <p class="sheet-intro">Bring in transactions from your bank's CSV, Excel or PDF statement, or from a CSV exported from Kaizen. Most banks offer these under statements or account history.</p>
       <div class="import-drop">
         <label class="btn primary">${svg("upload")}Choose a file<input type="file" id="imp-file" class="sr" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
         <span class="hint">CSV, Excel or PDF</span>
       </div>
       <label class="field"><span class="lab">Or paste the rows here</span><textarea class="copybox" id="imp-paste" placeholder="Date,Description,Amount&#10;12/11/2026,Swiggy,-420"></textarea></label>
       <p class="err" id="imp-err"${msg ? "" : " hidden"}>${esc(msg)}</p>
-      <p class="hint">Your file is read on this device only and never uploaded. Spent never asks for bank logins, UPI PINs or passwords.</p>`;
+      <p class="hint">Your file is read on this device only and never uploaded. Kaizen never asks for bank logins, UPI PINs or passwords.</p>`;
     const colOptions = () => [["", "Not in this file"], ...imp.header.map((h, i) => [String(i), `${h || `Column ${i + 1}`}${imp.rows[0]?.[i] ? ` (e.g. ${String(imp.rows[0][i]).slice(0, 24)})` : ""}`])];
     const mapStep = () => {
       result = buildImport(imp);
@@ -6718,14 +6723,14 @@ button.lf-orb { cursor: pointer; }
         ? `<tr class="${x.status}"><td>${esc(fDate(x.e.date))}</td><td>${esc(entryTitle(x.e))}</td><td>${esc(x.e.category ? catById(x.e.category, TYPES[x.e.type].cat).name : TYPES[x.e.type].label)}</td><td class="${isIn(x.e) ? "in" : ""}">${isIn(x.e) ? "+" : ""}${esc(money(x.e.amount))}</td><td>${x.status === "dupe" ? "Already here" : "New"}</td></tr>`
         : `<tr class="bad"><td colspan="4">${esc(x.raw)}</td><td>${esc(x.why)}</td></tr>`).join("");
       return `
-        <p class="sheet-intro"><b>${esc(imp.name)}</b>: ${plural(imp.rows.length, "row")}. ${spentFile ? "This is a Spent export, so its types, accounts and methods come across as they are." : "Check the columns below. They're matched from the file's headings."}</p>
+        <p class="sheet-intro"><b>${esc(imp.name)}</b>: ${plural(imp.rows.length, "row")}. ${spentFile ? "This is a Kaizen export, so its types, accounts and methods come across as they are." : "Check the columns below. They're matched from the file's headings."}</p>
         ${spentFile ? "" : `<div class="grid2">${FIELDS.map(([k, label, req]) => `<label class="field"><span class="lab">${label}${req ? "" : ' <span class="opt-lab">(if there is one)</span>'}</span>${select("imp-" + k, colOptions(), imp.map[k] === undefined ? "" : String(imp.map[k]), ` data-map="${k}"`)}</label>`).join("")}</div>`}
         <div class="grid2">
           <label class="field"><span class="lab">${spentFile ? "Account for rows without one" : "Import into"}</span>${select("imp-account", acctOptions(live), imp.opts.account)}</label>
           <label class="field"><span class="lab">Dates are written</span>${select("imp-order", [["dmy", "Day first (31/12/2026)"], ["mdy", "Month first (12/31/2026)"]], imp.opts.order)}</label>
           ${!spentFile && imp.map.amount !== undefined && imp.map.debit === undefined && imp.map.type === undefined ? `<label class="field"><span class="lab">A minus sign means</span>${select("imp-negative", [["out", "Money out"], ["in", "Money in"]], imp.opts.negative)}</label>` : ""}
         </div>
-        <label class="check"><input type="checkbox" id="imp-dupes"${imp.opts.skipDupes ? " checked" : ""}><span>Skip rows that are already in Spent<small>Same date, amount and account as an existing entry.</small></span></label>
+        <label class="check"><input type="checkbox" id="imp-dupes"${imp.opts.skipDupes ? " checked" : ""}><span>Skip rows that are already in Kaizen<small>Same date, amount and account as an existing entry.</small></span></label>
         ${spentFile ? "" : `<label class="check"><input type="checkbox" id="imp-atm"${imp.opts.atm ? " checked" : ""}><span>Treat ATM withdrawals as moving money into Cash<small>So they don't count as spending.</small></span></label>`}
         <div class="imp-sum"><span><b>${n.new}</b> to import</span>${n.dupe ? `<span><b>${n.dupe}</b> already here</span>` : ""}${n.bad ? `<span class="warn"><b>${n.bad}</b> couldn't be read</span>` : ""}</div>
         <div class="tbl-scroll imp-preview"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Status</th></tr></thead><tbody>${preview}</tbody></table></div>
@@ -6767,7 +6772,7 @@ button.lf-orb { cursor: pointer; }
             } catch (err) {
               const why = (err && err.message) || "", pdf = isPdf(f);
               step("pick", {
-                "pdf-locked": "This PDF is locked with a password, and Spent never asks for passwords. Open it in your PDF app and save an unlocked copy, or download a CSV or Excel statement from your bank instead.",
+                "pdf-locked": "This PDF is locked with a password, and Kaizen never asks for passwords. Open it in your PDF app and save an unlocked copy, or download a CSV or Excel statement from your bank instead.",
                 "pdf-notext": "This PDF has no text in it, so it's probably a scan or a photo. Download the statement from your bank's website or app instead.",
                 "pdf-notable": "We couldn't find transactions in this PDF. Try your bank's CSV or Excel download, or paste the rows below.",
                 "pdf-bad": "That PDF couldn't be opened. It may be damaged, so try downloading it again.",
@@ -6801,7 +6806,7 @@ button.lf-orb { cursor: pointer; }
   /* ================= PDF bank statements ================= */
   /* The PDF is read on this device only. Its text is put back into rows from where each word sits
      on the page, then goes through the same preview as a CSV. Locked or scanned PDFs can't be read,
-     and Spent says so instead of asking for the file's password. */
+     and Kaizen says so instead of asking for the file's password. */
   const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
   LIBS.pdfjs = { url: PDFJS + "pdf.min.js", get: () => window.pdfjsLib };
   const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
@@ -7008,7 +7013,7 @@ button.lf-orb { cursor: pointer; }
     }
 
     // Title
-    font("bold", 22, ACC); doc.text("Spent", M, y + 16);
+    font("bold", 22, ACC); doc.text("Kaizen", M, y + 16);
     font("bold", 17); doc.text(T(`Report for ${d.label}`), M, y + 44);
     font("normal", 9.5, GREY); doc.text(T(`Created ${fDateLong(todayISO())}  ·  Amounts in ${cur}  ·  ${plural(d.list.length, "entry", "entries")}`), M, y + 61);
     y += 80;
@@ -7047,8 +7052,8 @@ button.lf-orb { cursor: pointer; }
     table("All entries", ["Date", "Type", "Description", "Method", "Account", "Amount"], d.list.map((e) => [fDate(e.date), TYPES[e.type].label, entryTitle(e), METHODS[e.method] || "", e.type === "transfer" ? `${acctName(e.account)} to ${acctName(e.to)}` : acctName(e.account), `${isIn(e) ? "+" : e.type === "transfer" ? "" : "-"}${pdfMoney(e.amount)}`]), [0.1, 0.1, 0.29, 0.15, 0.18, 0.18], ["l", "l", "l", "l", "l", "r"]);
     // Page numbers
     const pages = doc.getNumberOfPages();
-    for (let i = 1; i <= pages; i++) { doc.setPage(i); font("normal", 8, GREY); doc.text(T(`Spent  ·  ${d.label}`), M, H - 24); doc.text(`Page ${i} of ${pages}`, W - M, H - 24, { align: "right" }); }
-    await saveFile(`spent-report-${d.slug}.pdf`, doc.output("blob"), "application/pdf");
+    for (let i = 1; i <= pages; i++) { doc.setPage(i); font("normal", 8, GREY); doc.text(T(`Kaizen  ·  ${d.label}`), M, H - 24); doc.text(`Page ${i} of ${pages}`, W - M, H - 24, { align: "right" }); }
+    await saveFile(`kaizen-report-${d.slug}.pdf`, doc.output("blob"), "application/pdf");
   }
 
   async function exportXLSX(p, anchor) {
@@ -7062,7 +7067,7 @@ button.lf-orb { cursor: pointer; }
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
     const num = "#,##0.00";
-    sheet("Summary", [["Spent report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Savings rate", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
+    sheet("Summary", [["Kaizen report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Savings rate", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
     const wsSum = wb.Sheets.Summary;
     for (const r of [6, 7, 8]) if (wsSum[`B${r}`]) wsSum[`B${r}`].z = num;
     if (wsSum.B9 && typeof wsSum.B9.v === "number") wsSum.B9.z = "0%";
@@ -7075,18 +7080,18 @@ button.lf-orb { cursor: pointer; }
     if (d.budgets.length) sheet("Budgets", [["Budget", "Spent", "Limit", "Carried over", "Left"], ...d.budgets.map((b) => [b.name, b.spent, b.total, b.carry, round2(b.total - b.spent)])], [22, 14, 14, 14, 14], { 1: num, 2: num, 3: num, 4: num });
     const out = XLSX.write(wb, { bookType: "xlsx", type: "array" });
     const mime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-    await saveFile(`spent-report-${d.slug}.xlsx`, new Blob([out], { type: mime }), mime);
+    await saveFile(`kaizen-report-${d.slug}.xlsx`, new Blob([out], { type: mime }), mime);
   }
   async function runExport(kind, p = ui.insPeriod, anchor = ui.anchor) {
-    if (kind === "csv") { const r = periodRange(p, anchor); await saveFile(`spent-entries-${reportData(p, anchor).slug}.csv`, toCSV(entriesBetween(r.from, r.to)), "text/csv"); return; }
+    if (kind === "csv") { const r = periodRange(p, anchor); await saveFile(`kaizen-entries-${reportData(p, anchor).slug}.csv`, toCSV(entriesBetween(r.from, r.to)), "text/csv"); return; }
     toast(kind === "pdf" ? "Preparing your PDF report…" : "Preparing your Excel workbook…");
     try { await (kind === "pdf" ? exportPDF(p, anchor) : exportXLSX(p, anchor)); }
     catch (e) { toast(e && /network|timeout|missing/.test(e.message) ? `The ${kind === "pdf" ? "PDF" : "Excel"} tool couldn't load. Check your connection and try again.` : "That report couldn't be made. Try again, or export a CSV instead."); }
   }
 
   /* ================= reminders and installing the app ================= */
-  /* Reminders use the browser's notifications, so they only work on Spent's own site or the installed app, not inside
-     another page. There's no server: a reminder shows when Spent is open, and on phones that support it the installed
+  /* Reminders use the browser's notifications, so they only work on Kaizen's own site or the installed app, not inside
+     another page. There's no server: a reminder shows when Kaizen is open, and on phones that support it the installed
      app also checks once or twice a day while closed. */
   const inFrame = (() => { try { return window.top !== window.self; } catch { return true; } })();
   const canNotify = () => typeof Notification !== "undefined" && window.isSecureContext && !window.claude && !inFrame;
@@ -7099,7 +7104,7 @@ button.lf-orb { cursor: pointer; }
     for (const { r, st } of upcoming()) {
       if (r.kind === "income" || st.due > until) continue;
       const when = st.overdue ? `was due ${fDate(st.due)}` : st.days === 0 ? "is due today" : st.days === 1 ? "is due tomorrow" : `is due ${fDate(st.due)}`;
-      items.push({ key: `${r.id}:${st.key}`, due: st.due, title: `${r.name} ${when}`, body: `${r.variable ? "About " : ""}${money(r.amount)}${r.kind === "transfer" ? ` to ${acctName(r.to)}` : ""}. Open Spent to mark it ${RKIND[r.kind].done}.`, url: "./#recurring" });
+      items.push({ key: `${r.id}:${st.key}`, due: st.due, title: `${r.name} ${when}`, body: `${r.variable ? "About " : ""}${money(r.amount)}${r.kind === "transfer" ? ` to ${acctName(r.to)}` : ""}. Open Kaizen to mark it ${RKIND[r.kind].done}.`, url: "./#recurring" });
     }
     for (const p of people()) {
       const st = debtStatus(p);
@@ -7141,10 +7146,10 @@ button.lf-orb { cursor: pointer; }
   }
   async function enableReminders(on) {
     if (!on) { state.settings.remind = false; commit(); syncReminders(); toast("Reminders turned off"); return; }
-    if (!canNotify()) { toast("Reminders work on Spent's own website or the installed app."); return; }
+    if (!canNotify()) { toast("Reminders work on Kaizen's own website or the installed app."); return; }
     let perm = Notification.permission;
     if (perm === "default") { try { perm = await Notification.requestPermission(); } catch { perm = "denied"; } }
-    if (perm !== "granted") { toast("Notifications are blocked for Spent. Allow them in your browser's site settings, then try again."); renderRemindSection(); return; }
+    if (perm !== "granted") { toast("Notifications are blocked for Kaizen. Allow them in your browser's site settings, then try again."); renderRemindSection(); return; }
     state.settings.remind = true;
     commit();
     await remindWhenClosed();
@@ -7157,7 +7162,7 @@ button.lf-orb { cursor: pointer; }
   /* ---------- installing ---------- */
   let installPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; renderRemindSection(); });
-  window.addEventListener("appinstalled", () => { installPrompt = null; toast("Spent is installed"); renderRemindSection(); });
+  window.addEventListener("appinstalled", () => { installPrompt = null; toast("Kaizen is installed"); renderRemindSection(); });
   const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   async function installApp() {
@@ -7173,13 +7178,13 @@ button.lf-orb { cursor: pointer; }
     const notify = canNotify(), perm = notify ? Notification.permission : "unavailable", on = !!state.settings.remind && perm === "granted";
     let install = "";
     if (canWorker() && !standalone()) {
-      if (installPrompt) install = `<div class="set-line"><span>Install Spent<small>Opens like an app and works without internet.</small></span><button type="button" class="btn small" data-act="install">${svg("download")}Install</button></div>`;
+      if (installPrompt) install = `<div class="set-line"><span>Install Kaizen<small>Opens like an app and works without internet.</small></span><button type="button" class="btn small" data-act="install">${svg("download")}Install</button></div>`;
       else if (isIOS()) install = `<p class="hint">To install on iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>`;
-      else install = `<p class="hint">Spent works offline once it has loaded. To install it, use your browser's Install or Add to Home Screen option.</p>`;
-    } else if (standalone()) install = `<p class="hint">Spent is installed on this device and works without internet.</p>`;
+      else install = `<p class="hint">Kaizen works offline once it has loaded. To install it, use your browser's Install or Add to Home Screen option.</p>`;
+    } else if (standalone()) install = `<p class="hint">Kaizen is installed on this device and works without internet.</p>`;
     const remind = notify
-      ? `<label class="check"><input type="checkbox" id="set-remind"${on ? " checked" : ""}><span>Remind me about bills and money that's due<small>${perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings first." : "A notification the day before, on the day and while overdue. Reminders show when Spent is open; on some phones the installed app also checks while it's closed."}</small></span></label>`
-      : `<p class="hint">Notifications work on Spent's own website or the installed app, not inside this page. Bills that are due always show at the top of Home.</p>`;
+      ? `<label class="check"><input type="checkbox" id="set-remind"${on ? " checked" : ""}><span>Remind me about bills and money that's due<small>${perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings first." : "A notification the day before, on the day and while overdue. Reminders show when Kaizen is open; on some phones the installed app also checks while it's closed."}</small></span></label>`
+      : `<p class="hint">Notifications work on Kaizen's own website or the installed app, not inside this page. Bills that are due always show at the top of Home.</p>`;
     return `<h3>Reminders${canWorker() ? " and offline" : ""}</h3>${remind}${install}`;
   }
   function renderRemindSection() { const el = $("#set-remind-group"); if (el) el.innerHTML = remindHTML(); }
@@ -7404,7 +7409,7 @@ button.lf-orb { cursor: pointer; }
   function foundMeta(x) {
     if (x.k === "goal") return [areaById(x.area).name, x.target && `${x.unit === "money" ? W(x.target) : `${x.target.toLocaleString(LOCALE)} ${x.unit}`}`, x.due ? `by ${fDateLong(x.due)}` : x.year].filter(Boolean).join(" · ");
     if (x.k === "supp") return [x.dose, SUPP_WHEN[x.when]].filter(Boolean).join(" · ");
-    if (x.k === "money") return "Goes into your Spent entries";
+    if (x.k === "money") return "Goes into your money entries";
     if (x.k === "log" || x.k === "period") return relDay(x.date);
     return x.rep || x.date ? whenText(x) : "";
   }
@@ -7616,7 +7621,7 @@ button.lf-orb { cursor: pointer; }
         <div class="grid2"><label class="field"><span class="lab">Part of life</span>${select("lg-area", AREAS.map((a) => [a.id, a.name]), x.area)}</label><label class="field"><span class="lab">Year</span><input class="input" type="number" id="lg-year" min="2000" max="2100" value="${x.year}"></label>
         <label class="field"><span class="lab">Count to <span class="opt-lab">(optional)</span></span><input class="input" id="lg-target" inputmode="decimal" value="${x.target || ""}" placeholder="24"></label><label class="field"><span class="lab">Of what</span><input class="input" id="lg-unit" maxlength="16" value="${esc(x.unit)}" placeholder="books"></label>
         <label class="field"><span class="lab">So far</span><input class="input" id="lg-now" inputmode="decimal" value="${x.now || ""}" placeholder="0"></label><label class="field"><span class="lab">By <span class="opt-lab">(optional)</span></span><input class="input" type="date" id="lg-due" value="${x.due}"></label></div>
-        ${linked.length ? `<label class="field"><span class="lab">Follow a Spent savings goal</span>${select("lg-acct", [["", "No"], ...linked.map((a) => [a.id, a.name])], x.acct)}<span class="hint">Its balance becomes the progress here.</span></label>` : ""}
+        ${linked.length ? `<label class="field"><span class="lab">Follow a savings goal</span>${select("lg-acct", [["", "No"], ...linked.map((a) => [a.id, a.name])], x.acct)}<span class="hint">Its balance becomes the progress here.</span></label>` : ""}
         <label class="check"><input type="checkbox" id="lg-done"${x.done ? " checked" : ""}><span>Done</span></label>`,
       foot: g ? FOOT_EDIT() : FOOT_ADD("Add goal"),
       onDelete() { closeSheet(); lifeDo((l) => { l.goals = l.goals.filter((y) => y.id !== g.id); }, "Goal deleted"); },
@@ -7645,7 +7650,7 @@ button.lf-orb { cursor: pointer; }
     openSheet({
       title: s ? "Edit supplement" : "Add a supplement",
       body: `<label class="field"><span class="lab">Name</span><input class="input" id="lp-name" maxlength="50" autofocus autocomplete="off" list="lp-list" value="${esc(s?.name || "")}" placeholder="Vitamin D"><datalist id="lp-list">${SUPPS.map((x) => `<option value="${esc(x)}">`).join("")}</datalist><p class="err" id="e-lp" hidden></p></label>
-        <div class="grid2"><label class="field"><span class="lab">Amount <span class="opt-lab">(optional)</span></span><input class="input" id="lp-dose" maxlength="40" value="${esc(s?.dose || "")}" placeholder="As on the label"></label><label class="field"><span class="lab">When</span>${select("lp-when", Object.entries(SUPP_WHEN), s?.when || "any")}</label></div><p class="hint">Spent only keeps your list. It never suggests what or how much to take.</p>`,
+        <div class="grid2"><label class="field"><span class="lab">Amount <span class="opt-lab">(optional)</span></span><input class="input" id="lp-dose" maxlength="40" value="${esc(s?.dose || "")}" placeholder="As on the label"></label><label class="field"><span class="lab">When</span>${select("lp-when", Object.entries(SUPP_WHEN), s?.when || "any")}</label></div><p class="hint">Kaizen only keeps your list. It never suggests what or how much to take.</p>`,
       foot: s ? FOOT_EDIT() : FOOT_ADD("Add"),
       onDelete() { closeSheet(); lifeDo((l) => { l.supps = l.supps.filter((y) => y.id !== s.id); }, `${s.name} removed`); },
       onSubmit() {
@@ -7924,7 +7929,7 @@ ${text}`;
   /* ================= life planner: voice, reminders, calendars and Apple Health ================= */
 
   /* ---------- voice ---------- */
-  /* On claude.ai the page uses Claude's dictation. On Spent's own site it's the browser's speech recognition. */
+  /* On claude.ai the page uses Claude's dictation. On Kaizen's own site it's the browser's speech recognition. */
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let dictation = null, hearing = null, sortAfter = false;
   const inClaude = !!(window.claude && typeof window.claude.use === "function");
@@ -7955,7 +7960,7 @@ ${text}`;
     if (sort && lf.draft.trim()) lifeDump(lf.draft);
   }
   const MIC_WHY = {
-    "not-allowed": "The microphone is blocked for Spent. Allow it in your browser's site settings, or type instead.", "service-not-allowed": "Voice isn't available in this browser or installed app. Type instead, or open Spent in Safari or Chrome.",
+    "not-allowed": "The microphone is blocked for Kaizen. Allow it in your browser's site settings, or type instead.", "service-not-allowed": "Voice isn't available in this browser or installed app. Type instead, or open Kaizen in Safari or Chrome.",
     "audio-capture": "No microphone was found.", network: "Voice needs the internet in this browser. Type instead for now.", "language-not-supported": "This browser can't listen in your language yet.",
   };
   /* Tap to start, tap again to stop and sort what was said. */
@@ -8022,7 +8027,7 @@ ${text}`;
   /* For phones that let an installed app check while it's closed: events in the coming week. */
   function lifeSoon() {
     if (!lifeOf().set.remind || state.sample) return [];
-    return Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i)).flatMap((d) => dayPlan(d).filter((x) => x.it.kind === "event" && !x.done).map((x) => ({ key: `life:${x.id}:${d}`, due: d, once: true, title: `${x.it.title}, ${fDay(d)}${x.time ? ` at ${fTime(x.time)}` : ""}`, body: x.it.note || "From your plan in Spent.", url: "./#life" })));
+    return Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i)).flatMap((d) => dayPlan(d).filter((x) => x.it.kind === "event" && !x.done).map((x) => ({ key: `life:${x.id}:${d}`, due: d, once: true, title: `${x.it.title}, ${fDay(d)}${x.time ? ` at ${fTime(x.time)}` : ""}`, body: x.it.note || "From your plan in Kaizen.", url: "./#life" })));
   }
   async function lifeRemindOn(on) {
     if (on && canNotify() && Notification.permission === "default") { try { await Notification.requestPermission(); } catch { /* shown on the page instead */ } }
@@ -8076,7 +8081,7 @@ ${text}`;
   /* Things worth having in a calendar: anything with a time, and all-day events, from today on. */
   const forCalendar = () => lifeOf().items.filter((it) => (it.time || it.kind === "event") && !it.src && firstOn(it) && !(!it.rep && dayLog(it.date).t?.[it.id]));
   function icsFile(items) {
-    const txt = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"), out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Spent//Planner//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Spent Planner"];
+    const txt = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"), out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kaizen//Planner//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Kaizen Planner"];
     const at = new Date().toISOString().replace(/[-:]|\.\d+/g, ""), lead = lifeOf().set.lead;
     const event = (it, d, time, extra) => {
       const [a, b] = icsSpan(it, d, time), v = time ? "" : ";VALUE=DATE";
@@ -8180,7 +8185,7 @@ ${text}`;
   if (inClaude) window.claude.use("mcp").then((m) => { gmcp = m; if (m && ui.view === "life") render(); }).catch(() => { /* not in this view */ });
   const gcalWhy = (e) => ({
     server_not_connected: "Connect Google Calendar in your Claude settings first, under Connectors.", needs_reauth: "Google Calendar needs you to sign in again, in your Claude settings under Connectors.", selection_required: "Choose which Google Calendar to use, then try again.",
-    not_granted: "Google Calendar isn't allowed for this page.", consent_required: "Google Calendar isn't allowed for this page yet. Try again and choose Allow.", approval_required: "That needs your approval. Try again and choose Allow.", blocked_by_policy: "Your organization doesn't allow this.", not_in_manifest: "This copy of Spent can't use Google Calendar.",
+    not_granted: "Google Calendar isn't allowed for this page.", consent_required: "Google Calendar isn't allowed for this page yet. Try again and choose Allow.", approval_required: "That needs your approval. Try again and choose Allow.", blocked_by_policy: "Your organization doesn't allow this.", not_in_manifest: "This copy of Kaizen can't use Google Calendar.",
   }[e?.code] || "Google Calendar didn't answer. Try again in a moment.");
   async function gcalPull(el) {
     const from = weekStart(todayISO()), to = addDays(from, 42), events = []; let page = "";
@@ -8351,16 +8356,16 @@ ${text}`;
     const l = lifeOf(), ok = canNotify() && Notification.permission === "granted", blocked = canNotify() && Notification.permission === "denied";
     const line = (title, text, tools) => `<div class="set-line lf-conn"><span>${title}<small>${text}</small></span><span class="lf-tools">${tools}</span></div>`;
     const file = (kind, label, accept) => `<label class="btn small">${svg("upload")}${label}<input type="file" class="sr" data-life-file="${kind}" accept="${accept}"></label>`;
-    const phone = !canWorker() ? "Open Spent from its own web address to install it." : standalone() ? "Installed on this device. It opens like an app and works without internet." : installPrompt ? "Opens like an app and works without internet." : isIOS() ? "In Safari, tap Share, then Add to Home Screen." : "Use your browser's Install or Add to Home Screen option.";
+    const phone = !canWorker() ? "Open Kaizen from its own web address to install it." : standalone() ? "Installed on this device. It opens like an app and works without internet." : installPrompt ? "Opens like an app and works without internet." : isIOS() ? "In Safari, tap Share, then Add to Home Screen." : "Use your browser's Install or Add to Home Screen option.";
     return `<section class="lf-card" id="life-connect"><header class="lf-ch"><h2>Connections</h2></header>
-      <div class="set-line lf-conn"><label class="check"><input type="checkbox" id="life-remind"${l.set.remind ? " checked" : ""}><span>Remind me before things in my plan<small>${blocked ? "Notifications are blocked for this site, so reminders show on this page only." : ok ? "Shows as a notification while Spent is open. For reminders when it's closed, put your plan in your calendar below." : "Shows while Spent is open. For reminders when it's closed, put your plan in your calendar below."}</small></span></label>${l.set.remind ? `<span class="select-wrap"><select class="select" id="life-lead" aria-label="How long before">${opts([["0", "On time"], ["5", "5 min before"], ["10", "10 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"]], String(l.set.lead))}</select>${svg("down")}</span>` : ""}</div>
+      <div class="set-line lf-conn"><label class="check"><input type="checkbox" id="life-remind"${l.set.remind ? " checked" : ""}><span>Remind me before things in my plan<small>${blocked ? "Notifications are blocked for this site, so reminders show on this page only." : ok ? "Shows as a notification while Kaizen is open. For reminders when it's closed, put your plan in your calendar below." : "Shows while Kaizen is open. For reminders when it's closed, put your plan in your calendar below."}</small></span></label>${l.set.remind ? `<span class="select-wrap"><select class="select" id="life-lead" aria-label="How long before">${opts([["0", "On time"], ["5", "5 min before"], ["10", "10 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"]], String(l.set.lead))}</select>${svg("down")}</span>` : ""}</div>
       ${gmcp ? line("Google Calendar", `${l.set.gcal ? `Last brought in ${relDay(l.set.gcal).toLowerCase()}. ` : ""}Brings in the next six weeks. If something changes in Google, bring it in again.`, `<button type="button" class="btn small" data-act="life-gpull">${svg("download")}Bring in events</button><button type="button" class="btn small" data-act="life-gsend">${svg("send")}Send my plan</button>`) : ""}
       ${line(gmcp ? "Calendar file" : "Google, Apple or Outlook calendar", inClaude ? "Add events from a calendar file (.ics), or the zip from Google Calendar's Import & export page." : "Download your plan and open the file in your calendar, or add events from a calendar's own export. Google Calendar has both under Settings, Import & export.", `${inClaude ? "" : `<button type="button" class="btn small" data-act="life-ics">${svg("download")}Download my plan</button>`}${file("ics", "Add a calendar file", ".ics,.zip,text/calendar")}`)}
       ${line("Apple Health", "Brings in sleep, water and cycle dates from your iPhone's health export.", `<button type="button" class="btn small" data-act="life-health">${svg("health")}Import</button>`)}
       ${line("On your phone", phone, installPrompt && canWorker() && !standalone() ? `<button type="button" class="btn small" data-act="install">${svg("download")}Install</button>` : "")}</section>`;
   }
   function lifeConnect(act, el) {
-    if (act === "ics") { const list = forCalendar(); if (list.length) saveFile("spent-planner.ics", icsFile(list), "text/calendar"); else toast("Nothing with a time is planned yet."); }
+    if (act === "ics") { const list = forCalendar(); if (list.length) saveFile("kaizen-planner.ics", icsFile(list), "text/calendar"); else toast("Nothing with a time is planned yet."); }
     else if (act === "gpull") gcalPull(el);
     else if (act === "gsend") gcalSend();
     else if (act === "health") healthSheet();
@@ -8413,7 +8418,7 @@ ${text}`;
 
   function reviewSlides(s) {
     const S = [], pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
-    S.push({ tone: "a", eyebrow: `Spent · ${s.y} in review`, big: String(s.y), line: "", intro: true });
+    S.push({ tone: "a", eyebrow: `Kaizen · ${s.y} in review`, big: String(s.y), line: "", intro: true });
     S.push({ tone: "b", eyebrow: "All year, you spent", big: W(s.spent), line: `Across ${plural(s.list.length, "entry", "entries")} on ${plural(s.days, "day")}. That's about ${W(s.spent / Math.max(1, s.months.length))} a month.` });
     if (s.income > 0) S.push({ tone: s.kept >= 0 ? "g" : "r", eyebrow: s.kept >= 0 ? "And you kept" : "You spent more than came in, by", big: W(Math.abs(s.kept)), line: s.kept >= 0 ? `${pct(s.kept, s.income)}% of the ${W(s.income)} that came in. ${pct(s.kept, s.income) >= 20 ? "That's a healthy savings rate." : "Every bit kept counts."}` : `${W(s.income)} came in. Next year is a fresh start.` });
     if (s.cats.length) {
@@ -8430,7 +8435,7 @@ ${text}`;
     if (s.span >= 14) S.push({ tone: "g", eyebrow: "No-spend days", big: String(s.noSpend), line: `${pct(s.noSpend, s.span)}% of your days had no spending apart from bills.${s.weekday ? ` ${s.weekday} was your biggest spending day of the week.` : ""}` });
     if (s.tag) S.push({ tone: "c", eyebrow: "Your biggest tag", big: "#" + s.tag.id, line: `${W(s.tag.total)} across ${plural(s.tag.count, "entry", "entries")}.` });
     if (s.lentTotal > 0) S.push({ tone: "e", eyebrow: "You had people's backs", big: W(s.lentTotal), line: `Lent to ${plural(s.lentPeople, "person", "people")} this year.` });
-    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Spent. The whole year is in Insights, and you can download it as a report from Settings.", outro: true });
+    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Kaizen. The whole year is in Insights, and you can download it as a report from Settings.", outro: true });
     S[0].line = `Your year in money, in ${S.length - 1} screens. Tap or press → to go on.`;
     return S;
   }
@@ -8546,8 +8551,8 @@ ${text}`;
     return `
       <div class="data-card" role="group" aria-labelledby="dh-in">
         <p class="data-head" id="dh-in">Bring data in</p>
-        <button type="button" class="data-row" data-act="import">${row("bank", "Import from your bank", "A CSV, Excel or PDF statement, or a file exported from Spent. You see what will be added first.")}${go}</button>
-        <label class="data-row">${row("restore", "Restore a backup", "Replace everything here with a Spent backup file. You can undo it right after.")}${go}<input type="file" id="set-restore" class="sr" accept=".json,application/json"></label>
+        <button type="button" class="data-row" data-act="import">${row("bank", "Import from your bank", "A CSV, Excel or PDF statement, or a file exported from Kaizen. You see what will be added first.")}${go}</button>
+        <label class="data-row">${row("restore", "Restore a backup", "Replace everything here with a Kaizen backup file. You can undo it right after.")}${go}<input type="file" id="set-restore" class="sr" accept=".json,application/json"></label>
       </div>
       <div class="data-card" role="group" aria-labelledby="dh-out">
         <p class="data-head" id="dh-out">Take data out</p>
@@ -8745,8 +8750,8 @@ ${text}`;
       }
       case "add-cat": addCategory(); break;
       case "del-cat": removeCategory(el.dataset.cat); break;
-      case "export-csv": saveFile(`spent-entries-${stamp()}.csv`, toCSV(), "text/csv"); break;
-      case "backup": saveFile(`spent-backup-${stamp()}.json`, JSON.stringify({ app: "Spent", exported: new Date().toISOString(), ...state }, null, 2), "application/json"); break;
+      case "export-csv": saveFile(`kaizen-entries-${stamp()}.csv`, toCSV(), "text/csv"); break;
+      case "backup": saveFile(`kaizen-backup-${stamp()}.json`, JSON.stringify({ app: "Kaizen", exported: new Date().toISOString(), ...state }, null, 2), "application/json"); break;
       case "erase": confirmBox(state.sample ? "Clear the sample data and start with an empty tracker?" : "Erase every entry, account and recurring item? You can undo this for a few seconds afterwards.", state.sample ? "Clear sample data" : "Erase everything", () => { startFresh(state.sample ? "Sample data cleared" : "Everything erased"); closeSheet(); }); break;
       default: break;
     }
@@ -8876,14 +8881,14 @@ ${text}`;
     try { localStorage.setItem(WELCOMED_KEY, "1"); } catch {}
     const step = (n, icon, title, text, k, label) => `<li class="wel-step"><span class="wel-n" aria-hidden="true">${n}</span><span class="wel-ico" aria-hidden="true">${svg(icon)}</span><span class="min0"><b>${title}</b><span>${text}</span></span><button type="button" class="btn small" data-act="sheet" data-k="${k}">${label}</button></li>`;
     openSheet({
-      title: "Welcome to Spent",
+      title: "Welcome to Kaizen",
       body: `<p class="sheet-intro">A private money tracker with no bank logins, no ads and no tracking. Three things get you going:</p>
         <ol class="wel-steps">
-          ${step(1, "plus", "Add what you spend", "Type “120 coffee” and Spent fills in the rest.", "w-add", "Add")}
+          ${step(1, "plus", "Add what you spend", "Type “120 coffee” and Kaizen fills in the rest.", "w-add", "Add")}
           ${step(2, "chart", "Set a monthly budget", "See your pace every day and get a nudge before you go over.", "w-budget", "Set")}
           ${step(3, "upload", "Bring in a bank statement", "CSV, Excel or PDF. It's read here and never uploaded.", "w-import", "Import")}
         </ol>
-        <p class="hint">The numbers you see now are an example. Clear them from the banner at the top whenever you're ready. Spent never asks for passwords, PINs or bank logins.</p>`,
+        <p class="hint">The numbers you see now are an example. Clear them from the banner at the top whenever you're ready. Kaizen never asks for passwords, PINs or bank logins.</p>`,
       foot: `<button type="button" class="btn" data-sheet-close>Skip</button><button type="submit" class="btn primary">Add my first entry</button>`,
       onSubmit() { closeSheet(); entryForm(null, addPreset()); },
       onAct(k) {

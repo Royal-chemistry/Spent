@@ -31,11 +31,11 @@ RESET = (
 ICON = ("<link rel=\"icon\" href=\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E"
         "%3CradialGradient id='g' cx='22%25' cy='18%25' r='95%25'%3E%3Cstop offset='0' stop-color='%236E93BE'/%3E%3Cstop offset='.55' stop-color='%231B2535'/%3E%3Cstop offset='1' stop-color='%232B2747'/%3E%3C/radialGradient%3E"
         "%3Crect width='64' height='64' rx='14' fill='url(%23g)'/%3E"
-        "%3Cpath d='M43 22c-2-4-6-6-11-6-6 0-11 3-11 8 0 12 23 5 23 17 0 5-5 8-12 8-6 0-10-3-12-7' fill='none' stroke='%23F4F7FB' stroke-width='7' stroke-linecap='round'/%3E"
+        "%3Cpath d='M22 16v33M42.5 16 22 35.5M29.5 28.5 43 49' fill='none' stroke='%23F4F7FB' stroke-width='7' stroke-linecap='round'/%3E"
         "%3C/svg%3E\">\n")
 PWA = ('<link rel="manifest" href="manifest.webmanifest">\n<meta name="theme-color" content="#090D14">\n'
        '<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">\n<meta name="mobile-web-app-capable" content="yes">\n'
-       '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Spent">\n'
+       '<meta name="apple-mobile-web-app-capable" content="yes">\n<meta name="apple-mobile-web-app-title" content="Kaizen">\n'
        '<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">\n')
 document = (
     '<!doctype html>\n<html lang="en">\n<head>\n<meta charset="utf-8">\n'
@@ -54,7 +54,7 @@ version = hashlib.sha1(document.encode()).hexdigest()[:10]
 (root / 'sw.js').write_text(read('sw.js').replace('__HASH__', version))
 shot = lambda f, w, h, form, label: {'src': f'assets/screens/{f}', 'sizes': f'{w}x{h}', 'type': 'image/jpeg', 'form_factor': form, 'label': label}
 manifest = {
-    'id': './', 'name': 'Spent', 'short_name': 'Spent',
+    'id': './', 'name': 'Kaizen', 'short_name': 'Kaizen',
     'description': 'A free, private money tracker. Track spending, income, bills, budgets and goals on your own device, with no account, no ads and no tracking.',
     'lang': 'en', 'dir': 'ltr', 'start_url': './', 'scope': './',
     'display': 'standalone', 'display_override': ['standalone', 'minimal-ui'],

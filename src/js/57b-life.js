@@ -37,7 +37,7 @@
   const lifeBar = (key, n, what) => `<span class="lf-bar" data-live role="img" aria-label="${esc(what)} ${n}%" ${glide(key, n)}><i></i></span>`;
   const areaDot = (a) => `<i class="lf-dot a-${a || "none"}" aria-hidden="true"></i>`;
   const goalsYear = () => lifeOf().set.year || lifeYear();
-  /* A goal linked to a Spent savings goal follows that account's balance. */
+  /* A goal linked to a Kaizen savings goal follows that account's balance. */
   function goalNow(g, bal) { const a = g.acct && acctById(g.acct); return a ? { now: Math.max(0, bal.get(a.id) || 0), target: a.target || g.target } : { now: g.now, target: g.target }; }
   function goalPct(g, bal = balances()) { const v = goalNow(g, bal); return g.done ? 100 : v.target ? pctOf(v.now, v.target) : 0; }
   const areaGoals = (y, a) => lifeOf().goals.filter((g) => g.year === y && (!a || g.area === a));
@@ -45,7 +45,7 @@
 
   function lifeNav(tab) {
     const name = lifeOf().set.name;
-    return `<nav class="lf-nav" aria-label="Life planner"><a class="lf-logo" href="#life">${esc(name || "Spent")} <i>Planner</i></a>
+    return `<nav class="lf-nav" aria-label="Life planner"><a class="lf-logo" href="#life">${esc(name || "Kaizen")} <i>Planner</i></a>
       <div class="lf-menu">${LIFE_TABS.map(([k, l, ic]) => `<a href="${lifeHref(k)}"${k === tab ? ' aria-current="page"' : ""}>${svg(ic)}<span>${l}</span></a>`).join("")}</div></nav>`;
   }
   const lifeHead = (title, text, tools = "") => `<header class="lf-head"><div><h1>${title}</h1>${text ? `<p>${text}</p>` : ""}</div>${tools ? `<div class="lf-tools">${tools}</div>` : ""}</header>`;
@@ -83,7 +83,7 @@
     const it = x.it, meta = itemMeta(x);
     return `<li class="lf-item${x.done ? " done" : ""}"><span class="lf-time">${x.time ? fTime(x.time) : ""}</span>${areaDot(it.area)}<button type="button" class="lf-what" data-act="life-edit" data-id="${esc(it.id)}" data-d="${d}"><b>${esc(it.title)}</b>${meta ? `<small>${esc(meta)}</small>` : ""}</button><button type="button" class="lf-tick" role="checkbox" aria-checked="${x.done}" data-act="life-tick" data-id="${esc(it.id)}" data-d="${d}" aria-label="${esc(it.title)}">${svg("check")}</button></li>`;
   }
-  const billRow = (r) => `<li class="lf-item"><span class="lf-time"></span><i class="lf-dot a-money" aria-hidden="true"></i><a class="lf-what" href="#recurring"><b>${esc(r.name)}</b><small>${r.kind === "income" ? "Money coming in" : "Due"} · ${esc(money(r.amount))} · from Spent</small></a><span class="lf-go" aria-hidden="true">${svg("right")}</span></li>`;
+  const billRow = (r) => `<li class="lf-item"><span class="lf-time"></span><i class="lf-dot a-money" aria-hidden="true"></i><a class="lf-what" href="#recurring"><b>${esc(r.name)}</b><small>${r.kind === "income" ? "Money coming in" : "Due"} · ${esc(money(r.amount))} · from Money</small></a><span class="lf-go" aria-hidden="true">${svg("right")}</span></li>`;
   function dayCard(d) {
     const plan = dayPlan(d), bills = dayBills(d), t = todayISO();
     const groups = [["m", "Morning"], ["a", "Afternoon"], ["e", "Evening"], ["", "Any time"]].map(([p, l]) => { const rows = plan.filter((x) => x.part === p).map((x) => dayRow(x, d)).join("") + (p ? "" : bills.map(billRow).join("")); return rows ? `<h3>${l}</h3><ul>${rows}</ul>` : ""; }).join("");
@@ -280,7 +280,7 @@
     const listed = (title, rows, buttons) => `<section class="lf-card"><header class="lf-ch"><h2>${title}</h2><span class="lf-tools">${buttons}</span></header>${rows}</section>`;
     return `${lifeHead("Edit", "Make this page yours")}
       <section class="lf-card"><header class="lf-ch"><h2>Look</h2></header>
-        <div class="set-line"><span>Colours<small>Only this page changes. The rest of Spent keeps its own theme.</small></span>${seg("life-look", s.look, [["pink", "Magenta"], ["app", "Same as Spent"]])}</div>
+        <div class="set-line"><span>Colours<small>Only this page changes. The rest of Kaizen keeps its own theme.</small></span>${seg("life-look", s.look, [["pink", "Magenta"], ["app", "Same as Kaizen"]])}</div>
         <div class="set-line"><span>Clock</span>${seg("life-clock", s.h12 ? "12" : "24", [["24", "16:00"], ["12", "4 pm"]])}</div></section>
       <section class="lf-card"><header class="lf-ch"><h2>Cards</h2></header><ul class="lf-order">${order.map((k, i) => `<li><label class="check"><input type="checkbox" data-life-card="${k}"${cardOn(k) ? " checked" : ""}><span>${LIFE_CARDS[k]}</span></label><span class="lf-tools"><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="-1" aria-label="Move ${LIFE_CARDS[k]} up"${i && cardOn(k) ? "" : " disabled"}>${svg("up")}</button><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="1" aria-label="Move ${LIFE_CARDS[k]} down"${cardOn(k) && i < cardsShown().length - 1 ? "" : " disabled"}>${svg("down")}</button></span></li>`).join("")}</ul></section>
       <section class="lf-card" id="life-targets"><header class="lf-ch"><h2>Targets</h2></header><div class="lf-nums">
@@ -304,7 +304,7 @@
   }
   function goalRow(g, bal) {
     const v = goalNow(g, bal), n = goalPct(g, bal), cash = g.unit === "money", show = (x) => (cash ? W(x) : x.toLocaleString(LOCALE));
-    const sub = v.target ? `${show(v.now)} of ${show(v.target)}${cash ? "" : ` ${g.unit}`}${g.acct ? " · from your Spent savings goal" : ""}` : g.done ? "Done" : "Tick it when it's done";
+    const sub = v.target ? `${show(v.now)} of ${show(v.target)}${cash ? "" : ` ${g.unit}`}${g.acct ? " · from your savings goal" : ""}` : g.done ? "Done" : "Tick it when it's done";
     return `<li class="lf-goal${n >= 100 ? " done" : ""}">${v.target ? pctRing("g-" + g.id, n, g.title) : `<button type="button" class="lf-tick big" role="checkbox" aria-checked="${g.done}" data-act="life-goal-done" data-id="${esc(g.id)}" aria-label="${esc(g.title)}">${svg("check")}</button>`}<button type="button" class="lf-what" data-act="life-goal" data-id="${esc(g.id)}"><b>${esc(g.title)}</b><small>${esc([sub, g.due && `by ${fDateLong(g.due)}`].filter(Boolean).join(" · "))}</small></button>${v.target && !g.acct && !cash ? `<button type="button" class="lf-round" data-act="life-goal-plus" data-id="${esc(g.id)}" aria-label="Add 1 to ${esc(g.title)}">+</button>` : ""}</li>`;
   }
   function goalsView() {

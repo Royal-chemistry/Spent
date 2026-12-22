@@ -1,14 +1,16 @@
-# Spent
+# Kaizen
 
 **A free, private money tracker that runs entirely in your browser.** Log what you spend, earn, move, lend and borrow, keep on top of bills and subscriptions, save towards goals, and see where the money goes. There's no sign-up and no server: your entries stay on your device.
 
-<p><a href="https://royal-chemistry.github.io/Spent/"><img src="assets/open-app.svg" alt="Open Spent" width="232" height="56"></a></p>
+<p><a href="https://royal-chemistry.github.io/Spent/"><img src="assets/open-app.svg" alt="Open Kaizen" width="232" height="56"></a></p>
 
 Use it at **[royal-chemistry.github.io/Spent](https://royal-chemistry.github.io/Spent/)**, or open `index.html` on your own computer. On first load it shows sample data so you can look around; choose **Start fresh** to begin your own.
 
+Kaizen was called Spent until December 2026. The web address, this repository, `spent.html` and the names your data is saved under still use the old name, so nothing you saved is lost.
+
 ## What it does
 
-Spent has two parts, and two buttons at the top switch between them. **Money** holds everything you spend, earn, owe and save. **Life** is a planner for your days, habits and goals.
+Kaizen has two parts, and two buttons at the top switch between them. **Money** holds everything you spend, earn, owe and save. **Life** is a planner for your days, habits and goals.
 
 ### Money
 
@@ -20,23 +22,23 @@ Spent has two parts, and two buttons at the top switch between them. **Money** h
 - **Invest** tracks SIPs, stocks, fixed and recurring deposits, PPF, gold and anything else: what you've put in, what it's worth, the gain, allocation by type, SIPs due and deposits maturing. Log each SIP as it goes out (it can also be recorded as a transfer so the Plan counts it), update values by hand, or let fixed and recurring deposits work out their value from the rate.
 - **Insights** for a week, a month or a year: spending by day or month, by category and by payment method, budgets, and money in against money out. "What stands out" flags a forecast for the month, categories running ahead of usual, unusually large purchases, small purchases that add up, subscription costs and comparisons with earlier months. Each says how it was worked out.
 - **Every kind of entry** from one form: expense, income, transfer, refund, lent, borrowed, got back and paid back. Each records how it was paid (UPI, debit or credit card, cash, bank transfer or wallet) as well as which account it came from.
-- **Quick add**: type an entry the way you'd say it, like "Spent ₹250 on lunch with Sam yesterday via UPI", and Spent fills in the amount, date, category, method, account and people.
+- **Quick add**: type an entry the way you'd say it, like "Spent ₹250 on lunch with Sam yesterday via UPI", and Kaizen fills in the amount, date, category, method, account and people.
 - **Automatic categories**, learned from your own past entries first and common words and brands second. A category you pick always wins.
 - **Budgets** for the whole month and for single categories, with alerts at 50%, 80% and 100%, and an option to carry last month's unused budget forward.
 - **Money health score** out of 100 from five parts (savings rate, budget discipline, spending consistency, debt and emergency savings), with tips and every formula shown. It isn't a credit score.
-- **Import** transactions from your bank's CSV, Excel or PDF statement, or pasted rows. Spent finds the columns, cleans up bank descriptions (a UPI narration becomes "Swiggy"), picks categories, skips duplicates and shows a preview first.
+- **Import** transactions from your bank's CSV, Excel or PDF statement, or pasted rows. Kaizen finds the columns, cleans up bank descriptions (a UPI narration becomes "Swiggy"), picks categories, skips duplicates and shows a preview first.
 - **Reports** for a recent week, month or year as PDF or Excel, a CSV of every entry, and JSON backup and restore, all in Settings › Your data.
 - **Other currencies**: enter a one-off amount in another currency with the rate you got; totals stay in your own currency and the original is kept.
 - **39 currencies** and your own categories.
 
 ### Life
 
-- **Tell me your day**: type or say everything on your mind in one go, like "dentist Tue 4pm, pilates every Mon Wed 8am, mom's birthday Dec 20, slept 7 hours". Spent sorts it into your week, routines, goals and notes on your device, and shows you what it found before saving more than one thing.
+- **Tell me your day**: type or say everything on your mind in one go, like "dentist Tue 4pm, pilates every Mon Wed 8am, mom's birthday Dec 20, slept 7 hours". Kaizen sorts it into your week, routines, goals and notes on your device, and shows you what it found before saving more than one thing.
 - **Today**: a week strip, what's on now and next, your day in morning, afternoon and evening, your goals, energy and focus through the day, and cards for sleep, water, supplements, food notes, reading and cycle. Hold + to count faster. Bills due that day show up too.
 - **My week** lays everything out from Monday to Sunday. **Notes** keeps what isn't a plan yet. **Coaches** say what stands out in each part of your life, worked out on your device from what you've logged.
-- **Goals**: a life wheel for Body, Mind, Money, Work and Growth, with goals under each. A goal can follow one of your Spent savings goals. Write a brief of everything you want from the year and it's turned into goals, habits and dates to check.
+- **Goals**: a life wheel for Body, Mind, Money, Work and Growth, with goals under each. A goal can follow one of your savings goals. Write a brief of everything you want from the year and it's turned into goals, habits and dates to check.
 - **Me**: streaks, up to six months of history, reminders and connections. Plans go to any calendar as an .ics file or a Google Calendar link, and come in from an .ics file or Google's export. On claude.ai it can read and add to Google Calendar directly. Sleep, water and cycle dates can be brought in from an iPhone's Apple Health export.
-- **Edit** picks the colours (magenta, or the same as the rest of Spent), the clock, the cards and their order, and your targets.
+- **Edit** picks the colours (magenta, or the same as the rest of Kaizen), the clock, the cards and their order, and your targets.
 
 ### In both
 
@@ -52,10 +54,10 @@ Keyboard: `N` adds an entry, `/` jumps to search.
 
 - Everything is saved in your browser's local storage, on the device you're using. There's no account to sign up for, and nothing is sent anywhere unless you use Ask Claude, voice or a calendar connection.
 - Clearing your browser data erases it, so download a backup from Settings now and then.
-- Imported files are read on your device only. Spent never asks for bank logins, UPI PINs or passwords.
+- Imported files are read on your device only. Kaizen never asks for bank logins, UPI PINs or passwords.
 - Insights, automatic categories and the health score are calculated from your own entries on your device.
 - Ask Claude is off until you turn it on. Only when you ask is a summary used (holdings, plan, monthly totals by bucket, savings, card dues and goals, or one part of your life in the planner); money entries, notes, the people you lend to or borrow from, and cycle dates aren't included. On the public site you paste it into Claude yourself.
-- Voice on the public site uses your browser's own speech recognition, which may send the sound to the browser's maker (Google for Chrome, Apple for Safari). Spent keeps only the words.
+- Voice on the public site uses your browser's own speech recognition, which may send the sound to the browser's maker (Google for Chrome, Apple for Safari). Kaizen keeps only the words.
 - Everything typed or imported is checked and limited in length before it's saved, and shown as plain text.
 - The [privacy policy](https://royal-chemistry.github.io/Spent/privacy.html) lists the outside services the app uses and what they can see. It's linked from Settings › About.
 
@@ -63,7 +65,7 @@ Keyboard: `N` adds an entry, `/` jumps to search.
 
 - No bank connection: transactions come in by hand, by quick add or by importing your bank's CSV, Excel or PDF statement. Password-locked PDFs and scanned statements can't be read.
 - No sign-in or sync between devices on the public site. Back up and restore to move your data.
-- Reminders show when Spent is open, or on some phones while the installed app is closed. There's no server to send them otherwise, so put plans in your calendar for reminders you can count on.
+- Reminders show when Kaizen is open, or on some phones while the installed app is closed. There's no server to send them otherwise, so put plans in your calendar for reminders you can count on.
 - A website can't read Apple Health or a calendar by itself. On the public site both come in from files you choose; only the copy on claude.ai can connect to Google Calendar directly.
 - The planner isn't medical advice, and cycle dates are estimates, not for birth control.
 - PDF reports write amounts as "INR 1,234.00", because the built-in PDF font has no ₹ sign or Indian scripts.
@@ -89,7 +91,7 @@ The page is built from the parts in `src/`:
 | `src/body.html`, `src/head.html` | Page markup |
 | `src/js/` | The app, joined in file-name order: helpers, data model, periods and budgets, smart features, sample data, storage, screens, insights, planner, forms, import, reports, reminders, events |
 | `src/sw.js` | The service worker that makes the public site work offline and shows reminders |
-| `icons/` | App icons for installing Spent |
+| `icons/` | App icons for installing Kaizen |
 | `assets/screens/` | Screenshots shown when installing the app |
 | `privacy.html` | The privacy policy, linked from Settings › About |
 | `src/build.py` | Joins the parts |

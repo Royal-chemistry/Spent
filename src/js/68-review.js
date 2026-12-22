@@ -40,7 +40,7 @@
 
   function reviewSlides(s) {
     const S = [], pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
-    S.push({ tone: "a", eyebrow: `Spent · ${s.y} in review`, big: String(s.y), line: "", intro: true });
+    S.push({ tone: "a", eyebrow: `Kaizen · ${s.y} in review`, big: String(s.y), line: "", intro: true });
     S.push({ tone: "b", eyebrow: "All year, you spent", big: W(s.spent), line: `Across ${plural(s.list.length, "entry", "entries")} on ${plural(s.days, "day")}. That's about ${W(s.spent / Math.max(1, s.months.length))} a month.` });
     if (s.income > 0) S.push({ tone: s.kept >= 0 ? "g" : "r", eyebrow: s.kept >= 0 ? "And you kept" : "You spent more than came in, by", big: W(Math.abs(s.kept)), line: s.kept >= 0 ? `${pct(s.kept, s.income)}% of the ${W(s.income)} that came in. ${pct(s.kept, s.income) >= 20 ? "That's a healthy savings rate." : "Every bit kept counts."}` : `${W(s.income)} came in. Next year is a fresh start.` });
     if (s.cats.length) {
@@ -57,7 +57,7 @@
     if (s.span >= 14) S.push({ tone: "g", eyebrow: "No-spend days", big: String(s.noSpend), line: `${pct(s.noSpend, s.span)}% of your days had no spending apart from bills.${s.weekday ? ` ${s.weekday} was your biggest spending day of the week.` : ""}` });
     if (s.tag) S.push({ tone: "c", eyebrow: "Your biggest tag", big: "#" + s.tag.id, line: `${W(s.tag.total)} across ${plural(s.tag.count, "entry", "entries")}.` });
     if (s.lentTotal > 0) S.push({ tone: "e", eyebrow: "You had people's backs", big: W(s.lentTotal), line: `Lent to ${plural(s.lentPeople, "person", "people")} this year.` });
-    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Spent. The whole year is in Insights, and you can download it as a report from Settings.", outro: true });
+    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Kaizen. The whole year is in Insights, and you can download it as a report from Settings.", outro: true });
     S[0].line = `Your year in money, in ${S.length - 1} screens. Tap or press → to go on.`;
     return S;
   }

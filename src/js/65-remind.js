@@ -1,6 +1,6 @@
   /* ================= reminders and installing the app ================= */
-  /* Reminders use the browser's notifications, so they only work on Spent's own site or the installed app, not inside
-     another page. There's no server: a reminder shows when Spent is open, and on phones that support it the installed
+  /* Reminders use the browser's notifications, so they only work on Kaizen's own site or the installed app, not inside
+     another page. There's no server: a reminder shows when Kaizen is open, and on phones that support it the installed
      app also checks once or twice a day while closed. */
   const inFrame = (() => { try { return window.top !== window.self; } catch { return true; } })();
   const canNotify = () => typeof Notification !== "undefined" && window.isSecureContext && !window.claude && !inFrame;
@@ -13,7 +13,7 @@
     for (const { r, st } of upcoming()) {
       if (r.kind === "income" || st.due > until) continue;
       const when = st.overdue ? `was due ${fDate(st.due)}` : st.days === 0 ? "is due today" : st.days === 1 ? "is due tomorrow" : `is due ${fDate(st.due)}`;
-      items.push({ key: `${r.id}:${st.key}`, due: st.due, title: `${r.name} ${when}`, body: `${r.variable ? "About " : ""}${money(r.amount)}${r.kind === "transfer" ? ` to ${acctName(r.to)}` : ""}. Open Spent to mark it ${RKIND[r.kind].done}.`, url: "./#recurring" });
+      items.push({ key: `${r.id}:${st.key}`, due: st.due, title: `${r.name} ${when}`, body: `${r.variable ? "About " : ""}${money(r.amount)}${r.kind === "transfer" ? ` to ${acctName(r.to)}` : ""}. Open Kaizen to mark it ${RKIND[r.kind].done}.`, url: "./#recurring" });
     }
     for (const p of people()) {
       const st = debtStatus(p);
@@ -55,10 +55,10 @@
   }
   async function enableReminders(on) {
     if (!on) { state.settings.remind = false; commit(); syncReminders(); toast("Reminders turned off"); return; }
-    if (!canNotify()) { toast("Reminders work on Spent's own website or the installed app."); return; }
+    if (!canNotify()) { toast("Reminders work on Kaizen's own website or the installed app."); return; }
     let perm = Notification.permission;
     if (perm === "default") { try { perm = await Notification.requestPermission(); } catch { perm = "denied"; } }
-    if (perm !== "granted") { toast("Notifications are blocked for Spent. Allow them in your browser's site settings, then try again."); renderRemindSection(); return; }
+    if (perm !== "granted") { toast("Notifications are blocked for Kaizen. Allow them in your browser's site settings, then try again."); renderRemindSection(); return; }
     state.settings.remind = true;
     commit();
     await remindWhenClosed();
@@ -71,7 +71,7 @@
   /* ---------- installing ---------- */
   let installPrompt = null;
   window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; renderRemindSection(); });
-  window.addEventListener("appinstalled", () => { installPrompt = null; toast("Spent is installed"); renderRemindSection(); });
+  window.addEventListener("appinstalled", () => { installPrompt = null; toast("Kaizen is installed"); renderRemindSection(); });
   const standalone = () => { try { return matchMedia("(display-mode: standalone)").matches || navigator.standalone === true; } catch { return false; } };
   const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   async function installApp() {
@@ -87,13 +87,13 @@
     const notify = canNotify(), perm = notify ? Notification.permission : "unavailable", on = !!state.settings.remind && perm === "granted";
     let install = "";
     if (canWorker() && !standalone()) {
-      if (installPrompt) install = `<div class="set-line"><span>Install Spent<small>Opens like an app and works without internet.</small></span><button type="button" class="btn small" data-act="install">${svg("download")}Install</button></div>`;
+      if (installPrompt) install = `<div class="set-line"><span>Install Kaizen<small>Opens like an app and works without internet.</small></span><button type="button" class="btn small" data-act="install">${svg("download")}Install</button></div>`;
       else if (isIOS()) install = `<p class="hint">To install on iPhone or iPad, open this page in Safari, tap Share, then Add to Home Screen.</p>`;
-      else install = `<p class="hint">Spent works offline once it has loaded. To install it, use your browser's Install or Add to Home Screen option.</p>`;
-    } else if (standalone()) install = `<p class="hint">Spent is installed on this device and works without internet.</p>`;
+      else install = `<p class="hint">Kaizen works offline once it has loaded. To install it, use your browser's Install or Add to Home Screen option.</p>`;
+    } else if (standalone()) install = `<p class="hint">Kaizen is installed on this device and works without internet.</p>`;
     const remind = notify
-      ? `<label class="check"><input type="checkbox" id="set-remind"${on ? " checked" : ""}><span>Remind me about bills and money that's due<small>${perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings first." : "A notification the day before, on the day and while overdue. Reminders show when Spent is open; on some phones the installed app also checks while it's closed."}</small></span></label>`
-      : `<p class="hint">Notifications work on Spent's own website or the installed app, not inside this page. Bills that are due always show at the top of Home.</p>`;
+      ? `<label class="check"><input type="checkbox" id="set-remind"${on ? " checked" : ""}><span>Remind me about bills and money that's due<small>${perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings first." : "A notification the day before, on the day and while overdue. Reminders show when Kaizen is open; on some phones the installed app also checks while it's closed."}</small></span></label>`
+      : `<p class="hint">Notifications work on Kaizen's own website or the installed app, not inside this page. Bills that are due always show at the top of Home.</p>`;
     return `<h3>Reminders${canWorker() ? " and offline" : ""}</h3>${remind}${install}`;
   }
   function renderRemindSection() { const el = $("#set-remind-group"); if (el) el.innerHTML = remindHTML(); }

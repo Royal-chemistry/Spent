@@ -1,7 +1,7 @@
   /* ================= life planner: voice, reminders, calendars and Apple Health ================= */
 
   /* ---------- voice ---------- */
-  /* On claude.ai the page uses Claude's dictation. On Spent's own site it's the browser's speech recognition. */
+  /* On claude.ai the page uses Claude's dictation. On Kaizen's own site it's the browser's speech recognition. */
   const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
   let dictation = null, hearing = null, sortAfter = false;
   const inClaude = !!(window.claude && typeof window.claude.use === "function");
@@ -32,7 +32,7 @@
     if (sort && lf.draft.trim()) lifeDump(lf.draft);
   }
   const MIC_WHY = {
-    "not-allowed": "The microphone is blocked for Spent. Allow it in your browser's site settings, or type instead.", "service-not-allowed": "Voice isn't available in this browser or installed app. Type instead, or open Spent in Safari or Chrome.",
+    "not-allowed": "The microphone is blocked for Kaizen. Allow it in your browser's site settings, or type instead.", "service-not-allowed": "Voice isn't available in this browser or installed app. Type instead, or open Kaizen in Safari or Chrome.",
     "audio-capture": "No microphone was found.", network: "Voice needs the internet in this browser. Type instead for now.", "language-not-supported": "This browser can't listen in your language yet.",
   };
   /* Tap to start, tap again to stop and sort what was said. */
@@ -99,7 +99,7 @@
   /* For phones that let an installed app check while it's closed: events in the coming week. */
   function lifeSoon() {
     if (!lifeOf().set.remind || state.sample) return [];
-    return Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i)).flatMap((d) => dayPlan(d).filter((x) => x.it.kind === "event" && !x.done).map((x) => ({ key: `life:${x.id}:${d}`, due: d, once: true, title: `${x.it.title}, ${fDay(d)}${x.time ? ` at ${fTime(x.time)}` : ""}`, body: x.it.note || "From your plan in Spent.", url: "./#life" })));
+    return Array.from({ length: 7 }, (_, i) => addDays(todayISO(), i)).flatMap((d) => dayPlan(d).filter((x) => x.it.kind === "event" && !x.done).map((x) => ({ key: `life:${x.id}:${d}`, due: d, once: true, title: `${x.it.title}, ${fDay(d)}${x.time ? ` at ${fTime(x.time)}` : ""}`, body: x.it.note || "From your plan in Kaizen.", url: "./#life" })));
   }
   async function lifeRemindOn(on) {
     if (on && canNotify() && Notification.permission === "default") { try { await Notification.requestPermission(); } catch { /* shown on the page instead */ } }
@@ -153,7 +153,7 @@
   /* Things worth having in a calendar: anything with a time, and all-day events, from today on. */
   const forCalendar = () => lifeOf().items.filter((it) => (it.time || it.kind === "event") && !it.src && firstOn(it) && !(!it.rep && dayLog(it.date).t?.[it.id]));
   function icsFile(items) {
-    const txt = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"), out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Spent//Planner//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Spent Planner"];
+    const txt = (s) => String(s).replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n"), out = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Kaizen//Planner//EN", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Kaizen Planner"];
     const at = new Date().toISOString().replace(/[-:]|\.\d+/g, ""), lead = lifeOf().set.lead;
     const event = (it, d, time, extra) => {
       const [a, b] = icsSpan(it, d, time), v = time ? "" : ";VALUE=DATE";
@@ -257,7 +257,7 @@
   if (inClaude) window.claude.use("mcp").then((m) => { gmcp = m; if (m && ui.view === "life") render(); }).catch(() => { /* not in this view */ });
   const gcalWhy = (e) => ({
     server_not_connected: "Connect Google Calendar in your Claude settings first, under Connectors.", needs_reauth: "Google Calendar needs you to sign in again, in your Claude settings under Connectors.", selection_required: "Choose which Google Calendar to use, then try again.",
-    not_granted: "Google Calendar isn't allowed for this page.", consent_required: "Google Calendar isn't allowed for this page yet. Try again and choose Allow.", approval_required: "That needs your approval. Try again and choose Allow.", blocked_by_policy: "Your organization doesn't allow this.", not_in_manifest: "This copy of Spent can't use Google Calendar.",
+    not_granted: "Google Calendar isn't allowed for this page.", consent_required: "Google Calendar isn't allowed for this page yet. Try again and choose Allow.", approval_required: "That needs your approval. Try again and choose Allow.", blocked_by_policy: "Your organization doesn't allow this.", not_in_manifest: "This copy of Kaizen can't use Google Calendar.",
   }[e?.code] || "Google Calendar didn't answer. Try again in a moment.");
   async function gcalPull(el) {
     const from = weekStart(todayISO()), to = addDays(from, 42), events = []; let page = "";
@@ -428,16 +428,16 @@
     const l = lifeOf(), ok = canNotify() && Notification.permission === "granted", blocked = canNotify() && Notification.permission === "denied";
     const line = (title, text, tools) => `<div class="set-line lf-conn"><span>${title}<small>${text}</small></span><span class="lf-tools">${tools}</span></div>`;
     const file = (kind, label, accept) => `<label class="btn small">${svg("upload")}${label}<input type="file" class="sr" data-life-file="${kind}" accept="${accept}"></label>`;
-    const phone = !canWorker() ? "Open Spent from its own web address to install it." : standalone() ? "Installed on this device. It opens like an app and works without internet." : installPrompt ? "Opens like an app and works without internet." : isIOS() ? "In Safari, tap Share, then Add to Home Screen." : "Use your browser's Install or Add to Home Screen option.";
+    const phone = !canWorker() ? "Open Kaizen from its own web address to install it." : standalone() ? "Installed on this device. It opens like an app and works without internet." : installPrompt ? "Opens like an app and works without internet." : isIOS() ? "In Safari, tap Share, then Add to Home Screen." : "Use your browser's Install or Add to Home Screen option.";
     return `<section class="lf-card" id="life-connect"><header class="lf-ch"><h2>Connections</h2></header>
-      <div class="set-line lf-conn"><label class="check"><input type="checkbox" id="life-remind"${l.set.remind ? " checked" : ""}><span>Remind me before things in my plan<small>${blocked ? "Notifications are blocked for this site, so reminders show on this page only." : ok ? "Shows as a notification while Spent is open. For reminders when it's closed, put your plan in your calendar below." : "Shows while Spent is open. For reminders when it's closed, put your plan in your calendar below."}</small></span></label>${l.set.remind ? `<span class="select-wrap"><select class="select" id="life-lead" aria-label="How long before">${opts([["0", "On time"], ["5", "5 min before"], ["10", "10 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"]], String(l.set.lead))}</select>${svg("down")}</span>` : ""}</div>
+      <div class="set-line lf-conn"><label class="check"><input type="checkbox" id="life-remind"${l.set.remind ? " checked" : ""}><span>Remind me before things in my plan<small>${blocked ? "Notifications are blocked for this site, so reminders show on this page only." : ok ? "Shows as a notification while Kaizen is open. For reminders when it's closed, put your plan in your calendar below." : "Shows while Kaizen is open. For reminders when it's closed, put your plan in your calendar below."}</small></span></label>${l.set.remind ? `<span class="select-wrap"><select class="select" id="life-lead" aria-label="How long before">${opts([["0", "On time"], ["5", "5 min before"], ["10", "10 min before"], ["15", "15 min before"], ["30", "30 min before"], ["60", "1 hour before"]], String(l.set.lead))}</select>${svg("down")}</span>` : ""}</div>
       ${gmcp ? line("Google Calendar", `${l.set.gcal ? `Last brought in ${relDay(l.set.gcal).toLowerCase()}. ` : ""}Brings in the next six weeks. If something changes in Google, bring it in again.`, `<button type="button" class="btn small" data-act="life-gpull">${svg("download")}Bring in events</button><button type="button" class="btn small" data-act="life-gsend">${svg("send")}Send my plan</button>`) : ""}
       ${line(gmcp ? "Calendar file" : "Google, Apple or Outlook calendar", inClaude ? "Add events from a calendar file (.ics), or the zip from Google Calendar's Import & export page." : "Download your plan and open the file in your calendar, or add events from a calendar's own export. Google Calendar has both under Settings, Import & export.", `${inClaude ? "" : `<button type="button" class="btn small" data-act="life-ics">${svg("download")}Download my plan</button>`}${file("ics", "Add a calendar file", ".ics,.zip,text/calendar")}`)}
       ${line("Apple Health", "Brings in sleep, water and cycle dates from your iPhone's health export.", `<button type="button" class="btn small" data-act="life-health">${svg("health")}Import</button>`)}
       ${line("On your phone", phone, installPrompt && canWorker() && !standalone() ? `<button type="button" class="btn small" data-act="install">${svg("download")}Install</button>` : "")}</section>`;
   }
   function lifeConnect(act, el) {
-    if (act === "ics") { const list = forCalendar(); if (list.length) saveFile("spent-planner.ics", icsFile(list), "text/calendar"); else toast("Nothing with a time is planned yet."); }
+    if (act === "ics") { const list = forCalendar(); if (list.length) saveFile("kaizen-planner.ics", icsFile(list), "text/calendar"); else toast("Nothing with a time is planned yet."); }
     else if (act === "gpull") gcalPull(el);
     else if (act === "gsend") gcalSend();
     else if (act === "health") healthSheet();

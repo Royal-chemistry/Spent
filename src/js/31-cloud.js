@@ -49,7 +49,7 @@
     cloud.ready = true;
     cloud.last = {};
     for (const [k, v] of Object.entries(docs)) cloud.last[k] = JSON.stringify(v);
-    // A tab still running an older Spent blanks planner documents it doesn't know, so those are put back from this device
+    // A tab still running an older version blanks planner documents it doesn't know, so those are put back from this device
     const blanked = Object.keys(docs).filter((k) => k[0] === "l" && docs[k].entries), mine = blanked.length && !state.sample ? lifeDocs(state.life) : {};
     for (const k of blanked) if (mine[k]) docs[k] = mine[k]; else delete docs[k];
     const remote = stateFromDocs(docs);
@@ -90,7 +90,7 @@
       const docs = docsOf(state);
       const keys = new Set([...Object.keys(docs), ...Object.keys(cloud.last)]);
       for (const k of keys) {
-        if (!docs[k] && k[0] === "l" && JSON.parse(cloud.last[k]).entries) continue; // blanked by an older Spent: left for a device that still has it
+        if (!docs[k] && k[0] === "l" && JSON.parse(cloud.last[k]).entries) continue; // blanked by an older version: left for a device that still has it
         const body = docs[k] || (k === "life" ? {} : k[0] === "l" ? { month: k.slice(1), days: {}, items: [], notes: [] } : { month: k.slice(1), entries: [] });
         const json = JSON.stringify(body);
         if (cloud.last[k] === json) continue;

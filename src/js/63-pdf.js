@@ -1,7 +1,7 @@
   /* ================= PDF bank statements ================= */
   /* The PDF is read on this device only. Its text is put back into rows from where each word sits
      on the page, then goes through the same preview as a CSV. Locked or scanned PDFs can't be read,
-     and Spent says so instead of asking for the file's password. */
+     and Kaizen says so instead of asking for the file's password. */
   const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
   LIBS.pdfjs = { url: PDFJS + "pdf.min.js", get: () => window.pdfjsLib };
   const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf";

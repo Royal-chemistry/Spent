@@ -136,8 +136,8 @@
       }
       case "add-cat": addCategory(); break;
       case "del-cat": removeCategory(el.dataset.cat); break;
-      case "export-csv": saveFile(`spent-entries-${stamp()}.csv`, toCSV(), "text/csv"); break;
-      case "backup": saveFile(`spent-backup-${stamp()}.json`, JSON.stringify({ app: "Spent", exported: new Date().toISOString(), ...state }, null, 2), "application/json"); break;
+      case "export-csv": saveFile(`kaizen-entries-${stamp()}.csv`, toCSV(), "text/csv"); break;
+      case "backup": saveFile(`kaizen-backup-${stamp()}.json`, JSON.stringify({ app: "Kaizen", exported: new Date().toISOString(), ...state }, null, 2), "application/json"); break;
       case "erase": confirmBox(state.sample ? "Clear the sample data and start with an empty tracker?" : "Erase every entry, account and recurring item? You can undo this for a few seconds afterwards.", state.sample ? "Clear sample data" : "Erase everything", () => { startFresh(state.sample ? "Sample data cleared" : "Everything erased"); closeSheet(); }); break;
       default: break;
     }

@@ -473,7 +473,7 @@
           <span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
       }).join("")}</div>
-      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Spent"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
+      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Kaizen"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
   }
 
   /* ---------- settings ---------- */
@@ -570,7 +570,7 @@
       let data = null;
       try { data = JSON.parse(String(reader.result)); } catch { data = null; }
       const next = data && (Array.isArray(data.entries) || Array.isArray(data.expenses) || Array.isArray(data.recurring)) ? normalize(data) : null;
-      if (!next) { confirmBox("That file isn't a Spent backup. Choose a .json file you downloaded from Spent.", "OK", () => {}); return; }
+      if (!next) { confirmBox("That file isn't a Kaizen backup. Choose a .json file you downloaded from Kaizen.", "OK", () => {}); return; }
       confirmBox(`Replace everything here with this backup? It has <b>${plural(next.entries.length, "entry", "entries")}</b>, <b>${plural(next.accounts.length, "account")}</b> and <b>${plural(next.recurring.length, "recurring item")}</b>.`, "Replace my data", () => {
         withUndo(() => { state = next; state.sample = false; }, "Backup restored");
         closeSheet();

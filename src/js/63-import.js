@@ -1,5 +1,5 @@
   /* ================= import from a bank statement, a spreadsheet or a CSV ================= */
-  /* Files are read on this device only. Nothing is uploaded, and Spent never asks for bank logins, PINs or passwords. */
+  /* Files are read on this device only. Nothing is uploaded, and Kaizen never asks for bank logins, PINs or passwords. */
   const LIBS = {
     xlsx: { url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", get: () => window.XLSX },
     pdf: { url: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", get: () => window.jspdf && window.jspdf.jsPDF },
@@ -250,14 +250,14 @@
     const imp = { name: "", rows: [], header: [], map: {}, opts: { account: (live.find((a) => a.type === "bank") || live[0] || {}).id || "", order: "dmy", negative: "out", skipDupes: true, atm: true } };
     let result = [];
     const pickStep = (msg = "") => `
-      <p class="sheet-intro">Bring in transactions from your bank's CSV, Excel or PDF statement, or from a CSV exported from Spent. Most banks offer these under statements or account history.</p>
+      <p class="sheet-intro">Bring in transactions from your bank's CSV, Excel or PDF statement, or from a CSV exported from Kaizen. Most banks offer these under statements or account history.</p>
       <div class="import-drop">
         <label class="btn primary">${svg("upload")}Choose a file<input type="file" id="imp-file" class="sr" accept=".csv,.txt,.tsv,.xlsx,.xls,.pdf,text/csv,application/pdf,application/vnd.ms-excel,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"></label>
         <span class="hint">CSV, Excel or PDF</span>
       </div>
       <label class="field"><span class="lab">Or paste the rows here</span><textarea class="copybox" id="imp-paste" placeholder="Date,Description,Amount&#10;12/11/2026,Swiggy,-420"></textarea></label>
       <p class="err" id="imp-err"${msg ? "" : " hidden"}>${esc(msg)}</p>
-      <p class="hint">Your file is read on this device only and never uploaded. Spent never asks for bank logins, UPI PINs or passwords.</p>`;
+      <p class="hint">Your file is read on this device only and never uploaded. Kaizen never asks for bank logins, UPI PINs or passwords.</p>`;
     const colOptions = () => [["", "Not in this file"], ...imp.header.map((h, i) => [String(i), `${h || `Column ${i + 1}`}${imp.rows[0]?.[i] ? ` (e.g. ${String(imp.rows[0][i]).slice(0, 24)})` : ""}`])];
     const mapStep = () => {
       result = buildImport(imp);
@@ -267,14 +267,14 @@
         ? `<tr class="${x.status}"><td>${esc(fDate(x.e.date))}</td><td>${esc(entryTitle(x.e))}</td><td>${esc(x.e.category ? catById(x.e.category, TYPES[x.e.type].cat).name : TYPES[x.e.type].label)}</td><td class="${isIn(x.e) ? "in" : ""}">${isIn(x.e) ? "+" : ""}${esc(money(x.e.amount))}</td><td>${x.status === "dupe" ? "Already here" : "New"}</td></tr>`
         : `<tr class="bad"><td colspan="4">${esc(x.raw)}</td><td>${esc(x.why)}</td></tr>`).join("");
       return `
-        <p class="sheet-intro"><b>${esc(imp.name)}</b>: ${plural(imp.rows.length, "row")}. ${spentFile ? "This is a Spent export, so its types, accounts and methods come across as they are." : "Check the columns below. They're matched from the file's headings."}</p>
+        <p class="sheet-intro"><b>${esc(imp.name)}</b>: ${plural(imp.rows.length, "row")}. ${spentFile ? "This is a Kaizen export, so its types, accounts and methods come across as they are." : "Check the columns below. They're matched from the file's headings."}</p>
         ${spentFile ? "" : `<div class="grid2">${FIELDS.map(([k, label, req]) => `<label class="field"><span class="lab">${label}${req ? "" : ' <span class="opt-lab">(if there is one)</span>'}</span>${select("imp-" + k, colOptions(), imp.map[k] === undefined ? "" : String(imp.map[k]), ` data-map="${k}"`)}</label>`).join("")}</div>`}
         <div class="grid2">
           <label class="field"><span class="lab">${spentFile ? "Account for rows without one" : "Import into"}</span>${select("imp-account", acctOptions(live), imp.opts.account)}</label>
           <label class="field"><span class="lab">Dates are written</span>${select("imp-order", [["dmy", "Day first (31/12/2026)"], ["mdy", "Month first (12/31/2026)"]], imp.opts.order)}</label>
           ${!spentFile && imp.map.amount !== undefined && imp.map.debit === undefined && imp.map.type === undefined ? `<label class="field"><span class="lab">A minus sign means</span>${select("imp-negative", [["out", "Money out"], ["in", "Money in"]], imp.opts.negative)}</label>` : ""}
         </div>
-        <label class="check"><input type="checkbox" id="imp-dupes"${imp.opts.skipDupes ? " checked" : ""}><span>Skip rows that are already in Spent<small>Same date, amount and account as an existing entry.</small></span></label>
+        <label class="check"><input type="checkbox" id="imp-dupes"${imp.opts.skipDupes ? " checked" : ""}><span>Skip rows that are already in Kaizen<small>Same date, amount and account as an existing entry.</small></span></label>
         ${spentFile ? "" : `<label class="check"><input type="checkbox" id="imp-atm"${imp.opts.atm ? " checked" : ""}><span>Treat ATM withdrawals as moving money into Cash<small>So they don't count as spending.</small></span></label>`}
         <div class="imp-sum"><span><b>${n.new}</b> to import</span>${n.dupe ? `<span><b>${n.dupe}</b> already here</span>` : ""}${n.bad ? `<span class="warn"><b>${n.bad}</b> couldn't be read</span>` : ""}</div>
         <div class="tbl-scroll imp-preview"><table><thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Amount</th><th>Status</th></tr></thead><tbody>${preview}</tbody></table></div>
@@ -316,7 +316,7 @@
             } catch (err) {
               const why = (err && err.message) || "", pdf = isPdf(f);
               step("pick", {
-                "pdf-locked": "This PDF is locked with a password, and Spent never asks for passwords. Open it in your PDF app and save an unlocked copy, or download a CSV or Excel statement from your bank instead.",
+                "pdf-locked": "This PDF is locked with a password, and Kaizen never asks for passwords. Open it in your PDF app and save an unlocked copy, or download a CSV or Excel statement from your bank instead.",
                 "pdf-notext": "This PDF has no text in it, so it's probably a scan or a photo. Download the statement from your bank's website or app instead.",
                 "pdf-notable": "We couldn't find transactions in this PDF. Try your bank's CSV or Excel download, or paste the rows below.",
                 "pdf-bad": "That PDF couldn't be opened. It may be damaged, so try downloading it again.",
