@@ -66,6 +66,36 @@
           "--mist-low": "rgba(170, 190, 222, .35)", "--mist-ray": "rgba(255, 255, 255, .4)", "--mist-vig": "rgba(118, 136, 164, .3)", "--grain": ".42", "--grain-blend": "soft-light",
         },
       } },
+    /* The planner's own look: deep magenta with softly glowing cards and italic serif headings. */
+    { id: "magenta", name: "Magenta", note: "Deep pink glow, soft serif headings", display: SERIF, text: INSTRUMENT, ls: .3, hero: 500, head: 500, brand: 700, numw: .58, r: [14, 20, 26], glass: true,
+      glow: { dark: ["rgba(255, 92, 168, .75)", "rgba(150, 60, 190, .55)"], light: ["rgba(255, 255, 255, .95)", "rgba(255, 160, 204, .75)"] },
+      dark: ["#2B0A1F", "#3D1230", "#4A1438", "#5C1E47", "#FFF6FB", "#F0CFE0", "#DDB0C8", "#FFD9EA", "#FFFFFF", "#4A0E33"],
+      light: ["#FDEAF3", "#FFF7FB", "#F9D9E8", "#F3C9DD", "#3A0B26", "#6B2A4C", "#7D3C5E", "#A3195B", "#BF2670", "#FFFFFF"],
+      extra: {
+        dark: {
+          "--rose": "#FF6FAF", "--rose-ink": "#3A0624", "--head-style": "italic", "--lf-edge": "rgba(255, 150, 200, .26)", "--lf-glow": "0 14px 44px -22px rgba(255, 86, 160, .5)", "--lf-card-solid": "#4A1438",
+          "--bg-raise": "rgba(50, 9, 35, .5)", "--bg-card": "rgba(255, 140, 195, .13)", "--bg-hover": "rgba(255, 176, 214, .17)",
+          "--line": "rgba(255, 200, 226, .14)", "--line-strong": "rgba(255, 200, 226, .34)", "--glass": "rgba(43, 10, 31, .62)", "--scrim": "rgba(20, 2, 13, .6)",
+          "--field": "rgba(32, 4, 22, .42)", "--sheet-bg": "rgba(66, 16, 49, .86)", "--opt-bg": "#3D1230", "--series-2": "#C58AAE",
+          "--glass-edge": "rgba(255, 170, 212, .26)", "--glass-hi": "rgba(255, 214, 234, .16)", "--hero-shade": "rgba(32, 4, 22, .3)",
+          "--tint": "42%", "--tint-top": "26%", "--tint-ico": "62%", "--poster-floor": "rgba(255, 255, 255, .02)",
+          "--mist-a": "#3A0B2A", "--mist-b": "#5A1240", "--mist-c": "#430D31", "--mist-d": "#240617",
+          "--mist-shaft": "rgba(226, 58, 138, .42)", "--mist-shaft-2": "rgba(255, 120, 182, .2)", "--mist-lav": "rgba(142, 52, 170, .34)",
+          "--mist-low": "rgba(214, 48, 118, .3)", "--mist-ray": "rgba(255, 168, 210, .07)", "--mist-vig": "rgba(22, 2, 14, .66)", "--grain": ".2", "--grain-blend": "overlay",
+        },
+        light: {
+          "--rose": "#C2256E", "--rose-ink": "#FFFFFF", "--head-style": "italic", "--lf-edge": "rgba(194, 37, 110, .2)", "--lf-glow": "0 14px 40px -24px rgba(194, 37, 110, .4)", "--lf-card-solid": "#FBE3EE",
+          "--bg-raise": "rgba(255, 255, 255, .5)", "--bg-card": "rgba(255, 255, 255, .62)", "--bg-hover": "rgba(255, 255, 255, .86)",
+          "--line": "rgba(122, 20, 74, .13)", "--line-strong": "rgba(122, 20, 74, .32)", "--glass": "rgba(253, 234, 243, .72)",
+          "--field": "rgba(255, 255, 255, .7)", "--sheet-bg": "rgba(255, 243, 249, .92)", "--opt-bg": "#FFFFFF", "--series-2": "#A8648A",
+          "--good": "#066B40", "--good-soft": "rgba(6, 107, 64, .12)",
+          "--glass-edge": "rgba(255, 255, 255, .7)", "--glass-hi": "rgba(255, 255, 255, .8)", "--hero-shade": "rgba(255, 255, 255, .3)",
+          "--tint": "86%", "--tint-top": "76%", "--tint-ico": "86%", "--poster-floor": "rgba(40, 6, 26, .34)",
+          "--mist-a": "#FFF1F7", "--mist-b": "#FBD3E5", "--mist-c": "#FBDDEA", "--mist-d": "#FFF0F6",
+          "--mist-shaft": "rgba(255, 255, 255, .7)", "--mist-shaft-2": "rgba(255, 255, 255, .5)", "--mist-lav": "rgba(224, 176, 236, .4)",
+          "--mist-low": "rgba(255, 158, 200, .32)", "--mist-ray": "rgba(255, 255, 255, .35)", "--mist-vig": "rgba(214, 120, 166, .22)", "--grain": ".3", "--grain-blend": "soft-light",
+        },
+      } },
   ];
 
   const alpha = (hex, a) => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16}, ${(n >> 8) & 255}, ${n & 255}, ${a})`; };
@@ -101,12 +131,13 @@
 
   const root = document.documentElement;
   const hostTheme = root.getAttribute("data-theme");
-  let settings = {};
-  try { settings = (JSON.parse(localStorage.getItem("spent.v2") || "null") || {}).settings || {}; } catch { settings = {}; }
+  let settings = {}, saved = {};
+  try { saved = JSON.parse(localStorage.getItem("spent.v2") || "null") || {}; settings = saved.settings || {}; } catch { settings = {}; }
   // The default look is Mist in dark mode, also for anyone still on the old default (Cinema, matching the device)
   const oldDefault = !settings.look && (settings.skin || "cinema") === "cinema" && (settings.mode || "system") === "system";
   const mist = SKINS.find((k) => k.id === "mist") || SKINS[0];
-  const skin = oldDefault ? mist : SKINS.find((k) => k.id === settings.skin) || mist;
+  const planner = /^#life(\/|$)/.test(location.hash) && saved.life?.set?.look !== "app" && SKINS.find((k) => k.id === "magenta");
+  const skin = planner || (oldDefault ? mist : SKINS.find((k) => k.id === settings.skin) || mist);
   const mode = oldDefault ? "dark" : settings.mode;
   root.setAttribute("data-skin", skin.id);
   if (skin.glass) root.setAttribute("data-glass", "");

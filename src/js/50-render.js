@@ -1,5 +1,5 @@
   /* ================= rendering ================= */
-  const VIEWS = ["home", "activity", "recurring", "wallet", "plan", "invest", "insights"];
+  const VIEWS = ["home", "activity", "recurring", "wallet", "plan", "invest", "insights", "life"];
   function render() {
     renderBanner();
     if (ui.view === "home") renderHome();
@@ -8,13 +8,14 @@
     else if (ui.view === "wallet") renderWallet();
     else if (ui.view === "plan") renderPlan();
     else if (ui.view === "invest") renderInvest();
+    else if (ui.view === "life") renderLife();
     else renderInsights();
     renderSelBar();
   }
   function renderBanner() {
     const el = $("#banner");
     if (!state.sample || ui.bannerHidden) { el.innerHTML = ""; return; }
-    el.innerHTML = `<div class="banner"><div class="wrap banner-in"><p><strong>You're looking at sample data.</strong> Explore as much as you like, then start fresh to track your own money.</p><div class="banner-btns"><button type="button" class="btn small primary" data-act="start-fresh">Start fresh</button><button type="button" class="btn small" data-act="hide-banner">Keep exploring</button></div></div></div>`;
+    el.innerHTML = `<div class="banner"><div class="wrap banner-in"><p><strong>You're looking at sample data.</strong> Explore as much as you like, then start fresh to ${ui.view === "life" ? "plan your own days" : "track your own money"}.</p><div class="banner-btns"><button type="button" class="btn small primary" data-act="start-fresh">Start fresh</button><button type="button" class="btn small" data-act="hide-banner">Keep exploring</button></div></div></div>`;
   }
   const opts = (list, sel) => list.map(([v, l]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(l)}</option>`).join("");
   const art = (c) => `<span class="art" aria-hidden="true">${svg(c.icon)}</span>`;

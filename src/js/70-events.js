@@ -2,11 +2,18 @@
   function route() {
     let h = location.hash.slice(1);
     if (h === "expenses") h = "activity"; // links from the first version
+    h = h.split("/")[0]; // the planner has pages of its own, like #life/week
     const v = VIEWS.includes(h) ? h : "home";
     const changed = v !== ui.view;
     ui.view = v;
+    if (changed) applyTheme(); // the planner can wear its own colours
     for (const id of VIEWS) $("#view-" + id).hidden = id !== v;
-    $$("[data-view]").forEach((a) => { if (a.dataset.view === v) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); });
+    // Two parts, Money and Life. Each has its own row of pages, and only the one in use is shown.
+    const part = v === "life" ? "life" : "money", at = v === "life" ? "life/" + lifeTab() : v;
+    $$("[data-for]").forEach((n) => { n.hidden = n.dataset.for !== part; });
+    const mark = (links, on, as) => links.forEach((a) => { if (on(a)) a.setAttribute("aria-current", as); else a.removeAttribute("aria-current"); });
+    mark($$("[data-part]"), (a) => a.dataset.part === part, "true");
+    mark($$("[data-view]"), (a) => a.dataset.view === at, "page");
     closeMenu(); hideTip();
     render();
     onScroll();
@@ -102,7 +109,7 @@
       case "go-health": ui.insPeriod = "month"; ui.anchor = todayISO(); if (location.hash === "#insights") route(); else location.hash = "insights"; setTimeout(() => $(".health")?.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "start" }), 60); break;
       case "go-subs": ui.recFilter = "subs"; ui.recQuery = ""; if (location.hash === "#recurring") route(); else location.hash = "recurring"; break;
       case "go-calendar": ui.actPeriod = "month"; ui.actView = "calendar"; ui.anchor = todayISO(); if (location.hash === "#activity") route(); else location.hash = "activity"; break;
-      case "start-fresh": startFresh("Sample data cleared. Add your first entry when you're ready"); break;
+      case "start-fresh": startFresh(ui.view === "life" ? "Sample data cleared. Anything you planned yourself stays" : "Sample data cleared. Add your first entry when you're ready"); break;
       case "hide-banner": ui.bannerHidden = true; renderBanner(); break;
       case "month-prev": setMonth(addMonths(ui.month, -1)); break;
       case "month-next": setMonth(addMonths(ui.month, 1)); break;

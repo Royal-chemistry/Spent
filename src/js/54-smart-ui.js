@@ -67,21 +67,24 @@
       <p class="quick-preview" id="quick-preview" aria-live="polite">Write it the way you'd say it. You can add the date, how you paid, or who you lent money to.</p>
     </form>`;
   }
-  function quickAdd(text) {
-    const q = parseQuick(text);
+  /* The entry a typed line describes, or null when something still has to be chosen. */
+  function quickEntry(q) {
     const T = TYPES[q.type];
     const complete = q.amount > 0 && !q.cur && !(q.splitWith && q.type === "expense") && (!T.person || q.person) && (q.type !== "transfer" || (q.account && q.to && q.account !== q.to));
-    const preset = { type: q.type, amount: q.amount || "", title: q.title, category: q.category, date: q.date, account: q.account, to: q.to, person: q.person, method: q.method, cur: q.cur, tags: q.tags, splitWith: q.type === "expense" ? splitNames(q.splitWith).join(", ") : "" };
-    if (!complete) { entryForm(null, preset); return false; }
+    if (!complete) return null;
     const live = state.accounts.filter((a) => !a.archived);
     const account = q.account || (live.find((a) => a.id === ui.lastAccount) || live.find((a) => a.type !== "goal") || live[0] || {}).id;
-    if (!account) { entryForm(null, preset); return false; }
+    if (!account) return null;
     const kind = T.cat;
     const category = kind ? q.category || (state.categories.find((c) => c.id === ui.lastCat[kind] && c.kind === kind) || state.categories.find((c) => c.kind === kind && /^other/.test(c.id)) || {}).id || "" : "";
-    const e = {
+    return {
       id: uid(), type: q.type, title: q.title, amount: q.amount, category, date: q.date, account, to: q.type === "transfer" ? q.to : "", person: T.person ? q.person : "", note: "",
       recurringId: null, method: q.type === "transfer" ? "" : q.method || methodFor(acctById(account)?.type, state.settings.currency), due: "", cur: "", orig: 0, rate: 0, tags: q.tags || [],
     };
+  }
+  function quickAdd(text) {
+    const q = parseQuick(text), e = quickEntry(q);
+    if (!e) { entryForm(null, { type: q.type, amount: q.amount || "", title: q.title, category: q.category, date: q.date, account: q.account, to: q.to, person: q.person, method: q.method, cur: q.cur, tags: q.tags, splitWith: q.type === "expense" ? splitNames(q.splitWith).join(", ") : "" }); return false; }
     const m = monthOf(e.date), before = budgetStatus(m);
     state.entries.push(e); const after = budgetStatus(m); state.entries.pop();
     const crossed = state.settings.alerts ? crossedLevels(before, after).sort((a, b) => b.level - a.level) : [];

@@ -21,13 +21,18 @@
       { label: "Import or export in Settings", icon: "gear", keys: "import export csv excel pdf report statement bank upload download backup", run: () => openDataSettings() },
       { label: hideMoney ? "Show amounts" : "Hide amounts", icon: hideMoney ? "eye" : "eye-off", keys: "hide show privacy amounts blur", run: () => toggleHide() },
       { label: "Settings and themes", icon: "gear", keys: "settings theme dark light currency appearance", run: () => settingsSheet() },
-      { label: "Go to Home", icon: "home", keys: "home page", run: go("home") },
-      { label: "Go to Activity", icon: "list", keys: "activity entries page", run: go("activity") },
-      { label: "Go to Recurring", icon: "repeat", keys: "recurring bills page", run: go("recurring") },
-      { label: "Go to Wallet", icon: "wallet", keys: "wallet accounts goals people page", run: go("wallet") },
-      { label: "Go to Plan", icon: "plan", keys: "plan planner split invest save page", run: go("plan") },
-      { label: "Go to Invest", icon: "trend", keys: "invest investments portfolio sip page", run: go("invest") },
-      { label: "Go to Insights", icon: "chart", keys: "insights charts report page", run: go("insights") },
+      { group: "Money", label: "Go to Home", icon: "home", keys: "money home page", run: go("home") },
+      { group: "Money", label: "Go to Activity", icon: "list", keys: "money activity entries page", run: go("activity") },
+      { group: "Money", label: "Go to Recurring", icon: "repeat", keys: "money recurring bills page", run: go("recurring") },
+      { group: "Money", label: "Go to Wallet", icon: "wallet", keys: "money wallet accounts goals people page", run: go("wallet") },
+      { group: "Money", label: "Go to Plan", icon: "plan", keys: "money plan planner split invest save page", run: go("plan") },
+      { group: "Money", label: "Go to Invest", icon: "trend", keys: "money invest investments portfolio sip page", run: go("invest") },
+      { group: "Money", label: "Go to Insights", icon: "chart", keys: "money insights charts report page", run: go("insights") },
+      { group: "Life", label: "Tell me your day", icon: "mic", keys: "life planner brain dump type voice sort week", run: () => { go("life")(); setTimeout(() => $("#life-text")?.focus(), 80); } },
+      { group: "Life", label: "Add to my day", icon: "calendar", keys: "life planner event task todo habit appointment", run: () => itemForm(null, todayISO()) },
+      { group: "Life", label: "Add a life goal", icon: "target", keys: "life planner goals year brief wheel", run: () => goalForm() },
+      { group: "Life", label: "Go to Today", icon: "sun", keys: "life planner today day habits sleep water page", run: go("life") },
+      { group: "Life", label: "Go to My week", icon: "calendar", keys: "life planner week calendar page", run: go("life/week") },
     ];
     if (typeof yearReview === "function") A.splice(9, 0, { label: "Your year in review", icon: "spark", keys: "year review wrapped recap summary", run: () => yearReview() });
     return A;
@@ -38,7 +43,8 @@
     const quick = q.trim() ? parseQuick(q) : null;
     if (quick && quick.amount > 0 && /\d/.test(q)) out.push({ group: "Add", label: `Add ${quickSummary(quick)}`, icon: "plus", run: () => quickAdd(q) });
     const acts = palActions().filter((a) => !words.length || palHas(`${a.label} ${a.keys}`.toLowerCase(), words));
-    out.push(...acts.slice(0, words.length ? 6 : 8).map((a) => ({ ...a, group: "Actions" })));
+    if (ui.view === "life") acts.sort((a, b) => (b.group === "Life") - (a.group === "Life")); // the part you're in comes first
+    out.push(...acts.slice(0, words.length ? 6 : 8).map((a) => ({ group: "Actions", ...a })));
     if (!words.length) return out;
     const tags = allTags().filter((t) => palHas("#" + t, words.map((w) => w.replace(/^#/, "")))).slice(0, 3);
     for (const t of tags) out.push({ group: "Show", label: `Entries tagged #${t}`, icon: "list", run: () => { showActivity({ period: "all" }); ui.actTag = t; renderActivity(); } });

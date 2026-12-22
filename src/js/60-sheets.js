@@ -472,7 +472,8 @@
           <span class="skin-demo"><span class="skin-num">Aa</span><span class="skin-btn">Add</span></span>
           <span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>
           <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
-      }).join("")}</div>`;
+      }).join("")}</div>
+      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Spent"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
   }
 
   /* ---------- settings ---------- */
@@ -486,12 +487,12 @@
         <section class="set-group" id="set-money"><h3>Money</h3>
           <label class="field"><span class="lab">Currency</span>${select("set-currency", CURRENCIES.map((c) => [c, `${c} · ${currencyName(c)}`]), s.currency, ' aria-describedby="h-currency"')}<span class="hint" id="h-currency">Totals are in this currency. Changing it doesn't convert amounts you've already entered. For a one-off in another currency, pick it next to the amount when you add the entry.</span></label>
           <div class="set-line"><span>Budgets<small>${s.budget ? `${esc(W(s.budget))} a month` : "No monthly budget"}${nb ? ` · ${plural(nb, "category budget")}` : ""}</small></span><button type="button" class="btn small" data-act="budgets">Edit budgets</button></div></section>
-        <section class="set-group" id="set-remind-group">${remindHTML()}</section>
-        <section class="set-group" id="set-ai-group">${aiSetHTML()}</section>
         <section class="set-group" id="set-cats"><h3>Categories</h3>
           <p class="lab">Spending</p><div class="cat-list" id="set-cats-expense"></div>
           <p class="lab">Income</p><div class="cat-list" id="set-cats-income"></div>
           <div class="add-cat"><input class="input" id="set-newcat" maxlength="28" placeholder="New category name" autocomplete="off" aria-label="New category name" aria-describedby="e-newcat"><span class="select-wrap"><select id="set-newkind" class="select" aria-label="Kind of category"><option value="expense">Spending</option><option value="income">Income</option></select>${svg("down")}</span><button type="button" class="btn" data-act="add-cat">${svg("plus")}Add</button></div><p class="err" id="e-newcat" hidden></p></section>
+        <section class="set-group" id="set-remind-group">${remindHTML()}</section>
+        <section class="set-group" id="set-ai-group">${aiSetHTML()}</section>
         <section class="set-group" id="set-data"><h3>Your data</h3>
           <p class="sync-line"><span class="sync-dot" id="sync-dot" data-s="${!storageOK && !cloud.col ? "nostore" : cloud.status}"></span><span id="sync-status">${esc(syncText())}</span></p>
           <p class="hint">${cloud.col ? "Only you can see what you save here." : "Data saved in this browser stays on this device. Clearing your browser data erases it, so download a backup now and then."}</p>
@@ -503,8 +504,8 @@
       foot: `<button type="submit" class="btn primary">Done</button>`,
       onAct(k) {
         const [what, v] = k.split(":");
-        if (what === "mode") state.settings.mode = v; else if (what === "skin") state.settings.skin = v; else return;
-        commit();
+        if (what === "mode") state.settings.mode = v; else if (what === "skin") state.settings.skin = v; else if (what !== "planner") return;
+        if (what === "planner") lifeDo((l) => { l.set.look = v; }); else commit();
         $("#set-appearance").innerHTML = appearanceHTML();
         $(`#set-appearance [data-k="${k}"]`)?.focus({ preventScroll: true });
       },
@@ -514,7 +515,7 @@
         $("#set-currency", card).addEventListener("change", (e) => { state.settings.currency = e.target.value; commit(); });
         $("#set-newcat", card).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCategory(); } });
         $("#set-restore", card).addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readBackup(f); });
-        card.addEventListener("change", (e) => { if (e.target.id === "set-remind") enableReminders(e.target.checked); else if (e.target.id === "set-ai") { state.settings.ai = e.target.checked; commit(); toast(e.target.checked ? "Ask Claude is on, on the Invest page" : "Ask Claude is off"); } });
+        card.addEventListener("change", (e) => { if (e.target.id === "set-remind") enableReminders(e.target.checked); else if (e.target.id === "set-ai") { state.settings.ai = e.target.checked; commit(); toast(e.target.checked ? "Ask Claude is on" : "Ask Claude is off"); } });
       },
     });
   }
@@ -560,7 +561,7 @@
     $("#cf-no").focus();
   }
   function startFresh(msg) {
-    withUndo(() => { state = emptyState(state.settings.currency, state.settings.skin, state.settings.mode); }, msg);
+    withUndo(() => { const own = state.sample ? ownLife(state.life) : cleanLife(); state = { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode), life: own }; }, msg);
     ui.bannerHidden = false;
   }
   function readBackup(file) {

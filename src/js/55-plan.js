@@ -60,16 +60,16 @@
         return `<div class="ph-col" data-tip="${esc(`${fMonth(mm)} · ${PLAN_BUCKETS.map((b) => `${b.name} ${tot > 0 ? Math.round((a[b.id] / tot) * 100) : 0}%`).join(" · ")}`)}"><div class="ph-stack"><b class="ph-t" style="bottom:${plan.split.save + plan.split.invest}%"></b>${seg("invest")}${seg("save")}${seg("want")}${seg("need")}</div><span>${esc(fMon(mm))}</span></div>`;
       }).join("");
       body = `<div class="insights plan">
-        <section class="card span2"><div class="card-head split"><div><h3>Your split</h3><p>${plan.custom ? "The split you chose." : "Suggested from your own numbers. Change it any time."} Based on ${esc(W(inc.amount))} a month, ${esc(howIncome)}.</p></div><button type="button" class="btn small" data-act="edit-plan">${svg("edit")}Edit plan</button></div>
+        <section class="card span2"><div class="card-head split"><div><h2>Your split</h2><p>${plan.custom ? "The split you chose." : "Suggested from your own numbers. Change it any time."} Based on ${esc(W(inc.amount))} a month, ${esc(howIncome)}.</p></div><button type="button" class="btn small" data-act="edit-plan">${svg("edit")}Edit plan</button></div>
           ${planBar(plan.split, `Plan: ${PLAN_BUCKETS.map((b) => `${b.name} ${plan.split[b.id]}%`).join(", ")}`)}
           <div class="plan-grid">${PLAN_BUCKETS.map((b) => planBucketCard(b, plan, act, isCur)).join("")}</div>
           ${act.income > 0 && Math.abs(act.income - inc.amount) >= 1 && inc.how !== "month" ? `<p class="hint">${esc(W(act.income))} came in ${isCur ? "so far this month" : `in ${fMonthName(m)}`}. Planned amounts use ${esc(W(inc.amount))}.</p>` : ""}
           ${budgetLine}</section>
-        <section class="card"><div class="card-head"><h3>Why this split</h3><p>${plan.custom ? `The suggested split would be ${esc(sugText)} for needs, wants, saving and investing.` : "How it was worked out."}</p></div>
+        <section class="card"><div class="card-head"><h2>Why this split</h2><p>${plan.custom ? `The suggested split would be ${esc(sugText)} for needs, wants, saving and investing.` : "How it was worked out."}</p></div>
           <ul class="plan-why">${sug.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
           ${plan.custom ? `<button type="button" class="btn small" data-act="plan-suggested">Use the suggested split</button>` : ""}
           <p class="hint">General guidance worked out from your entries on this device, not financial advice.</p></section>
-        <section class="card"><div class="card-head"><h3>Last six months</h3><p>Where each month's income went. The dashed line is your saving and investing target.</p></div>
+        <section class="card"><div class="card-head"><h2>Last six months</h2><p>Where each month's income went. The dashed line is your saving and investing target.</p></div>
           <div class="ph" role="img" aria-label="${esc(`Share of income by bucket for the six months to ${fMonth(m)}`)}">${histBars}</div><div class="legend" aria-hidden="true">${PLAN_BUCKETS.map((b) => `<span><i style="background:${b.color}"></i>${esc(b.name)}</span>`).join("")}</div>
           <details class="tbl wide"><summary>Show month by month</summary><div class="tbl-scroll"><table><thead><tr><th>Month</th><th>Came in</th><th>Needs</th><th>Wants</th><th>Saved and invested</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></details></section>
       </div>`;

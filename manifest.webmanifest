@@ -55,6 +55,19 @@
       ]
     },
     {
+      "name": "Life planner",
+      "short_name": "Life",
+      "description": "Your day, habits and goals",
+      "url": "./#life",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
       "name": "Activity",
       "description": "Everything you spent and received",
       "url": "./#activity",
@@ -95,6 +108,13 @@
       "label": "Insights: where your money goes"
     },
     {
+      "src": "assets/screens/wide-life.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Life: your day, habits and goals"
+    },
+    {
       "src": "assets/screens/narrow-home.jpg",
       "sizes": "780x1688",
       "type": "image/jpeg",
@@ -107,6 +127,13 @@
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Activity on a phone"
+    },
+    {
+      "src": "assets/screens/narrow-life.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "Life on a phone"
     },
     {
       "src": "assets/screens/narrow-settings.jpg",

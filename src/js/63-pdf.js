@@ -9,7 +9,7 @@
   const HAS_MONEY = /\d[.,]\d{2}\b/; // a line with an amount in it is never the rest of a description
   const SKIP_RX = /^(opening|closing|previous|new|beginning|ending|available) balance|balance (brought|carried) forward|^b\/f$|^c\/f$|^total|^page \d|statement (period|date)/i;
 
-  async function pdfRows(buf) {
+  async function pdfLines(buf) {
     const lib = await loadLib("pdfjs");
     if (!lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
     let doc;
@@ -38,6 +38,10 @@
         else l.cells.push({ s: it.s, x0: it.x, x1: it.x + it.w });
       }
     }
+    return lines;
+  }
+  async function pdfRows(buf) {
+    const lines = await pdfLines(buf);
     // Statements often leave the year off each line; take it from the rest of the document.
     const years = {}; for (const l of lines) for (const c of l.cells) for (const m of c.s.matchAll(/\b(20\d{2})\b/g)) years[m[1]] = (years[m[1]] || 0) + 1;
     const year = Object.entries(years).sort((a, b) => b[1] - a[1])[0]?.[0] || todayISO().slice(0, 4);

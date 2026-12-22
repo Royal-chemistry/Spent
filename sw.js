@@ -1,5 +1,5 @@
 /* Spent's service worker: keeps the app working offline, and shows reminders where the browser allows it while closed. */
-const VERSION = "spent-7db07b24c5";
+const VERSION = "spent-a416626b5c";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "spent-runtime", DATA = "spent-data";
 
@@ -42,7 +42,7 @@ async function remind() {
   const now = new Date(), t = dayOf(now), tomorrow = dayOf(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
   const sr = await c.match("sent.json");
   const sent = sr ? await sr.json() : {};
-  for (const x of items.filter((i) => i.due <= tomorrow && sent[i.key] !== t).slice(0, 4)) {
+  for (const x of items.filter((i) => i.due <= tomorrow && (!i.once || i.due >= t) && sent[i.key] !== t).slice(0, 4)) {
     await self.registration.showNotification(x.title, { body: x.body, tag: x.key, icon: "icons/icon-192.png", badge: "icons/icon-192.png", data: { url: x.url } });
     sent[x.key] = t;
   }

@@ -19,20 +19,20 @@
     const out = { meta: { v: 2, sample: s.sample, settings: s.settings, accounts: s.accounts, categories: s.categories, recurring: s.recurring } };
     for (const e of s.entries) { const k = "m" + e.date.slice(0, 7); (out[k] ||= { month: e.date.slice(0, 7), entries: [] }).entries.push(e); }
     for (const k of Object.keys(out)) if (k !== "meta") out[k].entries.sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? -1 : 1));
-    return out;
+    return { ...out, ...lifeDocs(s.life) };
   }
   /* Sample data nobody has added to. It is never worth keeping or syncing: a fresh one is always more current. */
-  const pristineSample = (s) => !!s.sample && Array.isArray(s.entries) && new Set(s.entries.map((e) => String(e.id).slice(0, 5))).size <= 1;
+  const pristineSample = (s) => !!s.sample && !s.life?.touched && Array.isArray(s.entries) && new Set(s.entries.map((e) => String(e.id).slice(0, 5))).size <= 1;
   function stateFromDocs(docs) {
     if (!docs.meta) return null;
     const entries = [];
     for (const [k, d] of Object.entries(docs)) {
-      if (k === "meta") continue;
+      if (k === "meta" || k[0] === "l") continue; // "life" and "l2026-12" hold the planner
       const list = Array.isArray(d.entries) ? d.entries : Array.isArray(d.expenses) ? d.expenses : [];
       entries.push(...list);
     }
     if (pristineSample({ sample: docs.meta.sample, entries })) return null;
-    return normalize({ ...docs.meta, entries });
+    return normalize({ ...docs.meta, entries, life: lifeFromDocs(docs) });
   }
   function mergeStates(remote, local) {
     const out = JSON.parse(JSON.stringify(local));
@@ -40,6 +40,7 @@
       const have = new Set(out[key].map((x) => x.id));
       for (const x of remote[key]) if (!have.has(x.id)) out[key].push(x);
     }
+    out.life = mergeLife(remote.life, local.life);
     return normalize(out);
   }
 

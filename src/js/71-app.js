@@ -17,7 +17,7 @@
   /* The browser and phone status bar take the colour of the theme in use. */
   function paintThemeColor() {
     const m = document.querySelector('meta[name="theme-color"]'); if (!m) return;
-    const k = SKINS.find((s) => s.id === state.settings.skin) || SKINS[0];
+    const k = SKINS.find((s) => s.id === shownSkin()) || SKINS[0];
     const c = k[effMode()]?.[0]; if (c) m.setAttribute("content", c);
   }
   paintThemeColor();
@@ -35,5 +35,5 @@
   /* While a sheet, quick search or the year review is open, the page behind it can't be reached by keyboard or screen reader. */
   function syncInert() {
     const open = !$("#sheet").hidden || !!$("#palette") || !!$("#yr");
-    for (const sel of ["#topbar", "#main", ".tabbar"]) $(sel)?.toggleAttribute("inert", open);
+    for (const el of $$("#topbar, #main, .tabbar")) el.toggleAttribute("inert", open);
   }

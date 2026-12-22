@@ -37,8 +37,10 @@
   }
 
   const rootEl = document.documentElement;
+  /* The planner is magenta unless it's been set to match the rest of the app. */
+  const shownSkin = () => (ui.view === "life" && lifeOf().set.look !== "app" ? "magenta" : state.settings.skin);
   function applyTheme() {
-    const { skin, mode } = state.settings;
+    const { mode } = state.settings, skin = shownSkin();
     rootEl.setAttribute("data-skin", skin);
     rootEl.toggleAttribute("data-glass", !!SKINS.find((k) => k.id === skin)?.glass);
     if (mode === "dark" || mode === "light") rootEl.setAttribute("data-theme", mode);

@@ -99,7 +99,7 @@
       settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 2, plan: cleanPlan() },
       accounts: [newAccount("cash", "Cash", "cash"), newAccount("bank", "Bank account", "bank"), newAccount("card", "Credit card", "card")],
       categories: DEFAULT_CATS.map(([id, name, color, icon, kind]) => ({ id, name, color, icon, kind, budget: 0 })),
-      entries: [], recurring: [],
+      entries: [], recurring: [], life: cleanLife(),
     };
   }
 
@@ -121,6 +121,7 @@
     out.settings.ai = !!set.ai;
     out.settings.plan = cleanPlan(set.plan);
     out.settings.invest = cleanInvest(set.invest);
+    out.life = cleanLife(s.life);
     out.settings.rates = {};
     if (set.rates && typeof set.rates === "object") for (const [c, r] of Object.entries(set.rates)) if (CURRENCIES.includes(c) && Number(r) > 0 && Number(r) < 1e7) out.settings.rates[c] = Number(r);
     const hex = (c) => /^#[0-9a-f]{6}$/i.test(c);

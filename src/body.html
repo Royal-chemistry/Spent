@@ -3,7 +3,11 @@
 <header class="topbar" id="topbar">
   <div class="wrap topbar-in">
     <a class="brand" href="#home" aria-label="Spent, home">Spent</a>
-    <nav class="nav" aria-label="Main">
+    <nav class="parts" aria-label="Main">
+      <a href="#home" data-part="money"><i data-icon="coins"></i>Money</a>
+      <a href="#life" data-part="life"><i data-icon="sun"></i>Life</a>
+    </nav>
+    <nav class="nav" aria-label="Money" data-for="money">
       <a href="#home" data-view="home">Home</a>
       <a href="#activity" data-view="activity">Activity</a>
       <a href="#recurring" data-view="recurring">Recurring</a>
@@ -23,6 +27,10 @@
 </header>
 
 <main id="main">
+  <nav class="parts" aria-label="Main">
+    <a href="#home" data-part="money"><i data-icon="coins"></i>Money</a>
+    <a href="#life" data-part="life"><i data-icon="sun"></i>Life</a>
+  </nav>
   <section class="view" id="view-home" aria-label="Home"></section>
   <section class="view" id="view-activity" aria-label="Activity" hidden></section>
   <section class="view" id="view-recurring" aria-label="Recurring" hidden></section>
@@ -30,6 +38,7 @@
   <section class="view" id="view-plan" aria-label="Plan" hidden></section>
   <section class="view" id="view-invest" aria-label="Invest" hidden></section>
   <section class="view" id="view-insights" aria-label="Insights" hidden></section>
+  <section class="view" id="view-life" aria-label="Life planner" hidden></section>
   <footer class="site-foot">
     <div class="wrap">
       <p>Spent is free for anyone to use. Your entries are private to you.</p>
@@ -37,7 +46,7 @@
   </footer>
 </main>
 
-<nav class="tabbar" aria-label="Main">
+<nav class="tabbar" aria-label="Money" data-for="money">
   <a href="#home" data-view="home"><i data-icon="home"></i>Home</a>
   <a href="#activity" data-view="activity"><i data-icon="list"></i>Activity</a>
   <a href="#recurring" data-view="recurring"><i data-icon="repeat"></i>Recurring</a>
@@ -46,6 +55,7 @@
   <a href="#invest" data-view="invest"><i data-icon="trend"></i>Invest</a>
   <a href="#insights" data-view="insights"><i data-icon="chart"></i>Insights</a>
 </nav>
+<nav class="tabbar" id="life-tabs" aria-label="Life" data-for="life" hidden></nav>
 
 <div class="scrim" id="scrim" hidden></div>
 <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" hidden>

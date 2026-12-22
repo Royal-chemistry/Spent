@@ -33,9 +33,9 @@
     const body = !list.length
       ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Spent shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
       : `<div class="insights plan">
-        <section class="card span2"><div class="card-head split"><div><h3>Holdings</h3><p>Tap one to edit it. Log each SIP as it goes out, and update values from your app or statement now and then.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add</button></div>
+        <section class="card span2"><div class="card-head split"><div><h2>Holdings</h2><p>Tap one to edit it. Log each SIP as it goes out, and update values from your app or statement now and then.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add</button></div>
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
-        <section class="card span2"><div class="card-head"><h3>Coming up</h3><p>SIPs due and deposits maturing in the next three months.</p></div>
+        <section class="card span2"><div class="card-head"><h2>Coming up</h2><p>SIPs due and deposits maturing in the next three months.</p></div>
           ${due.length || maturing.length ? `<ul class="inv-up">${due.slice(0, 6).map((r) => `<li><span><b>${esc(r.h.name)}</b><small>SIP ${esc(fDate(r.next))}${r.next <= t ? " · due" : ""}</small></span><b>${esc(W(r.h.monthly))}</b></li>`).join("")}${maturing.map((r) => `<li><span><b>${esc(r.h.name)}</b><small>Matures ${esc(fDate(r.h.maturity))}</small></span><b>${esc(W(r.value))}</b></li>`).join("")}</ul>` : `<p class="hint">Nothing due soon.</p>`}
           ${planInv > 0 ? `<p class="hint">Your plan puts ${esc(W(planInv))} a month into investing. Your regular contributions add up to ${esc(W(pf.monthly))}${pf.monthly + 1 < planInv ? `, ${esc(W(planInv - pf.monthly))} short` : ""}.</p>` : ""}</section>
       </div>`;
@@ -71,7 +71,7 @@
         <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Outstanding"}</small></span>
         <span class="inv-btns">${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
     };
-    return `<section class="card loans-card"><div class="card-head split"><div><h3>Loans</h3><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
+    return `<section class="card loans-card"><div class="card-head split"><div><h2>Loans</h2><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
       ${loans.length ? `<div class="inv-list">${loans.map(row).join("")}</div>` : ""}</section>`;
   }
   function loanForm(l = null) {
@@ -201,7 +201,7 @@
   function aiCard() {
     if (!state.settings.ai) return "";
     const msgs = ai.chat.map((m) => `<div class="ai-msg ${m.role === "user" ? "me" : "bot"}${m.err ? " err" : ""}">${m.role === "user" ? esc(m.text) : mdLite(m.text)}</div>`).join("");
-    return `<section class="card ai-card"><div class="card-head split"><div><h3><span class="ai-mark">${svg("spark2")}</span>Ask Claude</h3><p>${hostAI() ? "Claude sees a summary of your investments, plan and recent months, only when you send a question." : "Opens a Claude chat with your question and a summary of your investments, plan and recent months copied, ready to paste."}</p></div>
+    return `<section class="card ai-card"><div class="card-head split"><div><h2><span class="ai-mark">${svg("spark2")}</span>Ask Claude</h2><p>${hostAI() ? "Claude sees a summary of your investments, plan and recent months, only when you send a question." : "Opens a Claude chat with your question and a summary of your investments, plan and recent months copied, ready to paste."}</p></div>
         <span class="ai-tools">${ai.chat.length ? `<button type="button" class="btn small" data-act="ai-clear">Clear</button>` : ""}</span></div>
       ${msgs ? `<div class="ai-log" id="ai-log" aria-live="polite">${msgs}${ai.busy ? `<div class="ai-msg bot typing">Thinking…</div>` : ""}</div>` : `<div class="ai-starters">${AI_STARTERS.map((s) => `<button type="button" class="chip" data-act="ai-ask" data-q="${esc(s)}">${esc(s)}</button>`).join("")}</div>`}
       <form class="ai-form" id="ai-form"><input class="input" id="ai-input" placeholder="Ask about your investments, savings or plan" autocomplete="off" maxlength="600" aria-label="Question for Claude"${ai.busy ? " disabled" : ""}><button type="submit" class="btn primary" aria-label="${hostAI() ? "Send" : "Ask in Claude"}"${ai.busy ? " disabled" : ""}>${svg("send")}</button></form>
@@ -254,7 +254,9 @@
 
   /* Away from claude.ai: copy the question with the summary and open a new Claude chat to paste it into. */
   async function askInClaude(q) {
-    const prompt = `${AI_SYSTEM.replace("built into Spent", "helping with Spent")}\n\nHere is my financial data from Spent:\n\n${aiContext()}\n\nMy question: ${q}`;
+    openInClaude(`${AI_SYSTEM.replace("built into Spent", "helping with Spent")}\n\nHere is my financial data from Spent:\n\n${aiContext()}\n\nMy question: ${q}`);
+  }
+  async function openInClaude(prompt) {
     let copied = false;
     try { await navigator.clipboard.writeText(prompt); copied = true; } catch { /* not allowed here */ }
     const w = window.open(copied ? "https://claude.ai/new" : "https://claude.ai/new?q=" + encodeURIComponent(prompt), "_blank", "noopener");
@@ -284,7 +286,7 @@
   }
   /* The Settings section that turns Ask Claude on or off. */
   function aiSetHTML() {
-    return `<h3>Claude</h3><label class="check"><input type="checkbox" id="set-ai"${state.settings.ai ? " checked" : ""}><span>Ask Claude on the Invest page<small>${hostAI() ? "Answers here using your Claude plan." : "Opens a Claude chat with your question and a summary copied, free on your Claude plan."} Nothing is sent until you ask. Not financial advice.</small></span></label>`;
+    return `<h3>Claude</h3><label class="check"><input type="checkbox" id="set-ai"${state.settings.ai ? " checked" : ""}><span>Ask Claude<small>About your money on the Invest page, and your goals and habits in the planner. ${hostAI() ? "Answers here using your Claude plan." : "Opens a Claude chat with your question and a summary copied, free on your Claude plan."} Nothing is sent until you ask. Not financial advice.</small></span></label>`;
   }
 
   document.addEventListener("click", (e) => {

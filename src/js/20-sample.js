@@ -113,5 +113,6 @@
     s.recurring = R;
     for (const e of s.entries) if (e.type === "lent" && e.person === "Sam") e.due = addDays(t, 4);
     for (const e of s.entries) if (e.type === "borrowed" && e.person === "Priya") e.due = addDays(t, 9);
+    s.life = sampleLife(s.accounts.filter((a) => a.type === "goal"));
     return normalize(s);
   }

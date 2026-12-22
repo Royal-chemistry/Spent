@@ -33,7 +33,7 @@
 
   --gut: clamp(16px, 4vw, 56px);
   --edge: max(var(--gut), calc((100vw - 1440px) / 2 + var(--gut)));
-  --top-h: 64px;
+  --top-h: 64px; --parts-h: 0px;
   --ls: 1; --w-hero: 800; --w-head: 700; --w-brand: 900; --num-w: .64;
   --r-s: 8px;
   --r-m: 14px;
@@ -108,6 +108,14 @@ svg { flex: none; }
 .topbar.scrolled::before { opacity: 0; }
 .topbar-in { display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); height: 64px; }
 .brand { font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 27px; letter-spacing: -.045em; line-height: 1; color: var(--accent); text-decoration: none; padding-bottom: 2px; }
+/* The two parts of the app: Money, whose pages are the links beside it, and Life, where the planner has its own menu */
+.parts { flex: none; display: flex; gap: 2px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--bg-raise); }
+.parts a { display: flex; align-items: center; justify-content: center; gap: 7px; height: 32px; padding: 0 15px 0 12px; border-radius: 99px; color: var(--fg-2); text-decoration: none; font-size: 14px; font-weight: 600; transition: background-color .2s, color .2s; }
+.parts a:hover { color: var(--fg); }
+.parts a[aria-current] { background: var(--fg); color: var(--bg); }
+.parts svg { width: 17px; height: 17px; }
+main > .parts { display: none; }
+@media (forced-colors: active) { .parts a[aria-current] { forced-color-adjust: none; } }
 .nav { display: flex; gap: clamp(14px, 2vw, 26px); }
 .nav a { color: var(--fg-2); text-decoration: none; font-size: 14px; font-weight: 500; padding-block: 8px; position: relative; transition: color .2s; }
 .nav a:hover { color: var(--fg); }
@@ -130,19 +138,30 @@ svg { flex: none; }
 .banner-in strong { color: var(--fg); font-weight: 600; }
 .banner-btns { display: flex; gap: 8px; }
 
+/* Smaller laptop windows: the money pages get a row of their own */
+@media (min-width: 901px) and (max-width: 1200px) {
+  .topbar-in { height: auto; flex-wrap: wrap; row-gap: 4px; padding-block: 12px; }
+  .nav { order: 1; flex-basis: 100%; margin-bottom: -8px; }
+}
 .tabbar { display: none; }
 @media (max-width: 900px) {
-  .nav { display: none; }
+  .nav, .topbar .parts { display: none; }
+  /* On a phone the two parts sit at the top of the page, and the bar at the bottom holds the pages of the one in use */
+  :root { --parts-h: 60px; }
+  main > .parts { display: flex; position: relative; z-index: 1; height: 52px; max-width: 420px; margin: 8px max(16px, var(--edge), env(safe-area-inset-right, 0px)) 0 max(16px, var(--edge), env(safe-area-inset-left, 0px)); }
+  main > .parts a { flex: 1; height: 100%; font-size: 15px; }
+  .topbar-in { gap: 14px; }
   .btn-add { width: 40px; padding: 0; justify-content: center; }
   .btn-add span { display: none; }
   .tabbar {
-    display: grid; grid-template-columns: repeat(7, 1fr); position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
+    display: flex; overflow-x: auto; scrollbar-width: none; position: fixed; left: 0; right: 0; bottom: 0; z-index: 40;
     background: var(--glass); -webkit-backdrop-filter: saturate(1.8) blur(22px); backdrop-filter: saturate(1.8) blur(22px);
     border-top: 1px solid var(--line);
     padding-bottom: env(safe-area-inset-bottom, 0px);
     padding-left: max(4px, env(safe-area-inset-left, 0px)); padding-right: max(4px, env(safe-area-inset-right, 0px));
   }
-  .tabbar a { display: flex; flex-direction: column; align-items: center; gap: 3px; padding-block: 9px 7px; font-size: 10.5px; white-space: nowrap; min-width: 0; font-weight: 600; color: var(--fg-3); text-decoration: none; }
+  .tabbar::-webkit-scrollbar { display: none; }
+  .tabbar a { flex: 1 1 0; min-width: max-content; display: flex; flex-direction: column; align-items: center; gap: 3px; padding-block: 9px 7px; font-size: 10.5px; white-space: nowrap; font-weight: 600; color: var(--fg-3); text-decoration: none; }
   .tabbar a svg { width: 22px; height: 22px; }
   .tabbar a[aria-current="page"] { color: var(--fg); }
   .tabbar a[aria-current="page"] svg { color: var(--accent); }
@@ -236,7 +255,7 @@ legend { padding: 0; margin-bottom: 8px; }
 .lift:hover { transform: translateY(-5px) scale(1.035); filter: drop-shadow(0 18px 28px rgba(0, 0, 0, .45)); z-index: 2; }
 
 /* ---------- billboard ---------- */
-.billboard { position: relative; isolation: isolate; overflow: hidden; margin-top: calc(-1 * var(--top-h)); padding-top: var(--top-h); }
+.billboard { position: relative; isolation: isolate; overflow: hidden; margin-top: calc(-1 * (var(--top-h) + var(--parts-h))); padding-top: calc(var(--top-h) + var(--parts-h)); }
 .bb-art { --hue: var(--accent); position: absolute; inset: 0; z-index: -1; background: radial-gradient(60% 85% at 80% 12%, color-mix(in oklab, var(--hue) 52%, transparent) 0%, transparent 62%), radial-gradient(45% 60% at 104% 85%, color-mix(in oklab, var(--accent) 34%, transparent), transparent 70%), var(--bg); }
 .bb-art::before { content: ""; position: absolute; inset: 0; background-image: var(--noise); opacity: .16; mix-blend-mode: overlay; }
 .bb-art::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--bg) 0%, color-mix(in srgb, var(--bg) 62%, transparent) 38%, transparent 72%), linear-gradient(to top, var(--bg) 0%, transparent 42%); }

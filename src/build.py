@@ -9,12 +9,12 @@ src = pathlib.Path(__file__).resolve().parent
 root = src.parent
 read = lambda p: (src / p).read_text()
 
-css = read('css/base.css') + read('css/v2.css') + read('css/v3.css')
+css = read('css/base.css') + read('css/v2.css') + read('css/v3.css') + read('css/life.css')
 js = ''.join(read(f'js/{f.name}') for f in sorted((src / 'js').glob('*.js')))
 style = '<style>\n' + css + '</style>\n'
 themes = '<script>\n' + read('themes.js') + '</script>\n'
 import os
-test_hook = '  window.__spentTest = { parseQuick, guessCategory, findInsights, healthScore, forecastMonth, budgetStatus };\n' if os.environ.get('SPENT_TEST') else ''
+test_hook = '  window.__spentTest = { parseQuick, guessCategory, findInsights, healthScore, forecastMonth, budgetStatus, readClause, readDump, splitDump, readWhen, readNote, cleanLife, lifeDocs, lifeFromDocs, mergeLife, ownLife, dayPlan, dayStats, streaks, cycleInfo, fallsOn, repText, whenText, icsFile, readIcs, forCalendar, putFromCalendar, readHealth, zipEntries, remindNow, lifeSoon, fromClaude, sortPrompt, lifeContext, getState: () => state, setLife: (l) => { state.life = cleanLife(l); } };\n' if os.environ.get('SPENT_TEST') else ''
 app = read('body.html') + '\n<script>\n(() => {\n  "use strict";\n\n' + js + test_hook + '})();\n</script>\n'
 
 fragment = read('head.html') + style + themes + app
@@ -68,14 +68,17 @@ manifest = {
     ],
     'shortcuts': [
         {'name': 'Add entry', 'short_name': 'Add', 'description': 'Add an expense, income or transfer', 'url': './#add', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]},
+        {'name': 'Life planner', 'short_name': 'Life', 'description': 'Your day, habits and goals', 'url': './#life', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]},
         {'name': 'Activity', 'description': 'Everything you spent and received', 'url': './#activity', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]},
         {'name': 'Insights', 'description': 'Where your money goes', 'url': './#insights', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]},
     ],
     'screenshots': [
         shot('wide-home.jpg', 1280, 800, 'wide', 'Home: this month at a glance'),
         shot('wide-insights.jpg', 1280, 800, 'wide', 'Insights: where your money goes'),
+        shot('wide-life.jpg', 1280, 800, 'wide', 'Life: your day, habits and goals'),
         shot('narrow-home.jpg', 780, 1688, 'narrow', 'Home on a phone'),
         shot('narrow-activity.jpg', 780, 1688, 'narrow', 'Activity on a phone'),
+        shot('narrow-life.jpg', 780, 1688, 'narrow', 'Life on a phone'),
         shot('narrow-settings.jpg', 780, 1688, 'narrow', 'Themes, dark and light'),
     ],
 }

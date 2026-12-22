@@ -28,7 +28,8 @@
   /* The service worker can't read the app's storage, so the list of what's due is copied where it can. */
   async function syncReminders() {
     if (!canWorker() || typeof caches === "undefined") return;
-    try { const c = await caches.open(DATA_CACHE); await c.put("reminders.json", new Response(JSON.stringify({ enabled: !!state.settings.remind && !state.sample, items: reminderItems() }))); } catch { /* not supported here */ }
+    const bills = !!state.settings.remind && !state.sample, plans = lifeSoon();
+    try { const c = await caches.open(DATA_CACHE); await c.put("reminders.json", new Response(JSON.stringify({ enabled: bills || plans.length > 0, items: [...(bills ? reminderItems() : []), ...plans] }))); } catch { /* not supported here */ }
   }
   /* Shows each due item at most once a day: on the day before, on the day, and on days it's overdue. */
   async function checkReminders() {
@@ -43,6 +44,15 @@
     }
     await writeSent(sent);
   }
+  async function remindWhenClosed() {
+    try {
+      const reg = await navigator.serviceWorker?.ready;
+      if (reg && "periodicSync" in reg) {
+        const st = await navigator.permissions.query({ name: "periodic-background-sync" }).catch(() => null);
+        if (!st || st.state === "granted") await reg.periodicSync.register("spent-reminders", { minInterval: 12 * 3600 * 1000 }).catch(() => {});
+      }
+    } catch { /* checking while closed isn't available here */ }
+  }
   async function enableReminders(on) {
     if (!on) { state.settings.remind = false; commit(); syncReminders(); toast("Reminders turned off"); return; }
     if (!canNotify()) { toast("Reminders work on Spent's own website or the installed app."); return; }
@@ -51,13 +61,7 @@
     if (perm !== "granted") { toast("Notifications are blocked for Spent. Allow them in your browser's site settings, then try again."); renderRemindSection(); return; }
     state.settings.remind = true;
     commit();
-    try {
-      const reg = await navigator.serviceWorker?.ready;
-      if (reg && "periodicSync" in reg) {
-        const st = await navigator.permissions.query({ name: "periodic-background-sync" }).catch(() => null);
-        if (!st || st.state === "granted") await reg.periodicSync.register("spent-reminders", { minInterval: 12 * 3600 * 1000 }).catch(() => {});
-      }
-    } catch { /* checking while closed isn't available here */ }
+    await remindWhenClosed();
     await syncReminders();
     toast(state.sample ? "Reminders are on. They start once you track your own money." : "Reminders are on");
     checkReminders();
