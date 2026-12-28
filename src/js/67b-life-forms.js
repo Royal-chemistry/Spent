@@ -210,7 +210,7 @@
     const items = [];
     if (rest.length) items.push({ label: "The rest 15 min later", icon: "clock", run: move(15) }, { label: "The rest 30 min later", icon: "clock", run: move(30) }, { label: "The rest 1 hour later", icon: "clock", run: move(60) }, { label: "The rest 30 min earlier", icon: "clock", run: move(-30) });
     if (open.length) items.push({ label: `Move ${open.length === 1 ? "what's left" : `${open.length} left`} to ${d === t ? "tomorrow" : "the next day"}`, icon: "right", run: () => lifeDo(() => { for (const x of open) x.it.date = addDays(d, 1); }, `${plural(open.length, "thing")} moved`) });
-    items.push({ label: "Edit what repeats", icon: "sliders", run: () => { location.hash = "life/edit"; } });
+    items.push({ label: "Edit what repeats", icon: "sliders", run: () => settingsSheet("set-planner", ["reps"]) });
     openMenu(el, items);
   }
 
@@ -408,7 +408,7 @@ ${text}`;
     return lines.join("\n");
   }
   async function askCoach(area) {
-    if (area === "money") { location.hash = "invest"; setTimeout(() => $("#ai-input")?.focus(), 80); return; } // the money questions already live there
+    if (area === "money") { openPage("invest", () => $("#ai-input")?.focus()); return; } // the money questions already live there
     const prompt = `You're a kind, practical coach for one part of someone's life. Using only the facts below, say what's going well in one sentence, name the one thing most worth changing, and give two small steps for this week. Under 120 words, plain text. Don't give medical advice or suggest supplements or doses; if something looks like a health problem, say to speak to a professional.\n\n${lifeContext(area)}`;
     if (!hostAI()) { openInClaude(prompt); return; }
     lf.answer = { area, busy: true, text: "" }; render();
@@ -451,7 +451,8 @@ ${text}`;
     const hold = e.target.closest("[data-hold]");
     if (hold) { if (!e.detail || Date.now() - holding.up > 700) { holdStep(hold.dataset.hold, Number(hold.dataset.by)); lifeDo(() => {}); } return; } // keyboard and screen readers; a real press was counted already
     const el = e.target.closest('[data-act^="life-"]'); if (!el) return;
-    const { id, k, d } = el.dataset, l = lifeOf(), day = lf.day;
+    const { id, k, d = todayISO() } = el.dataset, l = lifeOf(), day = lf.day;
+    const from = el.closest("#set-planner") && { rows: $$("#set-planner [open]").map((x) => x.dataset.part), top: $("#sheet-body").scrollTop };
     const tick = (map) => lifeDo(() => editDay(day, (log) => { log[map] = { ...log[map] }; if (log[map][id]) delete log[map][id]; else log[map][id] = 1; }));
     switch (el.dataset.act.slice(5)) {
       case "go": lf.day = d; render(); break;
@@ -468,7 +469,7 @@ ${text}`;
       case "rule": ruleForm(k, id); break;
       case "period": lifeDo((y) => { y.cycle.starts = y.cycle.starts.includes(d) ? y.cycle.starts.filter((x) => x !== d) : [...y.cycle.starts, d].sort(); }, l.cycle.starts.includes(d) ? "Removed" : "Period start logged"); break;
       case "cycle": cycleSheet(); break;
-      case "card": openMenu(el, [...(k === "cycle" ? [{ label: "Cycle dates", icon: "calendar", run: cycleSheet }] : [{ label: "Change targets", icon: "sliders", run: () => { location.hash = "life/edit"; } }]), { label: "Move up", icon: "up", run: () => moveCard(k, -1) }, { label: "Move down", icon: "down", run: () => moveCard(k, 1) }, { label: "Hide this card", icon: "x", run: () => showCard(k, false) }]); break;
+      case "card": openMenu(el, [...(k === "cycle" ? [{ label: "Cycle dates", icon: "calendar", run: cycleSheet }] : [{ label: "Change targets", icon: "sliders", run: () => settingsSheet("set-planner", ["targets"]) }]), { label: "Move up", icon: "up", run: () => moveCard(k, -1) }, { label: "Move down", icon: "down", run: () => moveCard(k, 1) }, { label: "Hide this card", icon: "x", run: () => showCard(k, false) }]); break;
       case "show": showCard(k, true); break;
       case "order": moveCard(k, Number(el.dataset.by)); break;
       case "help": helpSheet(); break;
@@ -478,7 +479,6 @@ ${text}`;
       case "note": noteForm(l.notes.find((x) => x.id === id)); break;
       case "ask": askCoach(k); break;
       case "ai": claudeOn(); break;
-      case "look": lifeDo((y) => { y.set.look = k; }); break;
       case "clock": lifeDo((y) => { y.set.h12 = k === "12"; }); break;
       case "goal": goalForm(l.goals.find((x) => x.id === id), k); break;
       case "goal-done": lifeDo(() => { const g = l.goals.find((x) => x.id === id); g.done = !g.done; }); break;
@@ -487,6 +487,7 @@ ${text}`;
       case "metric": lf.metric = k; render(); break;
       default: lifeConnect(el.dataset.act.slice(5), el);
     }
+    if (from && !$("#set-planner")) sheetBack = () => { settingsSheet("set-planner", from.rows); $("#sheet-body").scrollTop = from.top; }; // back to where it was opened
   });
   function setMind(k, i, v, d) { lifeDo(() => editDay(d, (log) => { const a = log[k] ? [...log[k]] : Array(MIND_SLOTS).fill(0); a[i] = v === a[i] ? 0 : v; log[k] = a; })); }
   function showCard(k, on) { lifeDo((l) => { l.set.hide = on ? l.set.hide.filter((x) => x !== k) : [...l.set.hide, k]; }, `${LIFE_CARDS[k]} ${on ? "shown" : "hidden"}`); }
@@ -501,8 +502,8 @@ ${text}`;
     } else if (t.dataset?.wheel) { t.style.setProperty("--v", t.value); t.nextElementSibling.textContent = t.value === "0" ? "–" : t.value; }
   });
   document.addEventListener("change", (e) => {
-    const t = e.target, on = ui.view === "life";
-    if (!on) return;
+    const t = e.target;
+    if (ui.view !== "life" && !t.closest("#set-planner")) return;
     if (t.id === "life-bed" || t.id === "life-up") { // redrawing now would jump back to the hour, so only the numbers change until the box is left
       editDay(t.dataset.d, (log) => { const k = t.id === "life-bed" ? "bed" : "up"; if (t.value) log[k] = t.value; else delete log[k]; if (log.bed && log.up) log.sl = nightHours(log); });
       patchCard("sleep"); t.dataset.typed = 1;

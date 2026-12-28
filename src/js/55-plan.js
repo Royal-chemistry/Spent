@@ -74,15 +74,17 @@
           <details class="tbl wide"><summary>Show month by month</summary><div class="tbl-scroll"><table><thead><tr><th>Month</th><th>Came in</th><th>Needs</th><th>Wants</th><th>Saved and invested</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></details></section>
       </div>`;
     }
-    $("#view-plan").innerHTML = `<div class="wrap view-body">
-      <header class="view-head"><div><p class="eyebrow">Plan · ${esc(fMonth(m))}</p><h1 class="large-title">Your money plan</h1><p class="view-sub">How much of what you earn to spend, save and invest, and how you're keeping to it.</p></div>
+    paint($("#view-plan"), `<div class="wrap view-body">
+      <header class="view-head"><div><p class="eyebrow">Budgets</p><h1 class="large-title">${esc(fMonth(m))}</h1><p class="view-sub">What you've given each kind of spending, and what's left of it.</p></div>
         <div class="head-tools">${periodNav("month")}</div></header>
+      <section class="card mo-budgets"><div class="card-head split"><div><h2>Your budgets</h2><p>${isCur ? "Running low somewhere? Move money over from a budget with some to spare." : `How ${esc(fMonthName(m))} compares with the limits you set.`}</p></div><div class="head-tools">${isCur ? `<button type="button" class="btn small primary" data-act="move-budget">${svg("swap")}Move money</button>` : ""}<button type="button" class="btn small" data-act="budgets">Edit budgets</button></div></div>${isCur ? budgetAlerts(m) : ""}${budgetRows(m)}</section>
+      <div class="sec-head mo-plan"><div><h2>Your money plan</h2><p>How much of what you earn to spend, save and invest, and how you're keeping to it.</p></div></div>
       <div class="kpis">
         ${kpi("Monthly take-home", inc.amount > 0 ? W(inc.amount) : "Not set", inc.how === "set" ? "Set in your plan" : inc.how === "avg" ? `Average of ${plural(inc.n, "month")}` : inc.how === "month" ? "This month's income" : "Add income or set it in the plan")}
         ${kpi("To spend", W(plan.amounts.need + plan.amounts.want), `${plan.split.need + plan.split.want}% on needs and wants`)}
         ${kpi("Saved and invested", putAway < 0 ? "−" + W(-putAway) : W(putAway), planAway > 0 ? `of ${W(planAway)} planned${rate !== null ? `, ${Math.round(rate * 100)}% of income` : ""}` : "Nothing planned", putAway >= planAway && planAway > 0 ? "good" : putAway < 0 ? "bad" : "")}
         ${kpi("Kept to plan", judged.length ? `${keptN} of ${judged.length}` : "–", judged.length ? `Finished months of the last six` : "Needs a month with income", judged.length && keptN === judged.length ? "good" : "")}
-      </div>${body}</div>`;
+      </div>${body}</div>`);
   }
 
   /* ---------- editing the plan ---------- */

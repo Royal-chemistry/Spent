@@ -9,7 +9,7 @@
     const link = (href, ic, title, note) => `<a class="data-row" href="${href}" target="_blank" rel="noopener"><span class="data-ico">${svg(ic)}</span><span class="data-txt"><b>${title}</b><small>${note}</small></span><span class="data-go">${svg("external")}<span class="sr">(opens in a new tab)</span></span></a>`;
     return `<h3>About</h3>
       <div class="data-card">
-        ${link(SITE + "privacy.html", "shield", "Privacy policy", "Your records stay on your device. No account, no ads, no tracking.")}
+        ${link(SITE + "privacy.html", "shield", "Privacy policy", "Your records stay on your device, or encrypted in your own account. No ads, no tracking.")}
         ${link("https://github.com/Royal-chemistry/Spent/issues", "help", "Help and feedback", "Report a problem or suggest an idea.")}
       </div>`;
   }
@@ -34,6 +34,6 @@
 
   /* While a sheet, quick search or the year review is open, the page behind it can't be reached by keyboard or screen reader. */
   function syncInert() {
-    const open = !$("#sheet").hidden || !!$("#palette") || !!$("#yr");
-    for (const el of $$("#topbar, #main, .tabbar")) el.toggleAttribute("inert", open);
+    const open = !$("#sheet").hidden || !!pal || !!yr;
+    for (const el of $$("#topbar, #menu, #main, .tabbar")) el.toggleAttribute("inert", open);
   }

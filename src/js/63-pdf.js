@@ -3,7 +3,10 @@
      on the page, then goes through the same preview as a CSV. Locked or scanned PDFs can't be read,
      and Kaizen says so instead of asking for the file's password. */
   const PDFJS = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/";
-  LIBS.pdfjs = { url: PDFJS + "pdf.min.js", get: () => window.pdfjsLib };
+  LIBS.pdfjs = { url: PDFJS + "pdf.min.js", sri: "sha512-q+4liFwdPC/bNdhUpZx6aXDx/h77yEQtn4I1slHydcbZK34nLaR3cAeYSJshoxIOq3mjEf7xJE8YWIUHMn+oCQ==", get: () => window.pdfjsLib };
+  /* The reader itself runs beside the page. It's fetched first so it can be checked too; claude.ai doesn't allow that, so there the browser loads it. */
+  const pdfWorker = () => fetch(PDFJS + "pdf.worker.min.js", { integrity: "sha512-BbrZ76UNZq5BhH7LL7pn9A4TKQpQeNCHOo65/akfelcIBbcVvYWOFQKPXIrykE3qZxYjmDX573oa4Ywsc7rpTw==" })
+    .then((r) => r.blob()).then((b) => URL.createObjectURL(b)).catch(() => PDFJS + "pdf.worker.min.js");
   const isPdf = (f) => /\.pdf$/i.test(f.name) || f.type === "application/pdf";
   const MONEY_RX = /^[-−+(]?\s*(?:[₹$€£¥]|rs\.?|inr|usd|eur|gbp|aud|cad)?\s*[-−]?\d[\d,.\s]*[.,]\d{2}\)?\s*[-−]?\s*(?:cr|dr)?\.?$/i;
   const HAS_MONEY = /\d[.,]\d{2}\b/; // a line with an amount in it is never the rest of a description
@@ -11,7 +14,7 @@
 
   async function pdfLines(buf) {
     const lib = await loadLib("pdfjs");
-    if (!lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = PDFJS + "pdf.worker.min.js";
+    if (!lib.GlobalWorkerOptions.workerSrc) lib.GlobalWorkerOptions.workerSrc = await pdfWorker();
     let doc;
     try { doc = await lib.getDocument({ data: new Uint8Array(buf), isEvalSupported: false }).promise; }
     catch (e) { throw new Error(e && e.name === "PasswordException" ? "pdf-locked" : "pdf-bad"); }

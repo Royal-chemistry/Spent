@@ -93,10 +93,10 @@
   const LOOK_BACK_CYCLES = 3;
 
   const newAccount = (id, name, type, opening = 0, extra = {}) => ({ id, name, type, opening, target: 0, deadline: "", color: "", archived: false, ...extra });
-  function emptyState(currency, skin = "mist", mode = "dark") {
+  function emptyState(currency, skin = "mist", mode = "dark", top = null) {
     return {
       v: 2, sample: false,
-      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 2, plan: cleanPlan() },
+      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 2, plan: cleanPlan(), moves: {}, scene: cleanScene(top?.scene), music: cleanMusic(top?.music) },
       accounts: [newAccount("cash", "Cash", "cash"), newAccount("bank", "Bank account", "bank"), newAccount("card", "Credit card", "card")],
       categories: DEFAULT_CATS.map(([id, name, color, icon, kind]) => ({ id, name, color, icon, kind, budget: 0 })),
       entries: [], recurring: [], life: cleanLife(),
@@ -112,7 +112,7 @@
     // Mist in dark mode replaced Cinema with "match device" as the default look. Anyone still on the old default moves
     // to the new one once; a theme or mode someone picked themselves stays as it is.
     if (!set.look && (skin ?? "cinema") === "cinema" && (mode ?? "system") === "system") { skin = "mist"; mode = "dark"; }
-    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === skin) ? skin : "mist", mode === "dark" || mode === "light" || mode === "system" ? mode : "dark");
+    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === skin) ? skin : "mist", ["dark", "night", "light", "system"].includes(mode) ? mode : "dark", set);
     out.sample = !!s.sample;
     out.settings.budget = Math.max(0, round2(set.budget));
     out.settings.carry = !!set.carry;
@@ -121,6 +121,9 @@
     out.settings.ai = !!set.ai;
     out.settings.plan = cleanPlan(set.plan);
     out.settings.invest = cleanInvest(set.invest);
+    out.settings.moves = cleanMoves(set.moves);
+    out.settings.debtPay = Math.max(0, round2(set.debtPay));
+    out.settings.noSteps = !!set.noSteps;
     out.life = cleanLife(s.life);
     out.settings.rates = {};
     if (set.rates && typeof set.rates === "object") for (const [c, r] of Object.entries(set.rates)) if (CURRENCIES.includes(c) && Number(r) > 0 && Number(r) < 1e7) out.settings.rates[c] = Number(r);
@@ -139,7 +142,7 @@
       const seen = new Set();
       const accts = s.accounts
         .filter((a) => a && typeof a.id === "string" && a.id && !seen.has(a.id) && seen.add(a.id))
-        .map((a) => newAccount(a.id.slice(0, 40), String(a.name || "Account").slice(0, 32), ACCT[a.type] ? a.type : "bank", round2(a.opening), { target: Math.max(0, round2(a.target)), deadline: isDate(a.deadline) ? a.deadline : "", color: hex(a.color) ? a.color : "", archived: !!a.archived }));
+        .map((a) => newAccount(a.id.slice(0, 40), String(a.name || "Account").slice(0, 32), ACCT[a.type] ? a.type : "bank", round2(a.opening), { target: Math.max(0, round2(a.target)), deadline: isDate(a.deadline) ? a.deadline : "", color: hex(a.color) ? a.color : "", archived: !!a.archived, ...(a.type === "card" ? { apr: Math.max(0, Math.min(100, Number(a.apr) || 0)), pay: Math.max(0, round2(a.pay)) } : {}) }));
       if (accts.length) out.accounts = accts;
     }
     const acctIds = new Set(out.accounts.map((a) => a.id));
@@ -393,8 +396,8 @@
       for (let guard = 0; guard < 60; guard++) {
         const st = cycleStatus(r, t);
         if (!st || st.due > t) break;
-        const id = uid();
-        state.entries.push(entryFromRecurring(r, id, st.due, r.amount));
+        const id = `auto-${st.key}-${r.id}`.slice(0, 40); // the same on every device, so two that add it at once still end up with one
+        if (!state.entries.some((e) => e.id === id)) state.entries.push(entryFromRecurring(r, id, st.due, r.amount));
         r.paid[st.key] = id;
         added++;
       }

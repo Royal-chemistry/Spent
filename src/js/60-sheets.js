@@ -1,10 +1,10 @@
   /* ================= sheets ================= */
-  let sheetSubmit = null, sheetDelete = null, sheetAct = null, lastFocus = null;
+  let sheetSubmit = null, sheetDelete = null, sheetAct = null, sheetClose = null, sheetBack = null, lastFocus = null;
   /* Listeners a sheet adds to the shared form. They're removed when the sheet closes or another opens,
      so an earlier sheet can never react to a later one. */
   let sheetListeners = [];
   function dropSheetListeners() { const card = $("#sheet-card"); for (const [t, f, o] of sheetListeners) card.removeEventListener(t, f, o); sheetListeners = []; }
-  function openSheet({ title, body, foot, onSubmit = null, onDelete = null, onMount = null, onAct = null }) {
+  function openSheet({ title, body, foot, onSubmit = null, onDelete = null, onMount = null, onAct = null, onClose = null }) {
     closeMenu();
     $("#sheet-card > .set-nav")?.remove();
     if ($("#sheet").hidden) lastFocus = document.activeElement;
@@ -12,8 +12,9 @@
     $("#sheet-body").innerHTML = body;
     $("#sheet-foot").innerHTML = foot || "";
     $("#sheet-foot").hidden = !foot;
-    sheetSubmit = onSubmit; sheetDelete = onDelete; sheetAct = onAct;
+    sheetSubmit = onSubmit; sheetDelete = onDelete; sheetAct = onAct; sheetClose = onClose;
     $("#scrim").hidden = false; $("#sheet").hidden = false;
+    restBand();
     syncInert();
     document.body.classList.add("locked");
     $("#sheet-body").scrollTop = 0;
@@ -21,18 +22,28 @@
     const card = $("#sheet-card");
     const scope = { addEventListener: (t, f, o) => { card.addEventListener(t, f, o); sheetListeners.push([t, f, o]); }, querySelector: (q) => card.querySelector(q), querySelectorAll: (q) => card.querySelectorAll(q) };
     if (onMount) onMount(scope);
-    setTimeout(() => { const f = $("#sheet-card [autofocus]") || $("#sheet-body input, #sheet-body select, #sheet-body button"); f?.focus({ preventScroll: true }); }, 40);
+    setTimeout(() => {
+      if ($("#sheet-body").contains(document.activeElement)) return; // someone was quicker, and may be typing a password by now
+      const f = $("#sheet-card [autofocus]") || $("#sheet-body input, #sheet-body select, #sheet-body button"); f?.focus({ preventScroll: true });
+    }, 40);
   }
   function closeSheet() {
     if ($("#sheet").hidden) return;
+    if (sheetBack) { const after = sheetClose, back = sheetBack; sheetClose = sheetBack = null; after?.(); back(); return; } // it was opened from Settings
     $("#sheet").hidden = true; $("#scrim").hidden = true;
     syncInert();
-    $("#sheet-card > .set-nav")?.remove();
     document.body.classList.remove("locked");
-    $("#sheet-body").innerHTML = ""; $("#sheet-foot").innerHTML = "";
-    sheetSubmit = sheetDelete = sheetAct = null;
+    setTimeout(() => { // it fades away before it's emptied
+      if (!$("#sheet").hidden) return;
+      $("#sheet-card > .set-nav")?.remove();
+      $("#sheet-body").innerHTML = ""; $("#sheet-foot").innerHTML = "";
+      restBand();
+    }, reduced ? 0 : 240);
+    const after = sheetClose;
+    sheetSubmit = sheetDelete = sheetAct = sheetClose = null;
     dropSheetListeners();
     if (lastFocus && document.contains(lastFocus)) lastFocus.focus({ preventScroll: true });
+    after?.();
   }
   function showErr(id, msg) { const el = document.getElementById(id); if (!el) return; el.textContent = msg; el.hidden = !msg; }
   const val = (id) => (document.getElementById(id)?.value ?? "").trim();
@@ -44,7 +55,7 @@
   function categoryPicker(sel, kind) {
     return `<fieldset class="field"><legend class="lab">Category</legend><div class="catpick">${state.categories.filter((c) => c.kind === kind).map((c) => `<label><input type="radio" name="category" value="${esc(c.id)}"${c.id === sel ? " checked" : ""}><span class="opt"><span class="ico" style="--c:${c.color}">${svg(c.icon)}</span>${esc(c.name)}</span></label>`).join("")}</div><p class="hint cat-hint" id="cat-hint" hidden></p></fieldset>`;
   }
-  const select = (id, list, sel, extra = "") => `<span class="select-wrap full"><select id="${id}" class="select"${extra}>${opts(list, sel)}</select>${svg("down")}</span>`;
+  const select = (id, list, sel, extra = "") => `<span class="select-wrap full"><select id="${esc(id)}" class="select"${extra}>${opts(list, sel)}</select>${svg("down")}</span>`;
   const acctOptions = (pool) => pool.map((a) => [a.id, a.type === "goal" ? `${a.name} (goal)` : a.name]);
 
   /* ---------- an entry of any type ---------- */
@@ -242,10 +253,10 @@
   }
 
   /* ---------- recurring ---------- */
-  function recurringForm(item = null) {
+  function recurringForm(item = null, preset = {}) {
     const d = item
       ? { kind: item.kind, name: item.name, amount: String(item.amount), category: item.category, frequency: item.frequency, start: item.start, end: item.end, variable: item.variable, auto: item.auto, account: item.account, to: item.to, note: item.note, active: item.active !== false, method: item.method }
-      : { kind: "expense", name: "", amount: "", category: "", frequency: "monthly", start: todayISO(), end: "", variable: false, auto: false, account: "", to: "", note: "", active: true, method: "" };
+      : { kind: "expense", name: "", amount: "", category: "", frequency: "monthly", start: todayISO(), end: "", variable: false, auto: false, account: "", to: "", note: "", active: true, method: "", ...preset };
     const pool = () => state.accounts.filter((a) => !a.archived || a.id === d.account || a.id === d.to);
     const fix = () => {
       const list = pool();
@@ -340,8 +351,7 @@
     commit();
     toast(`${r.name} ${r.active ? "resumed" : "paused"}`);
   }
-  function payForm(r) {
-    const st = cycleStatus(r, todayISO());
+  function payForm(r, st = cycleStatus(r, todayISO())) {
     if (!st) return;
     const K = RKIND[r.kind], monthly = !FREQ[r.frequency].days;
     const pool = state.accounts.filter((a) => !a.archived || a.id === r.account);
@@ -405,8 +415,13 @@
             : `<label class="field"><span class="lab">Type</span>${select("a-type", Object.entries(ACCT).filter(([k]) => k !== "goal").map(([k, a]) => [k, a.label]), v.type)}</label>`}
           <label class="field"><span class="lab">${isGoal ? "Already saved" : "Starting balance"}</span><input class="input" id="a-opening" inputmode="decimal" placeholder="0" value="${v.opening ? esc(String(v.opening)) : ""}" autocomplete="off" aria-describedby="h-opening"><span class="hint" id="h-opening">${isGoal ? "What you had put aside before tracking it here." : "What it held before your first entry here. For money you owe on a card, enter it with a minus sign."}</span></label>
         </div>
+        ${isGoal ? "" : `<div class="grid2" id="a-card"${v.type === "card" ? "" : " hidden"}>
+          <label class="field"><span class="lab">Interest % a year <span class="opt-lab">(optional)</span></span><input class="input" id="a-apr" inputmode="decimal" placeholder="e.g. 36" value="${v.apr ? esc(String(v.apr)) : ""}" autocomplete="off"><span class="hint">Used for your debt-free date.</span></label>
+          <label class="field"><span class="lab">You pay each month <span class="opt-lab">(optional)</span></span><input class="input" id="a-pay" inputmode="decimal" placeholder="All of it" value="${v.pay ? esc(String(v.pay)) : ""}" autocomplete="off"><span class="hint">Leave it empty if you clear the card every month.</span></label>
+        </div>`}
         ${item && keep ? `<p class="hint">${v.archived ? "This account is archived." : "This one has history, so it can be archived but not deleted."} Archived accounts are hidden from pickers and still count in your totals.</p>` : ""}`,
       foot: item ? FOOT_EDIT(keep ? `${svg("archive")}${v.archived ? "Restore" : "Archive"}` : `${svg("trash")}Delete`) : FOOT_ADD(isGoal ? "Add goal" : "Add account"),
+      onMount() { $("#a-type")?.addEventListener("change", (e) => { $("#a-card").hidden = e.target.value !== "card"; }); },
       onSubmit() {
         const name = val("a-name"), target = isGoal ? parseAmount(val("a-target")) : 0;
         showErr("e-aname", name ? "" : "Give it a name.");
@@ -414,13 +429,14 @@
         if (!name) return stop("a-name");
         if (isGoal && !(target > 0)) return stop("a-target");
         const data = { name: name.slice(0, 32), type: isGoal ? "goal" : ACCT[val("a-type")] ? val("a-type") : "bank", opening: parseSigned(val("a-opening")), target, deadline: isGoal && isDate(val("a-deadline")) ? val("a-deadline") : "" };
+        if (data.type === "card") Object.assign(data, { apr: Math.max(0, Math.min(100, Number(val("a-apr").replace(",", ".")) || 0)), pay: parseAmount(val("a-pay")) });
         if (item) {
           const a = state.accounts.find((x) => x.id === item.id);
           if (a) Object.assign(a, data);
           commit(); toast("Saved");
         } else {
           const nGoals = state.accounts.filter((a) => a.type === "goal").length;
-          state.accounts.push(newAccount((isGoal ? "g" : "a") + uid(), data.name, data.type, data.opening, { target, deadline: data.deadline, color: isGoal ? GOAL_COLORS[nGoals % GOAL_COLORS.length] : "" }));
+          state.accounts.push(newAccount((isGoal ? "g" : "a") + uid(), data.name, data.type, data.opening, { target, deadline: data.deadline, color: isGoal ? GOAL_COLORS[nGoals % GOAL_COLORS.length] : "", ...(data.type === "card" ? { apr: data.apr, pay: data.pay } : {}) }));
           commit(); toast(`${data.name} added`);
         }
       },
@@ -465,25 +481,30 @@
   function appearanceHTML() {
     const mode = effMode();
     return `<h3>Appearance</h3>
-      <div class="seg mode-seg" role="group" aria-label="Mode">${[["dark", "Dark", "moon"], ["light", "Light", "sun"], ["system", "Match device", "device"]].map(([k, l, ic]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${state.settings.mode === k}">${svg(ic)}${l}</button>`).join("")}</div>
+      <div class="seg mode-seg" role="group" aria-label="Mode">${Object.entries(MODES).map(([k, [l, ic]]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${state.settings.mode === k}">${svg(ic)}${l}</button>`).join("")}</div>
       <div class="skins" role="group" aria-label="Theme">${[...SKINS].sort((a, b) => (b.id === "mist") - (a.id === "mist")).map((k) => {
         const c = k[mode], glow = k.glow?.[mode];
         return `<button type="button" class="skin${k.glass ? " glass" : ""}" data-act="sheet" data-k="skin:${k.id}" aria-pressed="${state.settings.skin === k.id}" aria-label="${esc(`${k.name} theme. ${k.note}`)}" style="${glow ? `--s-glow:${glow[0]};--s-glow-2:${glow[1]};` : ""}--s-bg:${c[0]};--s-card:${c[2]};--s-fg:${c[4]};--s-fg2:${c[5]};--s-accent:${c[7]};--s-ink:${c[9]};--s-font:${esc(k.display)}">
           <span class="skin-demo"><span class="skin-num">Aa</span><span class="skin-btn">Add</span></span>
-          <span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>
+          ${k.duo ? `<span class="skin-duo" aria-hidden="true"><i style="background:${k.duo[0]}"></i><i style="background:${k.duo[1]}"></i></span>` : `<span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>`}
           <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
       }).join("")}</div>
-      <div class="set-line"><span>Life planner colours<small>The planner can keep its own magenta or follow your theme.</small></span><div class="seg" role="group" aria-label="Life planner colours">${[["pink", "Magenta"], ["app", "Same as Kaizen"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
+      <div class="set-line"><span>Planner colours<small>A theme changes the whole app. The planner can also stay magenta.</small></span><div class="seg" role="group" aria-label="Planner colours">${[["app", "Same theme"], ["pink", "Magenta"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>
+      <div class="set-line"><span>Scenery and music<small>${state.settings.scene.on ? "The film on top" : "The film on top is off"}${inClaude ? "." : ", and the song that's playing."}</small></span><button type="button" class="btn small" data-act="top">${svg("image")}Change</button></div>`;
   }
 
   /* ---------- settings ---------- */
-  function settingsSheet() {
+  /* It can open at one of its sections, and with some of the planner's rows folded out. */
+  function settingsSheet(at = "", rows = []) {
+    lf.open = new Set(rows);
     const s = state.settings;
     const nb = state.categories.filter((c) => c.budget > 0).length;
     openSheet({
       title: "Settings",
       body: `
         <section class="set-group" id="set-appearance">${appearanceHTML()}</section>
+        ${accountHTML() ? `<section class="set-group" id="set-account">${accountHTML()}</section>` : ""}
+        <section class="set-group" id="set-planner">${plannerHTML()}</section>
         <section class="set-group" id="set-money"><h3>Money</h3>
           <label class="field"><span class="lab">Currency</span>${select("set-currency", CURRENCIES.map((c) => [c, `${c} · ${currencyName(c)}`]), s.currency, ' aria-describedby="h-currency"')}<span class="hint" id="h-currency">Totals are in this currency. Changing it doesn't convert amounts you've already entered. For a one-off in another currency, pick it next to the amount when you add the entry.</span></label>
           <div class="set-line"><span>Budgets<small>${s.budget ? `${esc(W(s.budget))} a month` : "No monthly budget"}${nb ? ` · ${plural(nb, "category budget")}` : ""}</small></span><button type="button" class="btn small" data-act="budgets">Edit budgets</button></div></section>
@@ -494,8 +515,8 @@
         <section class="set-group" id="set-remind-group">${remindHTML()}</section>
         <section class="set-group" id="set-ai-group">${aiSetHTML()}</section>
         <section class="set-group" id="set-data"><h3>Your data</h3>
-          <p class="sync-line"><span class="sync-dot" id="sync-dot" data-s="${!storageOK && !cloud.col ? "nostore" : cloud.status}"></span><span id="sync-status">${esc(syncText())}</span></p>
-          <p class="hint">${cloud.col ? "Only you can see what you save here." : "Data saved in this browser stays on this device. Clearing your browser data erases it, so download a backup now and then."}</p>
+          <p class="sync-line">${syncDot()}</p>
+          <p class="hint">${cloud.col ? "Only you can see what you save here." : acct.me ? "It's encrypted before it leaves this device, so only you can read it." : "Data saved in this browser stays on this device. Clearing your browser data erases it, so download a backup now and then."}</p>
           ${dataCardsHTML()}
           <div id="data-confirm"></div>
           <div><button type="button" class="btn danger" data-act="erase">${svg("trash")}${state.sample ? "Clear sample data" : "Erase everything"}</button></div>
@@ -504,10 +525,12 @@
       foot: `<button type="submit" class="btn primary">Done</button>`,
       onAct(k) {
         const [what, v] = k.split(":");
-        if (what === "mode") state.settings.mode = v; else if (what === "skin") state.settings.skin = v; else if (what !== "planner") return;
-        if (what === "planner") lifeDo((l) => { l.set.look = v; }); else commit();
-        $("#set-appearance").innerHTML = appearanceHTML();
-        $(`#set-appearance [data-k="${k}"]`)?.focus({ preventScroll: true });
+        if (setLook[what]) smooth(() => {
+          setLook[what](v);
+          const box = $("#set-appearance"); if (!box) return;
+          box.innerHTML = appearanceHTML();
+          $(`[data-k="${k}"]`, box).focus({ preventScroll: true });
+        });
       },
       onMount(card) {
         renderSetCats();
@@ -516,6 +539,8 @@
         $("#set-newcat", card).addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); addCategory(); } });
         $("#set-restore", card).addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readBackup(f); });
         card.addEventListener("change", (e) => { if (e.target.id === "set-remind") enableReminders(e.target.checked); else if (e.target.id === "set-ai") { state.settings.ai = e.target.checked; commit(); toast(e.target.checked ? "Ask Claude is on" : "Ask Claude is off"); } });
+        if (at) setJump(at, false);
+        $(".set-part[open] summary", card)?.setAttribute("autofocus", "");
       },
     });
   }
@@ -561,7 +586,7 @@
     $("#cf-no").focus();
   }
   function startFresh(msg) {
-    withUndo(() => { const own = state.sample ? ownLife(state.life) : cleanLife(); state = { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode), life: own }; }, msg);
+    withUndo(() => { const own = state.sample ? ownLife(state.life) : cleanLife(); own.set.look = state.life.set.look; state = { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode, state.sample ? state.settings : null), life: own }; }, msg);
     ui.bannerHidden = false;
   }
   function readBackup(file) {

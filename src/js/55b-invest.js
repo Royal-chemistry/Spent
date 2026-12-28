@@ -31,7 +31,7 @@
       <div class="legend plan-key" aria-hidden="true">${alloc.map(([k, v]) => `<span><i style="background:${INV_TYPES[k].color}"></i>${esc(INV_TYPES[k].label)} ${esc(W(v))}</span>`).join("")}</div>` : "";
 
     const body = !list.length
-      ? `<div class="empty"><h3>Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Kaizen shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
+      ? `<div class="empty"><h3 aria-level="2">Track your investments</h3><p>Add your SIPs, stocks, fixed and recurring deposits, PPF, gold or anything else. Kaizen shows what you've put in, what it's worth, what's due and what's maturing, and Claude can talk it through with you.</p><button type="button" class="btn primary" data-act="inv-add">${svg("plus")}Add an investment</button></div>`
       : `<div class="insights plan">
         <section class="card span2"><div class="card-head split"><div><h2>Holdings</h2><p>Tap one to edit it. Log each SIP as it goes out, and update values from your app or statement now and then.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add</button></div>
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
@@ -40,7 +40,7 @@
           ${planInv > 0 ? `<p class="hint">Your plan puts ${esc(W(planInv))} a month into investing. Your regular contributions add up to ${esc(W(pf.monthly))}${pf.monthly + 1 < planInv ? `, ${esc(W(planInv - pf.monthly))} short` : ""}.</p>` : ""}</section>
       </div>`;
 
-    $("#view-invest").innerHTML = `<div class="wrap view-body">
+    paint($("#view-invest"), `<div class="wrap view-body">
       <header class="view-head"><div><p class="eyebrow">Invest</p><h1 class="large-title">Your investments</h1><p class="view-sub">What you've put in, what it's worth and what's next. Ask Claude to look over it with you.</p></div></header>
       ${list.length ? `<div class="kpis">
         ${kpi("Current value", W(pf.value), pf.owed > 0 ? `${W(pf.net)} after ${W(pf.owed)} of loans` : `${plural(list.length, "holding")}`)}
@@ -51,7 +51,7 @@
       ${body}
       ${loansCard(pf, t)}
       ${aiCard()}
-    </div>`;
+    </div>`);
     const inp = $("#ai-input"); if (inp && keep) inp.value = keep;
     const log = $("#ai-log"); if (log) log.scrollTop = log.scrollHeight;
   }
@@ -68,10 +68,10 @@
       return `<div class="inv-row loan" style="--c:#BE123C">
         <button type="button" class="inv-main" data-act="loan-edit" data-id="${esc(l.id)}"><span class="ico" style="--c:#BE123C">${svg("coins")}</span>
           <span class="min0"><b>${esc(l.name)}</b><small>${esc(bits.join(" · "))}</small>${l.amount > 0 ? `<span class="meter good" role="img" aria-label="${esc(`${Math.round(paid)}% repaid`)}"><i style="width:${paid}%"></i></span>` : ""}</span></button>
-        <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Outstanding"}</small></span>
+        <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Still to repay"}</small></span>
         <span class="inv-btns">${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
     };
-    return `<section class="card loans-card"><div class="card-head split"><div><h2>Loans</h2><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
+    return `<section class="card loans-card"><div class="card-head split"><div><h2>Loans</h2><p>${loans.length ? `${esc(W(pf.owed))} still to repay. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
       ${loans.length ? `<div class="inv-list">${loans.map(row).join("")}</div>` : ""}</section>`;
   }
   function loanForm(l = null) {
@@ -160,8 +160,8 @@
       title: `Log ${h.name}`,
       body: `<div class="grid2"><label class="field"><span class="lab">Amount</span><input class="input" id="lg-amt" inputmode="decimal" value="${esc(String(h.monthly || ""))}" autocomplete="off" autofocus><span class="err" id="e-lg" hidden></span></label>
         <label class="field"><span class="lab">Date</span><input class="input" id="lg-date" type="date" value="${todayISO()}"></label></div>
-        ${inv.length && from.length ? `<label class="check"><input type="checkbox" id="lg-entry" checked><span>Also add it as a transfer to ${esc(inv[0].name)} <small>So your Plan counts it as invested.</small></span></label>
-        <label class="field"><span class="lab">Paid from</span>${select("lg-from", acctOptions(from), (from.find((a) => a.id === ui.lastAccount) || from[0]).id)}</label>` : `<p class="hint">Add an Investments account in Wallet to have SIPs counted as invested in your Plan.</p>`}`,
+        ${inv.length && from.length ? `<label class="check"><input type="checkbox" id="lg-entry" checked><span>Also add it as a transfer to ${esc(inv[0].name)} <small>So your money plan counts it as invested.</small></span></label>
+        <label class="field"><span class="lab">Paid from</span>${select("lg-from", acctOptions(from), (from.find((a) => a.id === ui.lastAccount) || from[0]).id)}</label>` : `<p class="hint">Add an Investments account in Wallet to have SIPs counted as invested in your money plan.</p>`}`,
       foot: FOOT_ADD("Log it"),
       onSubmit() {
         const a = parseAmount(val("lg-amt")), date = isDate(val("lg-date")) ? val("lg-date") : todayISO();

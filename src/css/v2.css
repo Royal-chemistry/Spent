@@ -2,16 +2,11 @@
 /* ================= themes, entry types, wallet ================= */
 /* Theme hooks: each theme sets these tokens and the components read them. */
 .brand { font-weight: var(--w-brand); letter-spacing: calc(-.045em * var(--ls)); }
-.bb-num { font-weight: var(--w-hero); letter-spacing: calc(-.045em * var(--ls)); font-size: min(136px, calc((min(100vw, 780px) - 44px) / (var(--len) * var(--num-w)))); }
-.bb-word { letter-spacing: calc(-.055em * var(--ls)); }
 .large-title { font-weight: var(--w-hero); letter-spacing: calc(-.038em * var(--ls)); overflow-wrap: anywhere; }
-.poster-title { font-weight: var(--w-hero); letter-spacing: calc(-.028em * var(--ls)); }
 .sheet-head h2 { font-weight: var(--w-hero); letter-spacing: calc(-.025em * var(--ls)); }
 .amount-field input { font-weight: var(--w-hero); letter-spacing: calc(-.035em * var(--ls)); }
-.amount-field .sym, .row-head h2, .card-head h2, .card-head h3, .empty h3 { font-weight: var(--w-head); }
+.amount-field .sym, .card-head h2, .card-head h3, .empty h3 { font-weight: var(--w-head); }
 .kpi-value { font-weight: var(--w-head); letter-spacing: calc(-.03em * var(--ls)); }
-.tile-amt { font-weight: var(--w-head); letter-spacing: calc(-.02em * var(--ls)); }
-.rank { letter-spacing: calc(-.06em * var(--ls)); }
 .list, .rtable, .kpi, .card, .empty { border-radius: var(--r-l); }
 
 /* Danger has its own colour, so a theme's accent can be any hue. */
@@ -26,18 +21,12 @@
 .toast button { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* Amounts: money in is green with a plus, transfers are quiet. */
-.item-amt.in, .tile-amt.in, .num.in, .p-bal.in, .bb-stats .in { color: var(--good); }
-.item-amt.muted, .tile-amt.muted { color: var(--fg-2); }
+.item-amt.in, .num.in, .p-bal.in { color: var(--good); }
+.item-amt.muted { color: var(--fg-2); }
 .p-bal.warn { color: var(--warn); }
 .list-note { text-align: center; padding-top: 4px; }
 .linkish { padding: 0; border: 0; background: none; color: var(--fg); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 .sheet-intro b { color: var(--fg); }
-
-/* Billboard stats */
-.bb-stats { display: flex; flex-wrap: wrap; gap: 12px 36px; margin: 4px 0 0; }
-.bb-stats div { display: grid; gap: 3px; }
-.bb-stats dt { font-family: var(--font-mono); font-size: 11px; font-weight: 500; letter-spacing: .12em; text-transform: uppercase; color: var(--fg-2); }
-.bb-stats dd { margin: 0; font-family: var(--font-display); font-weight: var(--w-head); font-size: clamp(20px, 2.1vw, 26px); line-height: 1.1; letter-spacing: calc(-.02em * var(--ls)); font-variant-numeric: tabular-nums; }
 
 /* Chips used as filters and as the entry type picker */
 .chip svg { width: 13px; height: 13px; }
@@ -48,7 +37,7 @@
 .acct { width: clamp(236px, 22vw, 300px); aspect-ratio: 1.586; padding: 16px 18px; border-radius: 16px; }
 .acct-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
 .acct-top svg { width: 22px; height: 22px; opacity: .9; }
-.acct-name { margin-top: auto; font-weight: 600; font-size: 15px; opacity: .92; overflow-wrap: anywhere; }
+.acct-name { margin-top: auto; font-weight: 600; font-size: 15px; overflow-wrap: anywhere; }
 .acct-bal { margin-top: 2px; font-family: var(--font-display); font-weight: var(--w-hero); font-size: clamp(23px, 2.3vw, 29px); line-height: 1.12; letter-spacing: calc(-.03em * var(--ls)); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .acct-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 12px; }
 .acct-grid .acct, .acct-grid .goal { width: auto; }
@@ -95,6 +84,9 @@
 .skin-bars i:nth-child(1) { height: 45%; }
 .skin-bars i:nth-child(2) { height: 100%; background: var(--s-accent); }
 .skin-bars i:nth-child(3) { height: 70%; }
+.skin-duo { display: flex; height: 26px; } /* the two colours a theme is named after */
+.skin-duo i { width: 26px; height: 26px; border-radius: 50%; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--s-fg) 32%, transparent); }
+.skin-duo i + i { margin-left: -8px; }
 .skin-name { font-weight: 700; font-size: 14px; }
 .skin-note { font-size: 12px; line-height: 1.35; color: var(--s-fg2); }
 @media (max-width: 520px) {
@@ -149,7 +141,6 @@
   .sheet-foot .spacer { display: none; }
   .bfield { grid-template-columns: minmax(0, 1fr) 108px; }
 }
-.bb-copy > :nth-child(6) { animation-delay: .3s; }
 
 /* Wordmark as liquid glass: a clear, tinted body with a bright rim and a highlight across the top.
    The rim is drawn first and the body goes over it, so the lines where parts of a letter meet don't show. */
@@ -180,7 +171,6 @@
   background:
     radial-gradient(120% 70% at 30% 110%, color-mix(in srgb, var(--fg) 10%, transparent) 0%, transparent 60%),
     linear-gradient(160deg, color-mix(in srgb, var(--fg) 12%, transparent), color-mix(in srgb, var(--fg) 4%, transparent));
-  -webkit-backdrop-filter: blur(10px) saturate(1.6); backdrop-filter: blur(10px) saturate(1.6);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, .55),
     inset 0 0 0 1px rgba(255, 255, 255, .2),
@@ -213,42 +203,31 @@
 /* Soft rays of light falling from the top */
 :root[data-glass] .mist::before {
   content: ""; position: absolute; inset: -10% -25% 0;
-  background: linear-gradient(103deg, transparent 33%, var(--mist-ray) 40%, transparent 46%, var(--mist-ray) 52%, transparent 57%, var(--mist-ray) 63%, transparent 69%);
-  filter: blur(38px);
+  background: linear-gradient(103deg, transparent 31%, var(--mist-ray) 40%, transparent 47%, var(--mist-ray) 52%, transparent 58%, var(--mist-ray) 63%, transparent 71%);
   -webkit-mask-image: linear-gradient(180deg, #000 0%, transparent 82%); mask-image: linear-gradient(180deg, #000 0%, transparent 82%);
 }
 /* Film grain */
 :root[data-glass] .mist::after { content: ""; position: absolute; inset: 0; background-image: var(--grain-img); background-size: 220px 220px; opacity: var(--grain); mix-blend-mode: var(--grain-blend); }
 
-/* The billboard lets the haze show through */
-:root[data-glass] .bb-art { background: none; }
-:root[data-glass] .bb-art::before { display: none; }
-:root[data-glass] .bb-art::after { background: linear-gradient(90deg, var(--hero-shade) 0%, transparent 72%); }
-
-/* Frosted surfaces with a thin light edge */
-:root[data-glass] .kpi, :root[data-glass] .card, :root[data-glass] .tile, :root[data-glass] .goal, :root[data-glass] .list,
+/* Glass surfaces with a thin light edge. The haze behind them is already soft, so blurring it again would only slow scrolling. */
+:root[data-glass] .kpi, :root[data-glass] .card, :root[data-glass] .goal, :root[data-glass] .list,
 :root[data-glass] .rtable, :root[data-glass] .seg, :root[data-glass] .search input, :root[data-glass] .select, :root[data-glass] .cat-chip {
   box-shadow: inset 0 1px 0 var(--glass-hi);
-}
-:root[data-glass] .kpi, :root[data-glass] .card, :root[data-glass] .tile, :root[data-glass] .goal {
-  -webkit-backdrop-filter: blur(14px) saturate(1.25); backdrop-filter: blur(14px) saturate(1.25);
 }
 /* Posters become tinted glass. The tint is strongest at the bottom, where their text sits. */
 :root[data-glass] .poster {
   background:
     linear-gradient(170deg, color-mix(in oklab, var(--c) var(--tint-top), transparent) 0%, color-mix(in oklab, var(--c) var(--tint), transparent) 100%),
     var(--poster-floor);
-  -webkit-backdrop-filter: blur(16px) saturate(1.35); backdrop-filter: blur(16px) saturate(1.35);
   box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi);
 }
 :root[data-glass] .poster > .art::before { display: none; }
 :root[data-glass] .ico { background: color-mix(in oklab, var(--c) var(--tint-ico), transparent); box-shadow: inset 0 0 0 1px var(--glass-edge); }
-:root[data-glass] .rank { color: var(--bg-raise); -webkit-text-stroke-color: var(--line-strong); }
-/* A filter on a parent would switch off the frosting underneath, so lift with a shadow instead */
+/* They lift with a shadow */
 :root[data-glass] .lift:hover { filter: none; }
-:root[data-glass] .lift:hover .poster, :root[data-glass] .poster.lift:hover { box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), 0 18px 34px -12px rgba(0, 0, 0, .45); }
+:root[data-glass] .poster.lift:hover { box-shadow: inset 0 0 0 1px var(--glass-edge), inset 0 1px 0 var(--glass-hi), 0 18px 34px -12px rgba(0, 0, 0, .45); }
 /* Sheets and menus need more body to stay readable over the page */
-:root[data-glass] .sheet-card, :root[data-glass] .menu { background: var(--sheet-bg); border-color: var(--glass-edge); -webkit-backdrop-filter: blur(30px) saturate(1.3); backdrop-filter: blur(30px) saturate(1.3); }
+:root[data-glass] .sheet-card, :root[data-glass] .menu { background: linear-gradient(var(--sheet-bg), var(--sheet-bg)) var(--opt-bg); border-color: var(--glass-edge); }
 :root[data-glass] .sheet-foot { background: transparent; }
 .select option { background-color: var(--opt-bg, var(--bg-raise)); color: var(--fg); }
 

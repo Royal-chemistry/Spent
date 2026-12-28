@@ -1,0 +1,57 @@
+
+/* ================= what answers to the mouse =================
+   One quiet language everywhere: rows light up, buttons and cards rise a little, round ones grow, arrows nudge on.
+   Only opacity, transforms and small areas of colour change, so nothing has to be laid out again. A finger never sets these off. */
+@media (hover: hover) and (pointer: fine) {
+  .btn, .btn-add, .icon-btn, .chip, .alert-chip, .lf-round, .lf-tips button, .lf-tick, .ticks .tick, .lf-send, .lf-wd, .lf-arrow, .lf-dotsb, .lf-addb, .lf-cups button, .lf-ev, .lf-mt button, .lf-streak, .lf-gbar, .seg button, .parts a, .lf-menu a, .set-nav button, .sub-chip, .cal-day, .insight, .goal, .lf-notes .lf-card, .skin, .scene-more, .lf-logo i, .rrow, .prow, .tbl summary, .lf-ask summary, .menu button, .cat-chip button, .hbar, .toast button { transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s, transform .22s cubic-bezier(.2, .8, .2, 1); }
+
+  /* a line of a list: a soft light behind all of it */
+  .lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary { position: relative; isolation: isolate; }
+  :is(.lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary)::before { content: ""; position: absolute; z-index: -1; inset: 3px -10px; border-radius: 12px; background: var(--bg-hover); opacity: 0; pointer-events: none; transition: opacity .18s, transform .22s cubic-bezier(.2, .8, .2, 1); }
+  :is(.lf-item, .lf-goal, .lf-check, .lf-rows li:not(.static), .ticks li, .safe-sum summary, .set-part summary):hover::before { opacity: 1; }
+  .prow:hover, .rrow:not(.head):hover { background: var(--bg-hover); }
+  .tick-what:hover b, .lf-rows button:hover b { text-decoration: none; }
+  .ticks .done .tick-what:hover b { text-decoration: line-through; }
+
+  /* coloured and faint words stay as easy to read on the lighter ground */
+  :root { --bad-0: var(--bad); --warn-0: var(--warn); --good-0: var(--good); --bad-on: color-mix(in srgb, var(--bad) 58%, var(--fg)); --warn-on: color-mix(in srgb, var(--warn) 58%, var(--fg)); --good-on: color-mix(in srgb, var(--good) 58%, var(--fg)); }
+  :is(.item, .hbar, .prow, .rrow, .ticks li, .mini-b button, .mini-l button, .score-row, .data-row, .lf-item, .lf-goal, .lf-rows li, .lf-mt button, .sub-chip, button.insight):hover { --bad: var(--bad-on); --warn: var(--warn-on); --good: var(--good-on); --fg-3: var(--fg-2); }
+  :hover > .meter { --bad: var(--bad-0); --warn: var(--warn-0); --good: var(--good-0); } :is(.prow, .mini-b button):hover :is(.avatar, .meter) { background: color-mix(in srgb, var(--fg) 14%, transparent); }
+
+  /* buttons, chips and links */
+  .chip:not([aria-pressed="true"]):hover, .seg button:not([aria-pressed="true"]):hover, .parts a:not([aria-current]):hover, .lf-streak:hover, .lf-times label:hover input { background-color: var(--bg-hover); color: var(--fg); }
+  .chip:not([aria-pressed="true"]):hover, .alert-chip:hover, .lf-tips button:hover, .goal:hover, .lf-mt button:hover, .lf-notes .lf-card:hover, .lf-addb:hover { border-color: color-mix(in srgb, var(--fg) 42%, transparent); }
+  .lf-streak:hover, .alert-chip:hover { box-shadow: 0 0 0 3px var(--bg-hover); }
+  .linkish:hover, .toast button:hover, .sheet-body a:not(.data-row):hover { text-decoration-thickness: 2px; }
+  .tbl summary:hover, .lf-logo:hover i { color: var(--fg); } .lf-ask summary:hover { color: var(--accent); }
+  .lf-ev.due:hover, .lf-ev.done:hover { background: color-mix(in srgb, var(--c) 22%, transparent); }
+  .lf-colm:not([aria-disabled="true"]) i:hover ~ i:not(.on) { background: color-mix(in srgb, var(--b) 45%, transparent); } /* a tap would fill all of these */
+  :is(.lf-tick:not([aria-checked="true"]), .ticks .tick:not([aria-checked="true"])):hover, .lf-check:not([aria-checked="true"]):hover .lf-tick { border-color: var(--fill, var(--good)); color: color-mix(in srgb, var(--fg) 55%, transparent); }
+
+  :is(.lf-tick:not([aria-checked="true"]), .lf-check:not([aria-checked="true"])):hover svg { transform: scale(.9); }
+
+  /* boxes to type in, lists and ticks */
+  :is(.input, .select, .search input, .quick-field input, .lf-times input):not(:focus):hover, :is(.lf-say, .amount-field):not(:focus-within):hover { border-color: color-mix(in srgb, var(--fg) 48%, transparent); }
+  .check:hover input:not(:focus-visible):not(:disabled) { box-shadow: 0 0 0 5px color-mix(in srgb, var(--accent) 24%, transparent); }
+
+  @media (prefers-reduced-motion: no-preference) {
+    :is(.lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary)::before { transform: scale(.985, .9); }
+    :is(.lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary):hover::before { transform: none; }
+    :is(.btn, .btn-add, .chip, .alert-chip, .lf-tips button, .lf-ev, .sub-chip):not(:disabled):hover { transform: translateY(-1px); }
+    :is(.lf-wd:not([aria-pressed="true"]), .lf-mt button, .goal:hover, .lf-notes .lf-card, .cal-day, button.insight, .skin):hover { transform: translateY(-2px); }
+    :is(.icon-btn, .lf-round, .lf-send, .scene-more):not(:disabled):hover { transform: scale(1.07); }
+    :is(.lf-tick, .ticks .tick):hover, .lf-check:hover .lf-tick, .lf-cups button:hover { transform: scale(1.12); }
+    .lf-orb { transition: scale .35s cubic-bezier(.2, .8, .2, 1); } button.lf-orb:hover { scale: 1.07; }
+    :is(.lf-menu a, .parts a, .icon-btn, .btn-add, .menu button, .lf-rows button, .data-go, .set-part summary, .lf-arrow) svg { transition: transform .25s cubic-bezier(.2, .8, .2, 1); }
+    :is(.lf-menu a, .parts a):hover svg { transform: scale(1.14); }
+    .icon-btn[data-act="settings"]:hover svg { transform: rotate(45deg); } .btn-add:hover svg { transform: rotate(90deg); }
+    .lf-rows button:hover > svg, .data-row:hover .data-go svg, .lf-arrow:last-child:hover svg { transform: translateX(3px); } .lf-arrow:first-child:hover svg { transform: translateX(-3px); }
+    .set-part:not([open]) summary:hover svg { transform: translateY(2px); }
+    .lf-rates input:hover::-webkit-slider-thumb, .slide input:hover::-webkit-slider-thumb { transform: scale(1.14); } .lf-rates input:hover::-moz-range-thumb, .slide input:hover::-moz-range-thumb { transform: scale(1.14); }
+    .scene-pics { transition: transform 1.4s cubic-bezier(.2, .7, .2, 1); } .scene-box:hover .scene-pics { transform: scale(1.025); }
+  }
+}
+/* and what answers to a press, with a finger too */
+@media (prefers-reduced-motion: no-preference) {
+  :is(.btn, .btn-add, .icon-btn, .chip, .alert-chip, .lf-round, .lf-send, .lf-mt button, .lf-wd, .lf-tips button, .skin):not(:disabled):active { transform: scale(.96); transition-duration: .06s; }
+}

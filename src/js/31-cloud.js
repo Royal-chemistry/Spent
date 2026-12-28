@@ -10,13 +10,14 @@
     offline: "Offline. Changes are saved in this browser and sync when you're back",
     full: "Your account storage is full. Changes are saved in this browser",
   };
-  function syncText() { return state.sample && cloud.col ? "Sample data stays in this browser. Start fresh to save to your Claude account." : !storageOK && !cloud.col ? "This browser isn't keeping your data. Download a backup before you close the page." : SYNC_TEXT[cloud.status]; }
+  const notKept = () => !storageOK && !cloud.col && !acct.me;
+  function syncText() { return state.sample && cloud.col ? "Sample data stays in this browser. Start fresh to save to your Claude account." : notKept() ? "This browser isn't keeping your data. Download a backup before you close the page." : acct.me && cloud.status === "synced" ? "Saved to your account" : SYNC_TEXT[cloud.status]; }
   function setSync(s) {
     cloud.status = s;
     const text = syncText();
     const ft = $("#foot-sync"); if (ft) ft.textContent = text;
-    const st = $("#sync-status"); if (st) st.textContent = text;
-    const dot = $("#sync-dot"); if (dot) dot.dataset.s = !storageOK && !cloud.col ? "nostore" : s;
+    for (const st of $$(".sync-text")) st.textContent = text;
+    for (const dot of $$(".sync-dot")) dot.dataset.s = notKept() ? "nostore" : s;
   }
   async function initCloud() {
     if (!window.claude || typeof window.claude.use !== "function") return;
@@ -68,6 +69,7 @@
     runAuto();
   }
   function queueSync() {
+    if (acct.me) { queueAccount(); return; }
     if (!cloud.col || !cloud.ready || state.sample) return; // sample data stays on this device
     clearTimeout(cloud.timer);
     cloud.timer = setTimeout(flush, 600);
@@ -91,7 +93,7 @@
       const keys = new Set([...Object.keys(docs), ...Object.keys(cloud.last)]);
       for (const k of keys) {
         if (!docs[k] && k[0] === "l" && JSON.parse(cloud.last[k]).entries) continue; // blanked by an older version: left for a device that still has it
-        const body = docs[k] || (k === "life" ? {} : k[0] === "l" ? { month: k.slice(1), days: {}, items: [], notes: [] } : { month: k.slice(1), entries: [] });
+        const body = docs[k] || emptyDoc(k);
         const json = JSON.stringify(body);
         if (cloud.last[k] === json) continue;
         await writeDoc(k, body);

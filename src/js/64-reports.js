@@ -60,7 +60,7 @@
     font("normal", 9.5, GREY); doc.text(T(`Created ${fDateLong(todayISO())}  ·  Amounts in ${cur}  ·  ${plural(d.list.length, "entry", "entries")}`), M, y + 61);
     y += 80;
     // Summary
-    const boxes = [["Spent", pdfMoney(Math.max(0, d.spent))], ["Came in", pdfMoney(d.income)], [d.net >= 0 ? "Kept" : "Short by", pdfMoney(Math.abs(d.net))], ["Savings rate", d.income > 0 ? `${Math.round((d.net / d.income) * 100)}%` : "-"]];
+    const boxes = [["Spent", pdfMoney(Math.max(0, d.spent))], ["Came in", pdfMoney(d.income)], [d.net >= 0 ? "Kept" : "Short by", pdfMoney(Math.abs(d.net))], ["Share kept", d.income > 0 ? `${Math.round((d.net / d.income) * 100)}%` : "-"]];
     const bw = (TW - 30) / 4;
     boxes.forEach(([l, v], i) => { const x = M + i * (bw + 10); doc.setFillColor(...LIGHT); doc.roundedRect(x, y, bw, 56, 6, 6, "F"); font("normal", 8, GREY); doc.text(l.toUpperCase(), x + 10, y + 18); font("bold", 12.5); doc.text(fit(v, bw - 20), x + 10, y + 41); });
     y += 70;
@@ -109,7 +109,7 @@
       XLSX.utils.book_append_sheet(wb, ws, name);
     };
     const num = "#,##0.00";
-    sheet("Summary", [["Kaizen report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Savings rate", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
+    sheet("Summary", [["Kaizen report", d.label], ["Created", todayISO()], ["Currency", cur], ["Entries", d.list.length], [], ["Spent", Math.max(0, d.spent)], ["Came in", d.income], [d.net >= 0 ? "Kept" : "Short by", Math.abs(d.net)], ["Share kept", d.income > 0 ? d.net / d.income : ""]], [16, 30]);
     const wsSum = wb.Sheets.Summary;
     for (const r of [6, 7, 8]) if (wsSum[`B${r}`]) wsSum[`B${r}`].z = num;
     if (wsSum.B9 && typeof wsSum.B9.v === "number") wsSum.B9.z = "0%";

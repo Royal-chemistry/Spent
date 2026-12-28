@@ -41,36 +41,27 @@
       <details class="tbl"><summary>How the score is worked out</summary><ul class="how-list"><li>Five parts, each scored out of 20. Parts without enough data are left out and the rest are scaled to 100.</li>${how}</ul></details>
     </section>`;
   }
-  /* Home: the score and the top few insights */
-  function forYouRow() {
-    const h = healthScore(), list = findInsights().slice(0, 4);
-    if (h.score === null && !list.length) return "";
-    const scoreTile = `<button type="button" class="tile score-tile" data-act="go-health">${scoreRing(h.score, 64)}<span class="min0"><span class="tile-title">Money health: ${esc(h.label)}</span><span class="tile-meta">${h.tips[0] ? esc(h.tips[0].name) + " has the most room to improve" : "See how it's worked out"}</span></span></button>`;
-    const tiles = list.map((x) => `<button type="button" class="tile insight-tile t-${x.tone}" ${x.act || 'data-act="go-insights"'}><span class="insight-tag">${svg(TONE[x.tone][0])}${TONE[x.tone][1]}</span><span class="tile-title">${esc(x.title)}</span><span class="tile-meta">${esc(x.body)}</span></button>`).join("");
-    const y = reviewYear(), mo = Number(todayISO().slice(5, 7));
-    const review = (mo === 12 || mo === 1) && state.entries.filter((e) => e.date.startsWith(String(y))).length >= 10
-      ? `<button type="button" class="tile insight-tile review-tile" data-act="year-review" data-k="${y}"><span class="insight-tag">${svg("spark")}New</span><span class="tile-title">Your ${y} in review</span><span class="tile-meta">A look back at your year in money: where it went, your regulars and your biggest month.</span></button>` : "";
-    return row("For you", "#insights", "All insights", scoreTile + review + tiles);
-  }
-  /* Insights page: the score, then what stands out this month */
+  /* Reports page: the score, then what stands out this month */
   function smartSection(p) {
     const h = healthScore();
     const m = monthOf(ui.anchor);
     const list = p === "month" ? findInsights(m) : [];
     return `${healthCard(h)}${p === "month" ? `<section class="card span2" aria-label="What stands out"><div class="card-head"><h3>What stands out</h3><p>Worked out from your own entries for ${esc(fMonth(m))}. Each one says how.</p></div>${list.length ? `<div class="insight-grid">${list.map(insightCard).join("")}</div>` : `<p class="hint">Nothing unusual this month. Insights appear as patterns show up in your entries.</p>`}</section>` : ""}`;
   }
-  /* Home quick add */
+  /* Quick add on Overview. The example is a coffee at about what one costs in your currency. */
+  const QUICK_HELP = "Type what it was and how much. Kaizen picks the category.";
   function quickForm() {
+    const n = 4.5 * (SAMPLE_RATE[state.settings.currency] || 1), cup = money(n < 20 ? n : Math.round(n / 5) * 5, { real: true });
     return `<form class="quick" id="quick-form" autocomplete="off" aria-label="Quick add">
-      <label class="quick-field"><span class="sr">Type an entry</span>${svg("spark")}<input id="quick-input" placeholder="Type it: “Spent ₹250 on food today”" maxlength="160" aria-describedby="quick-preview"></label>
+      <label class="quick-field"><span class="sr">Type an entry</span>${svg("spark")}<input id="quick-input" placeholder="${esc(`Try “coffee ${cup}”`)}" maxlength="160" aria-describedby="quick-preview"></label>
       <button type="submit" class="btn primary">${svg("plus")}Add</button>
-      <p class="quick-preview" id="quick-preview" aria-live="polite">Write it the way you'd say it. You can add the date, how you paid, or who you lent money to.</p>
+      <p class="quick-preview" id="quick-preview" aria-live="polite">${QUICK_HELP}</p>
     </form>`;
   }
   /* The entry a typed line describes, or null when something still has to be chosen. */
   function quickEntry(q) {
-    const T = TYPES[q.type];
-    const complete = q.amount > 0 && !q.cur && !(q.splitWith && q.type === "expense") && (!T.person || q.person) && (q.type !== "transfer" || (q.account && q.to && q.account !== q.to));
+    const T = TYPES[q.type], rate = q.cur ? state.settings.rates?.[q.cur] : 0; // the last rate you gave it
+    const complete = q.amount > 0 && (!q.cur || (rate && T.cat)) && !(q.splitWith && q.type === "expense") && (!T.person || q.person) && (q.type !== "transfer" || (q.account && q.to && q.account !== q.to));
     if (!complete) return null;
     const live = state.accounts.filter((a) => !a.archived);
     const account = q.account || (live.find((a) => a.id === ui.lastAccount) || live.find((a) => a.type !== "goal") || live[0] || {}).id;
@@ -78,8 +69,8 @@
     const kind = T.cat;
     const category = kind ? q.category || (state.categories.find((c) => c.id === ui.lastCat[kind] && c.kind === kind) || state.categories.find((c) => c.kind === kind && /^other/.test(c.id)) || {}).id || "" : "";
     return {
-      id: uid(), type: q.type, title: q.title, amount: q.amount, category, date: q.date, account, to: q.type === "transfer" ? q.to : "", person: T.person ? q.person : "", note: "",
-      recurringId: null, method: q.type === "transfer" ? "" : q.method || methodFor(acctById(account)?.type, state.settings.currency), due: "", cur: "", orig: 0, rate: 0, tags: q.tags || [],
+      id: uid(), type: q.type, title: q.title, amount: rate ? round2(q.amount * rate) : q.amount, category, date: q.date, account, to: q.type === "transfer" ? q.to : "", person: T.person ? q.person : "", note: "",
+      recurringId: null, method: q.type === "transfer" ? "" : q.method || methodFor(acctById(account)?.type, state.settings.currency), due: "", cur: rate ? q.cur : "", orig: rate ? q.amount : 0, rate: rate || 0, tags: q.tags || [],
     };
   }
   function quickAdd(text) {
@@ -88,7 +79,7 @@
     const m = monthOf(e.date), before = budgetStatus(m);
     state.entries.push(e); const after = budgetStatus(m); state.entries.pop();
     const crossed = state.settings.alerts ? crossedLevels(before, after).sort((a, b) => b.level - a.level) : [];
-    withUndo(() => { state.entries.push(e); }, crossed.length ? `${entryTitle(e)} added. ${levelText(crossed[0])}` : `${entryTitle(e)}, ${money(e.amount)}, added`);
+    withUndo(() => { state.entries.push(e); }, crossed.length ? `${entryTitle(e)} added. ${levelText(crossed[0])}` : `${entryTitle(e)}, ${money(e.amount)}, added${e.category ? ` to ${catById(e.category).name}` : ""}`);
     return true;
   }
 

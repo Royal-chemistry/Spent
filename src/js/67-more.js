@@ -55,9 +55,9 @@
     const chart = vchart({
       values: h.map((x) => Math.max(0, x.v)), labels: h.map((x) => fMon(x.m)), cls: "months",
       tips: h.map((x, i) => `${i === h.length - 1 ? "Now" : `End of ${fMonth(x.m)}`} · ${signed(x.v)}`), showLabel: () => true, emph: (i) => i === h.length - 1,
-      aria: `Net worth at the end of each month from ${fMonth(first.m)} to now. It went from ${signed(first.v)} to ${signed(last.v)}.`,
+      aria: `Everything you have at the end of each month from ${fMonth(first.m)} to now. It went from ${signed(first.v)} to ${signed(last.v)}.`,
     });
-    return `<section class="sec"><div class="sec-head"><div><h2>Net worth over time</h2><p>${diff >= 0 ? "Up" : "Down"} ${esc(W(Math.abs(diff)))} since the end of ${esc(fMonth(first.m))}. Income adds to it and spending takes away; moving money between your accounts doesn't change it.${neg ? " Months below zero show as empty bars." : ""}</p></div></div>
+    return `<section class="sec"><div class="sec-head"><div><h2>All you have, over time</h2><p>${diff >= 0 ? "Up" : "Down"} ${esc(W(Math.abs(diff)))} since the end of ${esc(fMonth(first.m))}. Income adds to it and spending takes away; moving money between your accounts doesn't change it.${neg ? " Months below zero show as empty bars." : ""}</p></div></div>
       <div class="card worth-card">${chart}</div></section>`;
   }
   document.addEventListener("click", (e) => {

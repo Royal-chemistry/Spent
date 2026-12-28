@@ -39,14 +39,16 @@
   /* ---------- budgets ---------- */
   /* With carry-forward on, what was left of last month's budget is added to this month. It only ever looks back one
      month, so unused money doesn't pile up forever. */
-  function withCarry(base, m, prevSpent) {
-    if (!(base > 0)) return { base: 0, carry: 0, total: 0 };
+  function withCarry(base, m, prevSpent, prevBase = base) {
+    if (!(base > 0 || prevBase > 0)) return { base: 0, carry: 0, total: 0 };
     const prev = addMonths(m, -1);
-    const carry = state.settings.carry && entriesIn(prev).length ? Math.max(0, round2(base - prevSpent(prev))) : 0;
-    return { base, carry, total: round2(base + carry) };
+    const carry = state.settings.carry && entriesIn(prev).length ? Math.max(0, round2(prevBase - prevSpent(prev))) : 0;
+    return { base, carry, total: Math.max(0, round2(base + carry)) };
   }
+  /* What was moved into a category's budget for one month, or out of it when it's below zero. */
+  const movedIn = (id, m) => state.settings.moves?.[m]?.[id] || 0;
   const budgetFor = (m) => withCarry(state.settings.budget || 0, m, (prev) => totals(entriesIn(prev)).spent);
-  const catBudgetFor = (c, m) => withCarry(c.budget || 0, m, (prev) => catTotals(entriesIn(prev)).find((x) => x.id === c.id)?.total || 0);
+  const catBudgetFor = (c, m) => withCarry(round2((c.budget || 0) + movedIn(c.id, m)), m, (prev) => catTotals(entriesIn(prev)).find((x) => x.id === c.id)?.total || 0, round2((c.budget || 0) + movedIn(c.id, addMonths(m, -1))));
   const LEVELS = [100, 80, 50];
   const levelOf = (spent, total) => (total > 0 ? LEVELS.find((l) => (spent / total) * 100 >= l) || 0 : 0);
   /* Every budget for a month: the whole month first, then categories. */
@@ -58,9 +60,10 @@
     const b = budgetFor(m);
     if (b.total > 0) out.push({ id: "", name: "Monthly budget", color: "", spent, ...b, pct: (spent / b.total) * 100, level: levelOf(spent, b.total) });
     for (const c of state.categories) {
-      if (c.kind !== "expense" || !(c.budget > 0)) continue;
-      const cb = catBudgetFor(c, m), sp = byCat.get(c.id) || 0;
-      out.push({ id: c.id, name: c.name, color: c.color, spent: sp, ...cb, pct: (sp / cb.total) * 100, level: levelOf(sp, cb.total) });
+      const moved = movedIn(c.id, m);
+      if (c.kind !== "expense" || !(c.budget > 0 || moved)) continue;
+      const cb = catBudgetFor(c, m), sp = byCat.get(c.id) || 0, gone = !(cb.total > 0); // everything in it was moved out
+      out.push({ id: c.id, name: c.name, color: c.color, spent: sp, ...cb, moved, pct: gone ? (sp > 0 ? 100 : 0) : (sp / cb.total) * 100, level: gone ? (sp > 0 ? 100 : 0) : levelOf(sp, cb.total) });
     }
     return out;
   }
