@@ -20,6 +20,8 @@
       if (h.rate > 0) bits.push(`${h.rate}%`);
       if (h.maturity) bits.push(`${h.maturity < t ? "Matured" : "Matures"} ${fDate(h.maturity)}`);
       if (loansOf().some((l) => l.against === h.id && l.outstanding > 0)) bits.push("Pledged for a loan");
+      const goal = h.goal && state.accounts.find((a) => a.id === h.goal && a.type === "goal");
+      if (goal) bits.push(`For ${goal.name}`);
       return `<div class="inv-row" style="--c:${T.color}">
         <button type="button" class="inv-main" data-act="inv-edit" data-id="${esc(h.id)}"><span class="ico" style="--c:${T.color}">${svg("trend")}</span>
           <span class="min0"><b>${esc(h.name)}</b><small>${esc(bits.join(" · "))}</small></span></button>
@@ -37,7 +39,7 @@
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
         <section class="card span2"><div class="card-head"><h2>Coming up</h2><p>SIPs due and deposits maturing in the next three months.</p></div>
           ${due.length || maturing.length ? `<ul class="inv-up">${due.slice(0, 6).map((r) => `<li><span><b>${esc(r.h.name)}</b><small>SIP ${esc(fDate(r.next))}${r.next <= t ? " · due" : ""}</small></span><b>${esc(W(r.h.monthly))}</b></li>`).join("")}${maturing.map((r) => `<li><span><b>${esc(r.h.name)}</b><small>Matures ${esc(fDate(r.h.maturity))}</small></span><b>${esc(W(r.value))}</b></li>`).join("")}</ul>` : `<p class="hint">Nothing due soon.</p>`}
-          ${planInv > 0 ? `<p class="hint">Your plan puts ${esc(W(planInv))} a month into investing. Your regular contributions add up to ${esc(W(pf.monthly))}${pf.monthly + 1 < planInv ? `, ${esc(W(planInv - pf.monthly))} short` : ""}.</p>` : ""}</section>
+          ${planInv > 0 ? (() => { const g = sipGap(monthOf(t), plan); return `<p class="hint">Your plan puts ${esc(W(g.target))} a month into investing. Your SIPs and deposits add up to ${esc(W(g.setUp))}${g.gap >= 1 ? `, ${esc(W(g.gap))} short` : ""}. <a class="linkish" href="#plan">See the plan</a></p>`; })() : ""}</section>
       </div>`;
 
     $("#view-invest").innerHTML = `<div class="wrap view-body">
@@ -124,7 +126,8 @@
 
   /* ---------- adding and editing a holding ---------- */
   function holdingForm(h = null) {
-    const d = h || { name: "", type: "mf", invested: 0, value: 0, monthly: 0, day: 0, start: "", maturity: "", rate: 0, auto: false, note: "" };
+    const d = h || { name: "", type: "mf", invested: 0, value: 0, monthly: 0, day: 0, start: "", maturity: "", rate: 0, auto: false, note: "", goal: "" };
+    const goalOpts = state.accounts.filter((a) => a.type === "goal" && (!a.archived || a.id === d.goal)).map((a) => [a.id, a.name]);
     const num = (v) => (v ? esc(String(v)) : "");
     const inp = (id, label, v, ph, extra = "") => `<label class="field"><span class="lab">${label}</span><input class="input" id="${id}" value="${v}" placeholder="${esc(ph)}" autocomplete="off"${extra}></label>`;
     openSheet({
@@ -136,6 +139,7 @@
         <div class="grid2">${inp("iv-start", "Started", esc(d.start), "", ' type="date"')}${inp("iv-maturity", "Matures <span class=\"opt-lab\">(optional)</span>", esc(d.maturity), "", ' type="date"')}</div>
         ${inp("iv-rate", "Interest rate % a year <span class=\"opt-lab\">(deposits)</span>", num(d.rate), "e.g. 7.1", ' inputmode="decimal"')}
         <label class="check"><input type="checkbox" id="iv-auto"${d.auto ? " checked" : ""}><span>Work out the value from the rate <small>For fixed and recurring deposits with a start date and rate. Compounded quarterly.</small></span></label>
+        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Plan page.</span></label>` : ""}
         ${inp("iv-note", "Note <span class=\"opt-lab\">(optional)</span>", esc(d.note), "e.g. Folio 1234, goal: house")}
         <span class="err" id="e-iv" hidden></span>`,
       foot: h ? FOOT_EDIT() : FOOT_ADD("Add"),
@@ -145,7 +149,7 @@
         if (!name) { showErr("e-iv-name", "Give it a name."); return stop("iv-name"); }
         const amt = (id) => { const r = val(id); return r ? parseAmount(r) : 0; };
         const invested = amt("iv-invested"), value = val("iv-value") ? amt("iv-value") : invested;
-        const c = cleanHolding({ ...(h || {}), id: h ? h.id : uid(), name, type: val("iv-type"), invested, value, monthly: amt("iv-monthly"), day: val("iv-day"), start: val("iv-start"), maturity: val("iv-maturity"), rate: Number(val("iv-rate").replace(",", ".")) || 0, auto: $("#iv-auto").checked, note: val("iv-note"), log: h ? h.log : [] });
+        const c = cleanHolding({ ...(h || {}), id: h ? h.id : uid(), name, type: val("iv-type"), invested, value, monthly: amt("iv-monthly"), day: val("iv-day"), start: val("iv-start"), maturity: val("iv-maturity"), rate: Number(val("iv-rate").replace(",", ".")) || 0, auto: $("#iv-auto").checked, note: val("iv-note"), goal: $("#iv-goal") ? val("iv-goal") : d.goal || "", log: h ? h.log : [] });
         if ($("#iv-auto").checked && !c.auto) { showErr("e-iv", "Working out the value needs a deposit type, a start date and a rate."); return false; }
         const all = investOf().holdings;
         if (h) all[all.findIndex((x) => x.id === h.id)] = c; else all.push(c);

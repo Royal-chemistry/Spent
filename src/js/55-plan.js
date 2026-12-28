@@ -30,6 +30,52 @@
     const amt = (b) => (base * plan.split[b]) / 100;
     return a.need + a.want <= amt("need") + amt("want") + 0.005 && a.save + a.invest >= amt("save") + amt("invest") - 0.005;
   }
+  /* The Invest share of the plan against the SIPs and deposits actually set up in Invest, for the month shown. */
+  function sipGapCard(plan, m, isCur) {
+    const g = sipGap(m, plan), inv = bucketById("invest");
+    const pct = g.target > 0 ? Math.max(0, Math.min(100, (g.setUp / g.target) * 100)) : g.setUp > 0 ? 100 : 0;
+    let head, tone = "";
+    if (g.target <= 0) head = g.setUp > 0 ? `Your plan puts nothing into investing, and your SIPs take ${W(g.setUp)} a month.` : "Your plan puts nothing into investing this month.";
+    else if (!g.rows.length) { head = `Your plan puts ${W(g.target)} a month into investing, and no SIPs or deposits are set up yet.`; tone = "bad"; }
+    else if (Math.abs(g.gap) < 1) { head = `Your SIPs and deposits match the ${W(g.target)} your plan puts into investing.`; tone = "good"; }
+    else if (g.gap > 0) { head = `Your SIPs and deposits are ${W(g.gap)} a month short of the ${W(g.target)} your plan puts into investing.`; tone = g.setUp / g.target >= 0.85 ? "warn" : "bad"; }
+    else { head = `Your SIPs and deposits are ${W(-g.gap)} a month more than the ${W(g.target)} your plan puts into investing.`; tone = "good"; }
+    const list = g.rows.length ? `<ul class="inv-up">${g.rows.slice(0, 8).map((h) => `<li><span><b>${esc(h.name)}</b><small>${esc(INV_TYPES[h.type].label)}${h.day ? ` · on the ${esc(ordinal(h.day))}` : ""}</small></span><b>${esc(W(h.monthly))}</b></li>`).join("")}</ul>` : "";
+    const logLine = g.setUp > 0 ? `<p class="hint">${isCur ? "So far this month you've" : `In ${esc(fMonthName(m))} you`} logged ${esc(W(g.logged))} of the ${esc(W(g.setUp))} set up.</p>` : "";
+    return `<section class="card span2 sip-gap"><div class="card-head split"><div><h2>Plan vs your SIPs</h2><p>The ${plan.split.invest}% Invest share of your plan, against the monthly SIPs and deposits in Invest.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add a SIP</button></div>
+      <div class="plan-amts"><span><small>Plan says</small><b>${esc(W(g.target))}</b></span><span class="gap-mid"><small>Your SIPs and deposits</small><b>${esc(W(g.setUp))}</b></span><span><small>${g.gap > 0 ? "Gap" : "Over plan"}</small><b class="${tone === "good" ? "good" : g.gap >= 1 ? "bad" : ""}">${esc(W(Math.abs(g.gap)))}</b></span></div>
+      <span class="meter ${tone}" style="--c:${inv.color}" role="img" aria-label="${esc(`${Math.round(pct)}% of the planned ${W(g.target)}`)}"><i style="width:${pct}%"></i></span>
+      <p class="plan-note ${tone}">${esc(head)}</p>${list}${logLine}</section>`;
+  }
+  /* Each savings goal: where what's in it and the SIPs linked to it get it by its date, and what more a month it needs. */
+  function goalsCard() {
+    const goals = goalAccounts(), bal = balances(), ret = planOf().ret;
+    const row = (p) => {
+      const a = p.a, by = a.deadline ? fMonth(monthOf(a.deadline)) : "";
+      let line, pill, tone = "", fill = p.target > 0 ? (p.now / p.target) * 100 : 0;
+      if (p.status === "reached") { line = "Reached. Nicely done."; pill = `<span class="pill ok">Reached</span>`; tone = "good"; }
+      else if (p.status === "nodate") { line = `${W(p.target - p.now)} to go. Add a target date to see where you're headed.`; pill = `<span class="pill paused">No date</span>`; }
+      else if (p.status === "past" || p.status === "due") { line = `${W(p.target - p.now)} to go, and the date you set ${p.status === "past" ? "has passed" : "is this month"}.`; pill = `<span class="pill overdue">${p.status === "past" ? "Date passed" : "Due now"}</span>`; tone = "bad"; }
+      else {
+        fill = (p.projected / p.target) * 100;
+        const pace = p.monthly > 0 ? `At ${W(p.monthly)} a month you'd have about ${W(p.projected)} by ${by}` : `With nothing going in each month you'd have about ${W(p.projected)} by ${by}`;
+        if (p.status === "ok") { line = `${pace}, enough for the ${W(p.target)} target.`; pill = `<span class="pill ok">On track</span>`; tone = "good"; }
+        else { line = `${pace}, ${W(p.short)} short. Put in about ${W(p.extra)} more a month to get there.`; pill = `<span class="pill soon">${esc(`${W(p.extra)} a month more`)}</span>`; tone = "warn"; }
+      }
+      const parts = [];
+      if (p.cash > 0) parts.push(`${W(p.cash)} in the goal`);
+      for (const s of p.sips) parts.push(`${s.h.name}${s.monthly > 0 ? ` ${W(s.monthly)} a month` : ""}`);
+      if (p.transfers > 0) parts.push(`${W(p.transfers)} a month moved in`);
+      return `<li class="proj"><button type="button" class="proj-main" data-act="edit-acct" data-id="${esc(a.id)}" aria-label="${esc(`${a.name}: ${line} Edit goal`)}">
+        <span class="proj-top"><span class="ico" style="--c:${acctColor(a)}">${svg("target")}</span><span class="min0"><b>${esc(a.name)}</b><small>${esc(`${W(p.now)} of ${W(p.target)}${by ? ` · by ${by}` : ""}`)}</small></span>${pill}</span>
+        <span class="meter ${tone}" role="img" aria-label="${esc(`${Math.round(Math.min(100, fill))}% of the target`)}"><i style="width:${Math.max(0, Math.min(100, fill))}%"></i></span>
+        <span class="plan-note">${esc(line)}</span>${parts.length ? `<small class="proj-from">${esc(parts.join(" · "))}</small>` : ""}</button></li>`;
+    };
+    const unlinked = investOf().holdings.some((h) => h.monthly > 0 && !goals.some((a) => a.id === h.goal));
+    return `<section class="card span2 goal-proj"><div class="card-head split"><div><h2>Your goals</h2><p>Where what's in each goal and the SIPs linked to it get you by its date, and what more a month it would take.</p></div><button type="button" class="btn small" data-act="add-goal">${svg("plus")}Add goal</button></div>
+      ${goals.length ? `<ul class="proj-list">${goals.map((a) => row(goalProjection(a, bal))).join("")}</ul>` : `<p class="hint">Add a savings goal with a target and a date, then link SIPs to it in Invest to see where you're headed.</p>`}
+      <p class="hint">Linked SIPs are assumed to grow ${esc(String(ret))}% a year (change it in Edit plan), deposits at their own rate, and money kept in a goal doesn't grow.${goals.length && unlinked ? " Link a SIP to a goal when you edit it in Invest." : ""} Estimates, not financial advice.</p></section>`;
+  }
   function renderPlan() {
     const t = todayISO(), m = monthOf(ui.anchor), isCur = m === monthOf(t);
     const plan = planFor(m), act = planActuals(m), inc = plan.income;
@@ -65,6 +111,8 @@
           <div class="plan-grid">${PLAN_BUCKETS.map((b) => planBucketCard(b, plan, act, isCur)).join("")}</div>
           ${act.income > 0 && Math.abs(act.income - inc.amount) >= 1 && inc.how !== "month" ? `<p class="hint">${esc(W(act.income))} came in ${isCur ? "so far this month" : `in ${fMonthName(m)}`}. Planned amounts use ${esc(W(inc.amount))}.</p>` : ""}
           ${budgetLine}</section>
+        ${sipGapCard(plan, m, isCur)}
+        ${goalsCard()}
         <section class="card"><div class="card-head"><h2>Why this split</h2><p>${plan.custom ? `The suggested split would be ${esc(sugText)} for needs, wants, saving and investing.` : "How it was worked out."}</p></div>
           <ul class="plan-why">${sug.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
           ${plan.custom ? `<button type="button" class="btn small" data-act="plan-suggested">Use the suggested split</button>` : ""}
@@ -98,6 +146,7 @@
       title: "Your money plan",
       body: `<p class="sheet-intro">Set your monthly take-home and how to split it. Spending counts towards needs or wants by category; money moved into savings, goals and investment accounts counts as saved or invested.</p>
         <label class="field"><span class="lab">Monthly take-home <span class="opt-lab">(after tax)</span></span><input class="input" id="pl-income" inputmode="decimal" autocomplete="off" value="${p.income ? esc(String(p.income)) : ""}" placeholder="${auto.amount > 0 ? esc(`Leave empty to use ${W(auto.amount)}`) : "e.g. 50000"}" aria-describedby="pl-income-hint e-pl-income"><span class="hint" id="pl-income-hint">${auto.amount > 0 ? esc(`Empty uses ${auto.how === "avg" ? `your average income over the last ${plural(auto.n, "month")}` : "this month's income"}.`) : "Or leave it empty and log your salary as income."}</span><span class="err" id="e-pl-income" hidden></span></label>
+        <label class="field"><span class="lab">Assumed yearly return on SIPs <span class="opt-lab">(for goal projections)</span></span><span class="pct-in"><input class="input" id="pl-ret" inputmode="decimal" autocomplete="off" value="${esc(String(p.ret ?? DEFAULT_RET))}" aria-describedby="e-pl-ret"><span>%</span></span><span class="err" id="e-pl-ret" hidden></span></label>
         <div class="field"><span class="lab">Start from</span><div class="typepick plan-presets" role="group" aria-label="Start from">${presetBtn("suggested", "Suggested", sug)}${Object.entries(PLAN_PRESETS).map(([k, x]) => presetBtn(k, x.name, x.split)).join("")}</div></div>
         <div class="plan-inputs">${PLAN_BUCKETS.map((b) => `<label class="field"><span class="lab"><i class="dot" style="background:${b.color}"></i>${esc(b.name)}</span><span class="pct-in"><input class="input" id="pl-${b.id}" data-split="${b.id}" inputmode="numeric" autocomplete="off" value="${start[b.id]}" aria-label="${esc(b.name)} percent"><span>%</span></span></label>`).join("")}</div>
         <p class="hint" id="pl-total" aria-live="polite"></p><span class="err" id="e-pl-split" hidden></span>
@@ -129,6 +178,8 @@
         const raw = val("pl-income");
         const income = raw ? parseAmount(raw) : 0;
         if (raw && !(income > 0)) { showErr("e-pl-income", "Enter an amount, or leave it empty."); return stop("pl-income"); }
+        const retRaw = val("pl-ret").replace(",", "."), ret = retRaw === "" ? DEFAULT_RET : Number(retRaw);
+        if (!(ret >= 0 && ret <= 30)) { showErr("e-pl-ret", "Use a yearly return from 0 to 30%."); return stop("pl-ret"); }
         const split = {};
         for (const b of BUCKET_IDS) {
           const v = Number(val(`pl-${b}`) || 0);
@@ -138,7 +189,7 @@
         if (BUCKET_IDS.reduce((s, b) => s + split[b], 0) !== 100) { showErr("e-pl-split", "The four parts need to add up to 100%."); return stop("pl-need"); }
         const buckets = {};
         for (const el of $$("#sheet-body [data-cat]")) { const def = NEED_CATS.has(el.dataset.cat) ? "need" : "want"; if (el.value !== def) buckets[el.dataset.cat] = el.value; }
-        state.settings.plan = cleanPlan({ income, split: useSuggested ? null : split, buckets });
+        state.settings.plan = cleanPlan({ income, split: useSuggested ? null : split, buckets, ret });
         commit(); toast("Plan saved");
       },
     });

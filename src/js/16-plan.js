@@ -18,11 +18,16 @@
     investor: { name: "Investor", split: { need: 45, want: 20, save: 10, invest: 25 } },
   };
 
-  /* Cleans the saved plan. `income` 0 means "work it out from my entries"; `split` null means "use the suggested split". */
+  /* The yearly return assumed for SIPs when projecting goals, unless the person sets their own. */
+  const DEFAULT_RET = 10;
+  const cleanRet = (v) => { const n = Number(v); return v !== "" && v !== null && Number.isFinite(n) && n >= 0 && n <= 30 ? Math.round(n * 10) / 10 : DEFAULT_RET; };
+  /* Cleans the saved plan. `income` 0 means "work it out from my entries"; `split` null means "use the suggested split";
+     `ret` is the yearly return assumed for goal projections. */
   function cleanPlan(p) {
-    const out = { income: 0, split: null, buckets: {} };
+    const out = { income: 0, split: null, buckets: {}, ret: DEFAULT_RET };
     if (!p || typeof p !== "object") return out;
     out.income = Math.max(0, Math.min(1e12, round2(p.income)));
+    if (p.ret !== undefined) out.ret = cleanRet(p.ret);
     if (p.split && typeof p.split === "object") {
       const s = {};
       for (const b of BUCKET_IDS) { const v = Math.round(Number(p.split[b])); s[b] = v >= 0 && v <= 100 ? v : 0; }
