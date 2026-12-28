@@ -1235,6 +1235,17 @@ a.data-row:hover { background: var(--bg-hover); }
 .proj .meter.warn i { background: var(--warn); }
 .proj .meter.bad i { background: var(--bad); }
 .proj-from { font-size: 12px; color: var(--fg-3); line-height: 1.4; }
+.flow { display: grid; gap: 12px; align-content: start; }
+.flow .plan-amts b.good, .flow-list b.good { color: var(--good); }
+.flow .plan-amts b.bad { color: var(--bad); }
+.flow-chart { display: block; width: 100%; height: 90px; }
+.flow-chart polyline { stroke: var(--fg); }
+.flow-chart circle { fill: var(--warn); }
+.flow-chart .flow-zero { stroke: var(--bad); stroke-dasharray: 4 4; opacity: .6; }
+.flow-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--fg-3); margin-top: -6px; }
+.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+@media (max-width: 560px) { .lc-grid { grid-template-columns: minmax(0, 1fr); } }
+.flow-wrap { margin-top: 14px; }
 
 /* ================= life planner =================
    Three columns on a laptop: menu, your day, brain dump and rings. One column on a phone. */
@@ -3105,6 +3116,31 @@ button.lf-orb { cursor: pointer; }
     return { ...out, n, projected, short, extra: short > 0 ? round2(monthlyFor(short, ret, n)) : 0, status: short > 0 ? "short" : "ok" };
   }
   const goalAccounts = () => state.accounts.filter((a) => a.type === "goal" && !a.archived && a.target > 0);
+
+  /* ---------- loan payoff: when a loan ends at its payment, and whether to prepay or invest ---------- */
+  /* Month by month at the loan's rate: how many payments are left, the interest they carry and the month it ends.
+     `extra` is a one-off prepayment made now. A payment that doesn't cover the interest never pays it off. */
+  function loanSchedule(l, extra = 0, cur = monthOf(todayISO())) {
+    let bal = Math.max(0, l.outstanding - extra);
+    const r = l.rate / 1200, emi = l.emi, pays = [];
+    if (bal <= 0) return { months: 0, interest: 0, ends: cur, ok: true, pays };
+    if (!(emi > 0) || emi <= bal * r) return { months: Infinity, interest: Infinity, ends: "", ok: false, pays };
+    let interest = 0;
+    while (bal > 0.005 && pays.length < 1200) { const i = bal * r, pay = Math.min(emi, bal + i); interest += i; bal = bal + i - pay; pays.push(pay); }
+    return { months: pays.length, interest: round2(interest), ends: addMonths(cur, pays.length), ok: true, pays };
+  }
+  /* Putting `amount` towards the loan now against putting it in a SIP at `ret`, both judged on the date the loan would
+     have ended anyway. Prepaying saves interest and frees the payment sooner; those freed payments are then invested
+     at the same return. */
+  function prepayVsInvest(l, amount, ret) {
+    const base = loanSchedule(l), pre = loanSchedule(l, amount);
+    if (!base.ok || !pre.ok || !(amount > 0)) return null;
+    const n = base.months, r = ret / 1200;
+    // Each month, whatever the prepaid loan no longer takes goes into the SIP, and grows until the original end.
+    let prepayPath = 0;
+    for (let k = 0; k < n; k++) prepayPath += ((base.pays[k] || 0) - (pre.pays[k] || 0)) * Math.pow(1 + r, n - k - 1);
+    return { base, pre, n, freed: n - pre.months, saved: round2(base.interest - pre.interest), investPath: round2(futureValue(amount, 0, ret, n)), prepayPath: round2(prepayPath), get diff() { return round2(this.prepayPath - this.investPath); }, amount, ret };
+  }
   /* ================= life planner: its data, and turning plain words into plans ================= */
   /* Everything here is worked out on this device from the words themselves. Nothing is sent anywhere. */
   const AREAS = [
@@ -3746,6 +3782,70 @@ button.lf-orb { cursor: pointer; }
       notes: [{ id: id(), text: "Reel idea: a day in my week, filmed in one take", date: addDays(t, -1), area: "work" }, { id: id(), text: "Felt calmer on the days I walked before work", date: addDays(t, -3), area: "mind" }],
       cycle: { starts: [addDays(t, -67), addDays(t, -39), addDays(t, -11)], len: 28, days: 5 },
     });
+  }
+  /* ================= the next 30 days: bills, EMIs, SIPs and income, and what's safe to spend ================= */
+  const FLOW_DAYS = 30;
+  const LIQUID = new Set(["cash", "bank", "wallet"]);
+  /* Everything known to come in or go out of cash, bank and wallet accounts from today. Recurring items not yet
+     handled, including bills that are late, plus SIPs and loan payments from Invest that aren't already a recurring item. */
+  function cashFlow(today = todayISO()) {
+    const to = addDays(today, FLOW_DAYS - 1), items = [];
+    const liquid = (id) => LIQUID.has(acctById(id)?.type);
+    const recur = state.recurring.filter((r) => r.active !== false);
+    for (const r of recur) {
+      const st = cycleStatus(r, today), seen = new Set();
+      const occs = occurrencesBetween(r, today, to).filter((o) => !r.paid?.[o.key]);
+      // A late bill still has to be paid, so it counts today; late income isn't counted until it arrives.
+      if (st && st.due < today && r.kind !== "income") occs.unshift({ key: st.key, due: st.due });
+      for (const o of occs) {
+        if (seen.has(o.key)) continue; seen.add(o.key);
+        let sign = 0;
+        if (r.kind === "income") sign = 1;
+        else if (r.kind === "expense") sign = -1;
+        else if (r.kind === "transfer") sign = liquid(r.account) === liquid(r.to) ? 0 : liquid(r.account) ? -1 : 1;
+        if (sign) items.push({ date: o.due < today ? today : o.due, late: o.due < today, name: r.name, amount: round2(sign * r.amount), kind: r.kind === "income" ? "income" : "bill" });
+      }
+    }
+    /* A SIP or EMI that is also set up as a recurring item, same amount within a couple of days, is counted once. */
+    const dup = (amount, day) => recur.some((r) => Math.abs(r.amount - amount) < 0.5 && Math.abs((r.day || 0) - day) <= 2);
+    const monthsAhead = [monthOf(today), addMonths(monthOf(today), 1)];
+    for (const h of investOf().holdings) {
+      if (!(h.monthly > 0) || !h.day || dup(h.monthly, h.day)) continue;
+      for (const m of monthsAhead) {
+        const d = dayInMonth(m, h.day);
+        if (d < today || d > to || !sipActiveIn(h, m) || h.log.some((x) => monthOf(x.d) === m)) continue;
+        items.push({ date: d, name: h.name, amount: -h.monthly, kind: "sip" });
+      }
+    }
+    for (const l of loansOf()) {
+      if (!(l.emi > 0) || !l.day || !(l.outstanding > 0) || dup(l.emi, l.day)) continue;
+      for (const m of monthsAhead) {
+        const d = dayInMonth(m, l.day);
+        if (d < today || d > to || (l.end && d > l.end) || l.log.some((x) => monthOf(x.d) === m)) continue;
+        items.push({ date: d, name: l.name, amount: -Math.min(l.emi, l.outstanding + loanInterest(l)), kind: "emi" });
+      }
+    }
+    items.sort((a, b) => a.date.localeCompare(b.date) || b.amount - a.amount);
+
+    const liq = liquidity();
+    // Card dues count as owed unless a payment to the card is already on the list.
+    const cardPaid = recur.some((r) => r.kind === "transfer" && acctById(r.to)?.type === "card");
+    const start = liq.available;
+    const days = [];
+    let bal = start, i = 0, low = { bal: start, date: today };
+    for (let k = 0; k < FLOW_DAYS; k++) {
+      const d = addDays(today, k);
+      while (i < items.length && items[i].date === d) { bal = round2(bal + items[i].amount); i++; }
+      days.push({ date: d, bal });
+      if (bal < low.bal) low = { bal, date: d };
+    }
+    const nextIncome = items.find((x) => x.amount > 0 && x.kind === "income" && !x.late)?.date || "";
+    // Whatever is spent now lowers every later balance, so the lowest point is what can be spent without running short.
+    const owedCards = cardPaid ? 0 : liq.cardOwed;
+    const safe = round2(Math.max(0, low.bal - owedCards));
+    const spanDays = FLOW_DAYS;
+    return { today, to, start, items, days, low, end: bal, nextIncome, safe, perDay: round2(safe / spanDays), spanDays, owedCards,
+      out: round2(-sum(items.filter((x) => x.amount < 0).map((x) => x.amount))), in: round2(sum(items.filter((x) => x.amount > 0).map((x) => x.amount))) };
   }
   /* ================= sample data ================= */
   function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -4857,6 +4957,28 @@ button.lf-orb { cursor: pointer; }
       ${goals.length ? `<ul class="proj-list">${goals.map((a) => row(goalProjection(a, bal))).join("")}</ul>` : `<p class="hint">Add a savings goal with a target and a date, then link SIPs to it in Invest to see where you're headed.</p>`}
       <p class="hint">Linked SIPs are assumed to grow ${esc(String(ret))}% a year (change it in Edit plan), deposits at their own rate, and money kept in a goal doesn't grow.${goals.length && unlinked ? " Link a SIP to a goal when you edit it in Invest." : ""} Estimates, not financial advice.</p></section>`;
   }
+  /* The next 30 days: known bills, EMIs, SIPs and income laid over today's cash, the lowest point, and what's safe to spend. */
+  function flowCard() {
+    const f = cashFlow(), W0 = 600, H = 90;
+    const vals = f.days.map((d) => d.bal), lo = Math.min(0, ...vals), hi = Math.max(...vals, 1);
+    const x = (i) => (i / (f.days.length - 1)) * W0, y = (v) => H - 6 - ((v - lo) / (hi - lo || 1)) * (H - 12);
+    const pts = f.days.map((d, i) => `${x(i).toFixed(1)},${y(d.bal).toFixed(1)}`).join(" ");
+    const li = f.days.findIndex((d) => d.date === f.low.date);
+    const zero = lo < 0 ? `<line x1="0" x2="${W0}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="flow-zero"/>` : "";
+    const chart = `<svg class="flow-chart" viewBox="0 0 ${W0} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(`Cash over the next ${FLOW_DAYS} days, lowest ${W(f.low.bal)} on ${fDate(f.low.date)}`)}">${zero}<polyline points="${pts}" fill="none" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle cx="${x(li).toFixed(1)}" cy="${y(f.low.bal).toFixed(1)}" r="4"/></svg>
+      <div class="flow-axis" aria-hidden="true"><span>Today</span><span>${esc(fDate(f.to))}</span></div>`;
+    const tone = f.low.bal < 0 ? "bad" : f.safe <= 0 ? "warn" : "good";
+    const head = f.low.bal < 0
+      ? `Your cash runs ${W(-f.low.bal)} short around ${fDate(f.low.date)} if nothing else comes in.`
+      : `You can spend about ${W(f.safe)} over the next 30 days, roughly ${W(f.perDay)} a day, and still cover what's coming up.${f.nextIncome ? ` Your next income is due ${fDate(f.nextIncome)}.` : ""}`;
+    const sign = (a) => (a > 0 ? "+" : "−") + W(Math.abs(a));
+    const shown = f.items.slice(0, 12);
+    const list = f.items.length ? `<ul class="inv-up flow-list">${shown.map((it) => `<li><span><b>${esc(it.name)}</b><small>${esc(fDate(it.date))}${it.late ? " · late" : ""}${it.kind === "sip" ? " · SIP" : it.kind === "emi" ? " · loan payment" : ""}</small></span><b class="${it.amount > 0 ? "good" : ""}">${esc(sign(it.amount))}</b></li>`).join("")}</ul>${f.items.length > shown.length ? `<p class="hint">And ${esc(plural(f.items.length - shown.length, "more item"))}.</p>` : ""}` : `<p class="hint">Nothing set up for the next 30 days. Add bills and income in Recurring, and SIPs and loans in Invest.</p>`;
+    return `<section class="card span2 flow"><div class="card-head"><h2>Next 30 days</h2><p>Your cash, bank and wallet balance with the bills, EMIs, SIPs and income that are set up, to ${esc(fDate(f.to))}.</p></div>
+      <div class="plan-amts"><span><small>Now</small><b>${esc(W(f.start))}</b></span><span class="gap-mid"><small>Lowest point</small><b class="${f.low.bal < 0 ? "bad" : ""}">${esc(f.low.bal < 0 ? "−" + W(-f.low.bal) : W(f.low.bal))}</b><small>${esc(fDate(f.low.date))}</small></span><span><small>Safe to spend</small><b class="${tone === "good" ? "good" : ""}">${esc(W(f.safe))}</b><small>${esc(`${W(f.perDay)} a day`)}</small></span></div>
+      ${chart}<p class="plan-note ${tone}">${esc(head)}</p>${list}
+      <p class="hint">${esc(`${W(f.out)} going out and ${W(f.in)} coming in.`)}${f.owedCards > 0 ? ` ${esc(W(f.owedCards))} owed on cards is kept aside.` : ""} Day-to-day spending isn't included, so the safe amount is what's left for it.</p></section>`;
+  }
   function renderPlan() {
     const t = todayISO(), m = monthOf(ui.anchor), isCur = m === monthOf(t);
     const plan = planFor(m), act = planActuals(m), inc = plan.income;
@@ -4911,7 +5033,7 @@ button.lf-orb { cursor: pointer; }
         ${kpi("To spend", W(plan.amounts.need + plan.amounts.want), `${plan.split.need + plan.split.want}% on needs and wants`)}
         ${kpi("Saved and invested", putAway < 0 ? "−" + W(-putAway) : W(putAway), planAway > 0 ? `of ${W(planAway)} planned${rate !== null ? `, ${Math.round(rate * 100)}% of income` : ""}` : "Nothing planned", putAway >= planAway && planAway > 0 ? "good" : putAway < 0 ? "bad" : "")}
         ${kpi("Kept to plan", judged.length ? `${keptN} of ${judged.length}` : "–", judged.length ? `Finished months of the last six` : "Needs a month with income", judged.length && keptN === judged.length ? "good" : "")}
-      </div>${body}</div>`;
+      </div>${body}<div class="insights plan flow-wrap">${flowCard()}</div></div>`;
   }
 
   /* ---------- editing the plan ---------- */
@@ -5042,13 +5164,16 @@ button.lf-orb { cursor: pointer; }
       if (r) bits.push(`Against ${r.h.name}`);
       if (l.rate) bits.push(`${l.rate}%`);
       if (l.emi) bits.push(`${W(l.emi)} a month${l.day ? ` on the ${ordinal(l.day)}` : ""}`);
-      if (l.end) bits.push(`Ends ${fDate(l.end)}`);
+      const sch = l.outstanding > 0 && l.emi > 0 ? loanSchedule(l) : null;
+      if (sch && sch.ok) bits.push(`Paid off by ${fMonth(sch.ends)}`, `${W(sch.interest)} interest to go`);
+      else if (sch) bits.push("The payment only covers interest");
+      else if (l.end) bits.push(`Ends ${fDate(l.end)}`);
       const paid = l.amount > 0 ? Math.max(0, Math.min(100, ((l.amount - l.outstanding) / l.amount) * 100)) : 0;
       return `<div class="inv-row loan" style="--c:#BE123C">
         <button type="button" class="inv-main" data-act="loan-edit" data-id="${esc(l.id)}"><span class="ico" style="--c:#BE123C">${svg("coins")}</span>
           <span class="min0"><b>${esc(l.name)}</b><small>${esc(bits.join(" · "))}</small>${l.amount > 0 ? `<span class="meter good" role="img" aria-label="${esc(`${Math.round(paid)}% repaid`)}"><i style="width:${paid}%"></i></span>` : ""}</span></button>
         <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Outstanding"}</small></span>
-        <span class="inv-btns">${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
+        <span class="inv-btns">${sch && sch.ok && l.rate > 0 ? `<button type="button" class="btn small" data-act="loan-compare" data-id="${esc(l.id)}">Prepay or invest?</button>` : ""}${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
     };
     return `<section class="card loans-card"><div class="card-head split"><div><h2>Loans</h2><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
       ${loans.length ? `<div class="inv-list">${loans.map(row).join("")}</div>` : ""}</section>`;
@@ -5097,6 +5222,37 @@ button.lf-orb { cursor: pointer; }
         const x = loansOf().find((v) => v.id === l.id); if (!x) return;
         withUndo(() => { x.outstanding = round2(Math.max(0, x.outstanding - (a - i))); x.log.push({ d: date, a, i }); }, x.outstanding - (a - i) <= 0 ? `${x.name} repaid` : `${W(a)} logged. ${W(Math.max(0, x.outstanding - (a - i)))} left`);
       },
+    });
+  }
+  /* Prepay the loan now or put the same money in a SIP: the interest saved and months cut, against what the SIP grows to. */
+  function loanCompareSheet(l) {
+    const ret = planOf().ret, def = Math.min(l.outstanding, 10000);
+    const result = () => {
+      const a = parseAmount(val("lc-amt")), rr = Number(val("lc-ret").replace(",", "."));
+      const out = $("#lc-out"); if (!out) return;
+      if (!(a > 0)) { out.innerHTML = `<p class="hint">Enter an amount to compare.</p>`; return; }
+      if (!(rr >= 0 && rr <= 30)) { out.innerHTML = `<p class="hint">Use a yearly return from 0 to 30%.</p>`; return; }
+      const c = prepayVsInvest(l, Math.min(a, l.outstanding), rr);
+      if (!c) { out.innerHTML = `<p class="hint">This loan's payment doesn't cover its interest, so there's no payoff date to compare against.</p>`; return; }
+      const when = fMonth(c.base.ends);
+      const verdict = Math.abs(c.diff) < Math.max(100, c.amount * 0.01)
+        ? `It's close: both come out about the same by ${when}.`
+        : c.diff > 0 ? `Prepaying comes out about ${W(c.diff)} ahead by ${when}.` : `Investing comes out about ${W(-c.diff)} ahead by ${when}, if the ${rr}% return holds.`;
+      out.innerHTML = `<div class="lc-grid">
+          <div class="plan-card" style="--c:#BE123C"><b>Prepay ${esc(W(c.amount))}</b><span class="plan-note">Saves ${esc(W(c.saved))} in interest. The loan ends ${esc(fMonth(c.pre.ends))}${c.freed > 0 ? `, ${esc(plural(c.freed, "month"))} sooner` : ""}.</span><span class="plan-note">Investing the payments it no longer needs grows to about <b>${esc(W(c.prepayPath))}</b> by ${esc(when)}.</span></div>
+          <div class="plan-card" style="--c:#B45309"><b>Invest ${esc(W(c.amount))}</b><span class="plan-note">The loan ends ${esc(when)} as planned, with ${esc(W(c.base.interest))} of interest.</span><span class="plan-note">At ${esc(String(rr))}% a year the SIP grows to about <b>${esc(W(c.investPath))}</b> by then.</span></div>
+        </div>
+        <p class="plan-note ${c.diff > 0 ? "good" : ""}"><b>${esc(verdict)}</b></p>
+        <p class="hint">Prepaying is a sure ${esc(String(l.rate))}% return; an investment's return can be higher or lower. This keeps the same EMI and ignores tax, prepayment charges and emergency savings. General guidance, not financial advice.</p>`;
+    };
+    openSheet({
+      title: `Prepay ${l.name} or invest?`,
+      body: `<p class="sheet-intro">${esc(`${W(l.outstanding)} left at ${l.rate}%, paying ${W(l.emi)} a month.`)}</p>
+        <div class="grid2"><label class="field"><span class="lab">Amount to put in now</span><input class="input" id="lc-amt" inputmode="decimal" autocomplete="off" value="${esc(String(def))}" autofocus></label>
+        <label class="field"><span class="lab">Return if invested <span class="opt-lab">(% a year)</span></span><input class="input" id="lc-ret" inputmode="decimal" autocomplete="off" value="${esc(String(ret))}"></label></div>
+        <div id="lc-out" aria-live="polite"></div>`,
+      foot: `<button type="button" class="btn primary" data-sheet-close>Done</button>`,
+      onMount(card) { card.addEventListener("input", result); result(); },
     });
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
@@ -5280,6 +5436,7 @@ button.lf-orb { cursor: pointer; }
       case "inv-value": { const x = h(); if (x) valueSheet(x); break; }
       case "loan-add": loanForm(); break;
       case "loan-edit": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanForm(x); break; }
+      case "loan-compare": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanCompareSheet(x); break; }
       case "loan-pay": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanPaySheet(x); break; }
       case "ai-ask": askClaude(el.dataset.q); break;
       case "ai-clear": ai.chat = []; render(); break;

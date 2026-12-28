@@ -65,13 +65,16 @@
       if (r) bits.push(`Against ${r.h.name}`);
       if (l.rate) bits.push(`${l.rate}%`);
       if (l.emi) bits.push(`${W(l.emi)} a month${l.day ? ` on the ${ordinal(l.day)}` : ""}`);
-      if (l.end) bits.push(`Ends ${fDate(l.end)}`);
+      const sch = l.outstanding > 0 && l.emi > 0 ? loanSchedule(l) : null;
+      if (sch && sch.ok) bits.push(`Paid off by ${fMonth(sch.ends)}`, `${W(sch.interest)} interest to go`);
+      else if (sch) bits.push("The payment only covers interest");
+      else if (l.end) bits.push(`Ends ${fDate(l.end)}`);
       const paid = l.amount > 0 ? Math.max(0, Math.min(100, ((l.amount - l.outstanding) / l.amount) * 100)) : 0;
       return `<div class="inv-row loan" style="--c:#BE123C">
         <button type="button" class="inv-main" data-act="loan-edit" data-id="${esc(l.id)}"><span class="ico" style="--c:#BE123C">${svg("coins")}</span>
           <span class="min0"><b>${esc(l.name)}</b><small>${esc(bits.join(" · "))}</small>${l.amount > 0 ? `<span class="meter good" role="img" aria-label="${esc(`${Math.round(paid)}% repaid`)}"><i style="width:${paid}%"></i></span>` : ""}</span></button>
         <span class="inv-nums"><b>${esc(W(l.outstanding))}</b><small class="${ltv !== null && ltv > 0.75 ? "bad" : ""}">${ltv !== null ? `${Math.round(ltv * 100)}% of ${esc(W(r.value))} pledged` : l.rate ? `≈ ${esc(W(loanInterest(l)))} interest a month` : "Outstanding"}</small></span>
-        <span class="inv-btns">${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
+        <span class="inv-btns">${sch && sch.ok && l.rate > 0 ? `<button type="button" class="btn small" data-act="loan-compare" data-id="${esc(l.id)}">Prepay or invest?</button>` : ""}${l.outstanding > 0 ? `<button type="button" class="btn small" data-act="loan-pay" data-id="${esc(l.id)}">Log payment</button>` : `<span class="pill ok">Closed</span>`}</span></div>`;
     };
     return `<section class="card loans-card"><div class="card-head split"><div><h2>Loans</h2><p>${loans.length ? `${esc(W(pf.owed))} outstanding. A loan against an FD or mutual funds keeps them invested while you borrow.` : "Track a loan against your FD or mutual funds, or any other loan, and what's left to repay."}</p></div><button type="button" class="btn small" data-act="loan-add">${svg("plus")}Add loan</button></div>
       ${loans.length ? `<div class="inv-list">${loans.map(row).join("")}</div>` : ""}</section>`;
@@ -120,6 +123,37 @@
         const x = loansOf().find((v) => v.id === l.id); if (!x) return;
         withUndo(() => { x.outstanding = round2(Math.max(0, x.outstanding - (a - i))); x.log.push({ d: date, a, i }); }, x.outstanding - (a - i) <= 0 ? `${x.name} repaid` : `${W(a)} logged. ${W(Math.max(0, x.outstanding - (a - i)))} left`);
       },
+    });
+  }
+  /* Prepay the loan now or put the same money in a SIP: the interest saved and months cut, against what the SIP grows to. */
+  function loanCompareSheet(l) {
+    const ret = planOf().ret, def = Math.min(l.outstanding, 10000);
+    const result = () => {
+      const a = parseAmount(val("lc-amt")), rr = Number(val("lc-ret").replace(",", "."));
+      const out = $("#lc-out"); if (!out) return;
+      if (!(a > 0)) { out.innerHTML = `<p class="hint">Enter an amount to compare.</p>`; return; }
+      if (!(rr >= 0 && rr <= 30)) { out.innerHTML = `<p class="hint">Use a yearly return from 0 to 30%.</p>`; return; }
+      const c = prepayVsInvest(l, Math.min(a, l.outstanding), rr);
+      if (!c) { out.innerHTML = `<p class="hint">This loan's payment doesn't cover its interest, so there's no payoff date to compare against.</p>`; return; }
+      const when = fMonth(c.base.ends);
+      const verdict = Math.abs(c.diff) < Math.max(100, c.amount * 0.01)
+        ? `It's close: both come out about the same by ${when}.`
+        : c.diff > 0 ? `Prepaying comes out about ${W(c.diff)} ahead by ${when}.` : `Investing comes out about ${W(-c.diff)} ahead by ${when}, if the ${rr}% return holds.`;
+      out.innerHTML = `<div class="lc-grid">
+          <div class="plan-card" style="--c:#BE123C"><b>Prepay ${esc(W(c.amount))}</b><span class="plan-note">Saves ${esc(W(c.saved))} in interest. The loan ends ${esc(fMonth(c.pre.ends))}${c.freed > 0 ? `, ${esc(plural(c.freed, "month"))} sooner` : ""}.</span><span class="plan-note">Investing the payments it no longer needs grows to about <b>${esc(W(c.prepayPath))}</b> by ${esc(when)}.</span></div>
+          <div class="plan-card" style="--c:#B45309"><b>Invest ${esc(W(c.amount))}</b><span class="plan-note">The loan ends ${esc(when)} as planned, with ${esc(W(c.base.interest))} of interest.</span><span class="plan-note">At ${esc(String(rr))}% a year the SIP grows to about <b>${esc(W(c.investPath))}</b> by then.</span></div>
+        </div>
+        <p class="plan-note ${c.diff > 0 ? "good" : ""}"><b>${esc(verdict)}</b></p>
+        <p class="hint">Prepaying is a sure ${esc(String(l.rate))}% return; an investment's return can be higher or lower. This keeps the same EMI and ignores tax, prepayment charges and emergency savings. General guidance, not financial advice.</p>`;
+    };
+    openSheet({
+      title: `Prepay ${l.name} or invest?`,
+      body: `<p class="sheet-intro">${esc(`${W(l.outstanding)} left at ${l.rate}%, paying ${W(l.emi)} a month.`)}</p>
+        <div class="grid2"><label class="field"><span class="lab">Amount to put in now</span><input class="input" id="lc-amt" inputmode="decimal" autocomplete="off" value="${esc(String(def))}" autofocus></label>
+        <label class="field"><span class="lab">Return if invested <span class="opt-lab">(% a year)</span></span><input class="input" id="lc-ret" inputmode="decimal" autocomplete="off" value="${esc(String(ret))}"></label></div>
+        <div id="lc-out" aria-live="polite"></div>`,
+      foot: `<button type="button" class="btn primary" data-sheet-close>Done</button>`,
+      onMount(card) { card.addEventListener("input", result); result(); },
     });
   }
   const ordinal = (n) => n + (n % 10 === 1 && n !== 11 ? "st" : n % 10 === 2 && n !== 12 ? "nd" : n % 10 === 3 && n !== 13 ? "rd" : "th");
@@ -303,6 +337,7 @@
       case "inv-value": { const x = h(); if (x) valueSheet(x); break; }
       case "loan-add": loanForm(); break;
       case "loan-edit": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanForm(x); break; }
+      case "loan-compare": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanCompareSheet(x); break; }
       case "loan-pay": { const x = loansOf().find((v) => v.id === el.dataset.id); if (x) loanPaySheet(x); break; }
       case "ai-ask": askClaude(el.dataset.q); break;
       case "ai-clear": ai.chat = []; render(); break;
