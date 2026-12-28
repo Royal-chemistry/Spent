@@ -1,18 +1,18 @@
   /* ================= import from a bank statement, a spreadsheet or a CSV ================= */
   /* Files are read on this device only. Nothing is uploaded, and Kaizen never asks for bank logins, PINs or passwords. */
   const LIBS = {
-    xlsx: { url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", get: () => window.XLSX },
-    pdf: { url: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", get: () => window.jspdf && window.jspdf.jsPDF },
+    xlsx: { url: "https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js", sri: "sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==", get: () => window.XLSX },
+    pdf: { url: "https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js", sri: "sha512-qZvrmS2ekKPF2mSznTQsxqPgnpkI4DNTlrdUmTzrDgektczlKNRRhy5X5AAOnx5S09ydFYWWNSfcEqDTTHgtNA==", get: () => window.jspdf && window.jspdf.jsPDF },
   };
   const libCache = {};
-  /* Loads a library the first time it's needed, so the app itself stays small. */
+  /* Loads a library the first time it's needed, so the app itself stays small. The browser refuses it if even one letter was changed (sri). */
   function loadLib(name) {
     const L = LIBS[name];
     if (L.get()) return Promise.resolve(L.get());
     if (!libCache[name]) {
       libCache[name] = new Promise((resolve, reject) => {
         const s = document.createElement("script");
-        s.src = L.url; s.async = true;
+        s.src = L.url; s.async = true; s.integrity = L.sri; s.crossOrigin = "anonymous";
         const timer = setTimeout(() => reject(new Error("timeout")), 25000);
         s.onload = () => { clearTimeout(timer); L.get() ? resolve(L.get()) : reject(new Error("missing")); };
         s.onerror = () => { clearTimeout(timer); reject(new Error("network")); };
@@ -52,7 +52,9 @@
   async function sheetRows(buf) {
     const XLSX = await loadLib("xlsx");
     // Dates stay as Excel's day numbers, which read the same in every country; text dates stay as text
-    const wb = XLSX.read(buf, { type: "array" });
+    let wb; const known = new Set(Reflect.ownKeys(Object.prototype));
+    try { wb = XLSX.read(buf, { type: "array" }); }
+    finally { for (const k of Reflect.ownKeys(Object.prototype)) if (!known.has(k)) delete Object.prototype[k]; } // a crafted file can make this version add to every object (CVE-2023-30533)
     const ws = wb.Sheets[wb.SheetNames[0]];
     return XLSX.utils.sheet_to_json(ws, { header: 1, raw: true, defval: "" }).map((r) => r.map((c) => String(c ?? "").trim())).filter((r) => r.some(Boolean));
   }

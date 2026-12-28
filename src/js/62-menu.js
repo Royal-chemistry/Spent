@@ -1,6 +1,6 @@
   /* ---------- menu, toast, tooltip ---------- */
   let menuEl = null;
-  function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; document.removeEventListener("pointerdown", outsideMenu, true); } }
+  function closeMenu() { if (menuEl) { fadeAway(menuEl); menuEl = null; document.removeEventListener("pointerdown", outsideMenu, true); } }
   function outsideMenu(e) { if (menuEl && !menuEl.contains(e.target)) closeMenu(); }
   function openMenu(anchor, items) {
     closeMenu();
@@ -14,7 +14,7 @@
     let top = r.bottom + 6;
     if (top + mh > window.innerHeight - 12) top = Math.max(12, r.top - mh - 6);
     m.style.left = left + "px"; m.style.top = top + "px";
-    m.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; closeMenu(); items[Number(b.dataset.i)].run(); anchor.focus?.(); });
+    m.addEventListener("click", (e) => { const b = e.target.closest("button[data-i]"); if (!b) return; closeMenu(); anchor.focus?.(); items[Number(b.dataset.i)].run(); });
     m.addEventListener("keydown", (e) => {
       const bs = $$("button", m), i = bs.indexOf(document.activeElement);
       if (e.key === "ArrowDown") { e.preventDefault(); bs[(i + 1) % bs.length].focus(); }
@@ -46,7 +46,8 @@
     const tw = tip.offsetWidth;
     const x = Math.max(tw / 2 + 8, Math.min(window.innerWidth - tw / 2 - 8, box.left + box.width / 2));
     const y = r.height > 0 ? r.top : box.bottom - 4;
-    tip.style.left = x + "px"; tip.style.top = Math.max(tip.offsetHeight + 12, y) + "px";
+    const h = tip.offsetHeight, below = y < h + 12 && box.height < 60; // no room above a button at the very top
+    tip.style.left = x + "px"; tip.style.top = (below ? box.bottom + h + 16 : Math.max(h + 12, y)) + "px";
   }
   const hideTip = () => { tip.hidden = true; };
 

@@ -340,24 +340,24 @@
     const withIncome = monthTotals.filter((x) => x.income > 0);
     if (withIncome.length) {
       const rate = sum(withIncome.map((x) => x.income - x.spent)) / sum(withIncome.map((x) => x.income));
-      parts.push({ id: "save", name: "Savings rate", pts: clamp01(rate / 0.2) * 20, value: rate >= 0 ? `You keep ${pct(rate)}% of what comes in` : `You spend ${pct(-rate)}% more than comes in`, tip: rate >= 0.2 ? "" : `Keeping 20% of your income scores full marks. That's about ${W(Math.max(0, avgIncome * 0.2 - (avgIncome - avgSpend)))} a month more than now.`, how: `Income minus spending, divided by income, over the last ${span}. 20% or more scores 20.` });
-    } else parts.push({ id: "save", name: "Savings rate", pts: null, value: "No income logged yet", tip: "Add your income so this can be worked out.", how: "Income minus spending, divided by income. 20% or more scores 20." });
+      parts.push({ id: "save", name: "What you keep", pts: clamp01(rate / 0.2) * 20, value: rate >= 0 ? `You keep ${pct(rate)}% of what comes in` : `You spend ${pct(-rate)}% more than comes in`, tip: rate >= 0.2 ? "" : `Keeping 20% of your income scores full marks. That's about ${W(Math.max(0, avgIncome * 0.2 - (avgIncome - avgSpend)))} a month more than now.`, how: `Income minus spending, divided by income, over the last ${span}. 20% or more scores 20.` });
+    } else parts.push({ id: "save", name: "What you keep", pts: null, value: "No income logged yet", tip: "Add your income so this can be worked out.", how: "Income minus spending, divided by income. 20% or more scores 20." });
 
     // Budget discipline: share of months, and of category budgets, kept within their limit
     const checks = [];
     for (const m of months) for (const b of budgetStatus(m)) checks.push(b.spent <= b.total);
     if (checks.length) {
       const kept = checks.filter(Boolean).length / checks.length;
-      parts.push({ id: "budget", name: "Budget discipline", pts: kept * 20, value: `${checks.filter(Boolean).length} of ${checks.length} budgets kept`, tip: kept >= 1 ? "" : "Check the categories that went over and either spend less there or set a more realistic limit.", how: `Every monthly and category budget over the last ${span}, counting how many you stayed within.` });
-    } else parts.push({ id: "budget", name: "Budget discipline", pts: null, value: "No budgets set", tip: "Set a monthly budget, or a few category budgets, to score this.", how: "Every monthly and category budget, counting how many you stayed within." });
+      parts.push({ id: "budget", name: "Keeping to budgets", pts: kept * 20, value: `${checks.filter(Boolean).length} of ${checks.length} budgets kept`, tip: kept >= 1 ? "" : "Check the categories that went over and either spend less there or set a more realistic limit.", how: `Every monthly and category budget over the last ${span}, counting how many you stayed within.` });
+    } else parts.push({ id: "budget", name: "Keeping to budgets", pts: null, value: "No budgets set", tip: "Set a monthly budget, or a few category budgets, to score this.", how: "Every monthly and category budget, counting how many you stayed within." });
 
     // Spending consistency: how much everyday spending swings from month to month
     const disc = months.map((m) => sum(discretionary(entriesIn(m)).map((e) => e.amount)));
     if (disc.length >= 2 && !partial) {
       const mean = sum(disc) / disc.length, sd = Math.sqrt(disc.reduce((n, x) => n + (x - mean) ** 2, 0) / disc.length);
       const cv = mean > 0 ? sd / mean : 0;
-      parts.push({ id: "steady", name: "Spending consistency", pts: clamp01((0.5 - cv) / 0.4) * 20, value: `Everyday spending varies by about ${pct(cv)}% a month`, tip: cv <= 0.1 ? "" : "Big swings usually come from one-off purchases. Planning for them, for example with a goal, smooths things out.", how: "How much everyday spending (not recurring bills) changes between months. A change of 10% or less scores 20, 50% or more scores 0." });
-    } else parts.push({ id: "steady", name: "Spending consistency", pts: null, value: "Needs two full months", tip: "This appears once you have two full months of entries.", how: "How much everyday spending changes between months." });
+      parts.push({ id: "steady", name: "Steady spending", pts: clamp01((0.5 - cv) / 0.4) * 20, value: `Everyday spending varies by about ${pct(cv)}% a month`, tip: cv <= 0.1 ? "" : "Big swings usually come from one-off purchases. Planning for them, for example with a goal, smooths things out.", how: "How much everyday spending (not recurring bills) changes between months. A change of 10% or less scores 20, 50% or more scores 0." });
+    } else parts.push({ id: "steady", name: "Steady spending", pts: null, value: "Needs two full months", tip: "This appears once you have two full months of entries.", how: "How much everyday spending changes between months." });
 
     // Debt: what you owe on cards and to people, against a month's income
     const bal = balances(), liq = liquidity(bal), ppl = people();
@@ -366,14 +366,14 @@
     const base = avgIncome || avgSpend;
     if (months.length && (base > 0 || owe === 0)) {
       const ratio = base > 0 ? owe / base : 0;
-      parts.push({ id: "debt", name: "Debt management", pts: Math.max(0, clamp01(1 - ratio) * 20 - late * 5), value: owe ? `You owe ${W(owe)}, ${pct(ratio)}% of a month's ${avgIncome ? "income" : "spending"}${late ? `, with ${plural(late, "repayment")} overdue` : ""}` : "You don't owe anything", tip: owe === 0 ? "" : late ? "Pay back what's overdue first: each late repayment costs 5 points." : "Paying off card balances in full each month keeps this high.", how: "What you owe on credit cards and to people, compared with a month's income. Owing nothing scores 20; owing a month's income or more scores 0. Each overdue repayment takes off 5." });
+      parts.push({ id: "debt", name: "What you owe", pts: Math.max(0, clamp01(1 - ratio) * 20 - late * 5), value: owe ? `You owe ${W(owe)}, ${pct(ratio)}% of a month's ${avgIncome ? "income" : "spending"}${late ? `, with ${plural(late, "repayment")} overdue` : ""}` : "You don't owe anything", tip: owe === 0 ? "" : late ? "Pay back what's overdue first: each late repayment costs 5 points." : "Paying off card balances in full each month keeps this high.", how: "What you owe on credit cards and to people, compared with a month's income. Owing nothing scores 20; owing a month's income or more scores 0. Each overdue repayment takes off 5." });
     }
 
     // Emergency savings: savings, investments and goals against three months of spending
     if (avgSpend > 0) {
       const monthsCovered = liq.saved / avgSpend;
-      parts.push({ id: "safety", name: "Emergency savings", pts: clamp01(monthsCovered / 3) * 20, value: `Your savings would cover ${monthsCovered >= 10 ? Math.round(monthsCovered) : monthsCovered.toFixed(1)} months of spending`, tip: monthsCovered >= 3 ? "" : `Three months of spending, about ${W(avgSpend * 3)}, scores full marks. A goal for it helps.`, how: "Money in savings, investment and goal accounts, divided by your average monthly spending. Three months or more scores 20." });
-    } else parts.push({ id: "safety", name: "Emergency savings", pts: null, value: "No spending logged yet", tip: "This appears once you've logged a month of spending.", how: "Savings, investments and goals, divided by your average monthly spending." });
+      parts.push({ id: "safety", name: "Rainy-day savings", pts: clamp01(monthsCovered / 3) * 20, value: `Your savings would cover ${monthsCovered >= 10 ? Math.round(monthsCovered) : monthsCovered.toFixed(1)} months of spending`, tip: monthsCovered >= 3 ? "" : `Three months of spending, about ${W(avgSpend * 3)}, scores full marks. A goal for it helps.`, how: "Money in savings, investment and goal accounts, divided by your average monthly spending. Three months or more scores 20." });
+    } else parts.push({ id: "safety", name: "Rainy-day savings", pts: null, value: "No spending logged yet", tip: "This appears once you've logged a month of spending.", how: "Savings, investments and goals, divided by your average monthly spending." });
 
     const scored = parts.filter((p) => p.pts !== null);
     const score = scored.length ? Math.round((sum(scored.map((p) => p.pts)) / (scored.length * 20)) * 100) : null;

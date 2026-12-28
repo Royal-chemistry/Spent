@@ -11,7 +11,7 @@
     } catch { return null; }
   }
   function writeLocal() {
-    try { localStorage.setItem(LS_KEY, JSON.stringify({ ...state, _unsynced: unsynced })); storageOK = true; }
+    try { localStorage.setItem(LS_KEY, JSON.stringify({ ...state, _unsynced: unsynced, _base: acct.gen || undefined })); storageOK = true; }
     catch { storageOK = false; }
   }
   /* In the cloud, everything but the entries lives in one document and each month of entries in its own. */
@@ -21,6 +21,7 @@
     for (const k of Object.keys(out)) if (k !== "meta") out[k].entries.sort((a, b) => (a.date === b.date ? (a.id < b.id ? -1 : 1) : a.date < b.date ? -1 : 1));
     return { ...out, ...lifeDocs(s.life) };
   }
+  const emptyDoc = (k) => (k === "life" ? {} : k[0] === "l" ? { month: k.slice(1), days: {}, items: [], notes: [] } : { month: k.slice(1), entries: [] });
   /* Sample data nobody has added to. It is never worth keeping or syncing: a fresh one is always more current. */
   const pristineSample = (s) => !!s.sample && !s.life?.touched && Array.isArray(s.entries) && new Set(s.entries.map((e) => String(e.id).slice(0, 5))).size <= 1;
   function stateFromDocs(docs) {

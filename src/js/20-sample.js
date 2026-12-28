@@ -1,7 +1,7 @@
   /* ================= sample data ================= */
   function mulberry32(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   /* Six months of a believable household, scaled to the visitor's currency, so the first screen shows what the app does. */
-  function sampleState(keep = null) {
+  function sampleState(keep = null, look = "") {
     const currency = keep?.currency || guessCurrency();
     const k = SAMPLE_RATE[currency] || 1;
     const amt = (usd) => {
@@ -9,7 +9,7 @@
       if (ZERO_DEC.includes(currency) || v >= 100) { const step = v >= 20000 ? 100 : v >= 2000 ? 10 : 1; return Math.max(step, Math.round(v / step) * step); }
       return round2(v);
     };
-    const s = emptyState(currency, keep?.skin, keep?.mode);
+    const s = emptyState(currency, keep?.skin, keep?.mode, keep);
     s.sample = true;
     s.settings.budget = amt(3600);
     const t = todayISO(), cur = monthOf(t), first = addMonths(cur, -5);
@@ -113,6 +113,8 @@
     s.recurring = R;
     for (const e of s.entries) if (e.type === "lent" && e.person === "Sam") e.due = addDays(t, 4);
     for (const e of s.entries) if (e.type === "borrowed" && e.person === "Priya") e.due = addDays(t, 9);
+    s.settings.invest = { loans: [{ id: "bike", name: "Bike loan", lender: "", against: "", amount: amt(2400), outstanding: amt(1640), rate: 10.5, emi: amt(110), day: 8, start: `${addMonths(cur, -8)}-08`, end: "", note: "", log: [] }] };
     s.life = sampleLife(s.accounts.filter((a) => a.type === "goal"));
+    if (look) s.life.set.look = look;
     return normalize(s);
   }

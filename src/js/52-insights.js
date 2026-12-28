@@ -21,7 +21,7 @@
       const tone = b.level >= 100 ? "bad" : b.level >= 80 ? "warn" : "";
       return `<div class="brow"><div class="brow-top"><span class="brow-name">${b.color ? `<i style="background:${b.color}"></i>` : ""}${esc(b.name === "Monthly budget" ? "Whole month" : b.name)}</span><span class="brow-val"><b>${esc(W(b.spent))}</b> of ${esc(W(b.total))}</span></div>
         <span class="meter marks ${tone}" role="img" aria-label="${Math.round(b.pct)}% used"><i style="width:${pct}%"></i></span>
-        <span class="brow-note ${tone}">${left < 0 ? `Over by ${esc(W(-left))}` : `${esc(W(left))} left`}${b.carry ? ` · includes ${esc(W(b.carry))} carried over from ${esc(prevName)}` : ""}</span></div>`;
+        <span class="brow-note ${tone}">${left < 0 ? `Over by ${esc(W(-left))}` : `${esc(W(left))} left`}${b.moved ? ` · ${esc(W(Math.abs(b.moved)))} moved ${b.moved > 0 ? "in" : "out"}` : ""}${b.carry ? ` · includes ${esc(W(b.carry))} carried over from ${esc(prevName)}` : ""}</span></div>`;
     }).join("")}</div>`;
   }
   function hbarList(items, total, nameOf, colorOf, act) {
@@ -88,19 +88,20 @@
         <section class="card"><div class="card-head split"><div><h3>Budgets</h3><p>${p === "month" ? `How ${esc(fMonthName(m))} compares with the limits you set.` : `Budgets are monthly. This is ${esc(fMonthName(m))}.`}</p></div><button type="button" class="btn small" data-act="budgets">Edit budgets</button></div>${budgetRows(m)}</section>
         <section class="card"><div class="card-head"><h3>By payment method</h3><p>How you paid: UPI, cards, cash and the rest.</p></div>${methodBars}</section>
         <section class="card"><div class="card-head"><h3>In and out</h3><p>What came in and what you spent ${p === "year" ? `each month of ${esc(r.from.slice(0, 4))}` : `over six months, ending with ${esc(fMonthName(m))}`}.</p></div>${flowChart(flowMonths, flowTotals)}</section>
+        ${biggestCard(list, p)}
         ${tagCard(list, p)}
         ${placesCard(list, p)}
       </div>`;
     }
     const seg = (k, l) => `<button type="button" data-act="ins-period" data-k="${k}" aria-pressed="${p === k}">${l}</button>`;
-    $("#view-insights").innerHTML = `<div class="wrap view-body">
-      <header class="view-head"><div><p class="eyebrow">Insights</p><h1 class="large-title">${esc(periodLabel(p, ui.anchor))}</h1></div>
+    paint($("#view-insights"), `<div class="wrap view-body">
+      <header class="view-head"><div><p class="eyebrow">Reports</p><h1 class="large-title">${esc(periodLabel(p, ui.anchor))}</h1></div>
         <div class="head-tools">${p === "year" ? `<button type="button" class="btn" data-act="year-review" data-k="${esc(r.from.slice(0, 4))}">${svg("spark")}Year in review</button>` : ""}<div class="seg" role="group" aria-label="Report period">${seg("week", "Week")}${seg("month", "Month")}${seg("year", "Year")}</div>${periodNav(p)}</div></header>
       <div class="kpis">
         ${kpi("Spent", W(Math.max(0, spent)), elapsed ? `${W(Math.max(0, spent) / elapsed)} a day on average` : `This ${PERIOD_WORD[p]} hasn't started`)}
         ${kpi("Came in", W(income), nIncome ? plural(nIncome, "income entry", "income entries") : "No income logged")}
-        ${income > 0 ? kpi(net >= 0 ? "Kept" : "Short by", W(Math.abs(net)), net >= 0 ? `A savings rate of ${Math.round((net / income) * 100)}%` : "You spent more than came in", net >= 0 ? "good" : "bad") : kpi("Kept", "None yet", "Add income to see your savings rate")}
+        ${income > 0 ? kpi(net >= 0 ? "Kept" : "Short by", W(Math.abs(net)), net >= 0 ? `${Math.round((net / income) * 100)}% of what came in` : "You spent more than came in", net >= 0 ? "good" : "bad") : kpi("Kept", "None yet", "Add income to see what you keep")}
         ${kpi(`Spending against ${prevName}`, changeText, change === null ? `Nothing logged for ${prevName}` : isCur ? `${W(prev)} at the same point` : `${W(prev)} in ${prevName}`, change === null ? "" : change > 0.05 ? "warn" : change < -0.05 ? "good" : "")}
-      </div><div class="insights smart">${smartSection(p)}</div>${body}</div>`;
+      </div>${isCur ? highlightsCard() : ""}<div class="insights smart">${smartSection(p)}</div>${body}</div>`);
   }
 

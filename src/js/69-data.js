@@ -1,6 +1,7 @@
   /* ================= Settings: section tabs, and import and export all in one place ================= */
   Object.assign(ICONS, {
     moon: '<path d="M19.5 14.6A7.8 7.8 0 1 1 9.4 4.5a6.3 6.3 0 0 0 10.1 10.1z"/>',
+    night: '<path d="M18.8 15.3A7.4 7.4 0 1 1 9.2 5.7a6 6 0 0 0 9.6 9.6z"/><path d="M16.4 3.4v3.8M14.5 5.3h3.8M20.6 8.4v2.4M19.4 9.6h2.4"/>',
     sun: '<circle cx="12" cy="12" r="3.8"/><path d="M12 2.8v2.1M12 19.1v2.1M2.8 12h2.1M19.1 12h2.1M5.5 5.5 7 7M17 17l1.5 1.5M5.5 18.5 7 17M17 7l1.5-1.5"/>',
     device: '<rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8.5 20h7M12 16.5V20"/>',
     bank: '<path d="M3.5 9.5 12 4.5l8.5 5"/><path d="M5.5 10.5v6.5M9.8 10.5v6.5M14.2 10.5v6.5M18.5 10.5v6.5M3.5 20h17"/>',
@@ -46,13 +47,13 @@
   }
 
   /* Tabs under the Settings title that jump to each section and follow along as you scroll. */
-  const SET_TABS = [["set-appearance", "Appearance"], ["set-money", "Money"], ["set-cats", "Categories"], ["set-data", "Data"]];
+  const SET_TABS = [["set-appearance", "Appearance"], ["set-account", "Account"], ["set-planner", "Planner"], ["set-money", "Money"], ["set-cats", "Categories"], ["set-data", "Data"]];
   let setJumpAt = 0;
   function mountSetNav(scope) {
     const card = $("#sheet-card"), body = $("#sheet-body");
     const nav = document.createElement("nav");
     nav.className = "set-nav"; nav.setAttribute("aria-label", "Settings sections");
-    nav.innerHTML = SET_TABS.map(([id, l], i) => `<button type="button" data-jump="${id}"${i ? "" : ' aria-current="true"'}>${l}</button>`).join("");
+    nav.innerHTML = SET_TABS.filter(([id]) => document.getElementById(id)).map(([id, l], i) => `<button type="button" data-jump="${id}"${i ? "" : ' aria-current="true"'}>${l}</button>`).join("");
     card.insertBefore(nav, body);
     nav.addEventListener("click", (e) => { const b = e.target.closest("[data-jump]"); if (b) setJump(b.dataset.jump, true); });
     let raf = 0;
@@ -85,8 +86,7 @@
 
   /* Opens Settings at the import and export section. */
   function openDataSettings() {
-    settingsSheet();
-    setTimeout(() => setJump("set-data", false), 60);
+    settingsSheet("set-data");
   }
   document.addEventListener("click", (e) => {
     const el = e.target.closest("[data-act=rep-pdf], [data-act=rep-xlsx]"); if (!el) return;

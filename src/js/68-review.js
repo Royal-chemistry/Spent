@@ -42,7 +42,7 @@
     const S = [], pct = (a, b) => (b > 0 ? Math.round((a / b) * 100) : 0);
     S.push({ tone: "a", eyebrow: `Kaizen · ${s.y} in review`, big: String(s.y), line: "", intro: true });
     S.push({ tone: "b", eyebrow: "All year, you spent", big: W(s.spent), line: `Across ${plural(s.list.length, "entry", "entries")} on ${plural(s.days, "day")}. That's about ${W(s.spent / Math.max(1, s.months.length))} a month.` });
-    if (s.income > 0) S.push({ tone: s.kept >= 0 ? "g" : "r", eyebrow: s.kept >= 0 ? "And you kept" : "You spent more than came in, by", big: W(Math.abs(s.kept)), line: s.kept >= 0 ? `${pct(s.kept, s.income)}% of the ${W(s.income)} that came in. ${pct(s.kept, s.income) >= 20 ? "That's a healthy savings rate." : "Every bit kept counts."}` : `${W(s.income)} came in. Next year is a fresh start.` });
+    if (s.income > 0) S.push({ tone: s.kept >= 0 ? "g" : "r", eyebrow: s.kept >= 0 ? "And you kept" : "You spent more than came in, by", big: W(Math.abs(s.kept)), line: s.kept >= 0 ? `${pct(s.kept, s.income)}% of the ${W(s.income)} that came in. ${pct(s.kept, s.income) >= 20 ? "That's a healthy share." : "Every bit kept counts."}` : `${W(s.income)} came in. Next year is a fresh start.` });
     if (s.cats.length) {
       const c = catById(s.cats[0].id);
       S.push({ tone: "c", color: c.color, eyebrow: "Where most of it went", big: c.name, line: `${W(s.cats[0].total)}, or ${pct(s.cats[0].total, s.spent)}% of your spending.`, list: s.cats.slice(1, 4).map((x) => [catById(x.id).name, W(x.total)]) });
@@ -57,7 +57,7 @@
     if (s.span >= 14) S.push({ tone: "g", eyebrow: "No-spend days", big: String(s.noSpend), line: `${pct(s.noSpend, s.span)}% of your days had no spending apart from bills.${s.weekday ? ` ${s.weekday} was your biggest spending day of the week.` : ""}` });
     if (s.tag) S.push({ tone: "c", eyebrow: "Your biggest tag", big: "#" + s.tag.id, line: `${W(s.tag.total)} across ${plural(s.tag.count, "entry", "entries")}.` });
     if (s.lentTotal > 0) S.push({ tone: "e", eyebrow: "You had people's backs", big: W(s.lentTotal), line: `Lent to ${plural(s.lentPeople, "person", "people")} this year.` });
-    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Kaizen. The whole year is in Insights, and you can download it as a report from Settings.", outro: true });
+    S.push({ tone: "a", eyebrow: "That's a wrap", big: `Here's to ${s.y + 1}`, line: "Thanks for tracking with Kaizen. The whole year is in Reports, and you can download it as a report from Settings.", outro: true });
     S[0].line = `Your year in money, in ${S.length - 1} screens. Tap or press → to go on.`;
     return S;
   }
@@ -66,7 +66,7 @@
   function yearReview(y = reviewYear()) {
     const s = yearStats(y);
     if (s.list.length < 10) { toast(`Add a few more entries for ${y} to unlock your year in review`); return; }
-    closePalette(); closeMenu(); hideTip();
+    closePalette(); closeMenu(); hideTip(); $("#yr")?.remove();
     yr = { i: 0, slides: reviewSlides(s), y, back: document.activeElement };
     const el = document.createElement("div");
     el.id = "yr";
@@ -104,7 +104,7 @@
       <p class="yr-line">${esc(sl.line)}</p>
       ${sl.list ? `<ul class="yr-list">${sl.list.map(([n, v]) => `<li><span>${esc(n)}</span><b>${esc(v)}</b></li>`).join("")}</ul>` : ""}
       ${bars}
-      ${sl.outro ? `<div class="yr-btns"><button type="button" class="btn primary" data-yr="insights">See ${yr.y} in Insights</button></div>` : ""}
+      ${sl.outro ? `<div class="yr-btns"><button type="button" class="btn primary" data-yr="insights">See ${yr.y} in Reports</button></div>` : ""}
       <p class="yr-count">${yr.i + 1} of ${yr.slides.length}</p>
     </div>`;
     el.querySelector(".yr-nav.prev").hidden = yr.i === 0;
@@ -119,7 +119,7 @@
   function closeReview() {
     if (!yr) return;
     const back = yr.back;
-    $("#yr")?.remove(); yr = null;
+    fadeAway($("#yr")); yr = null;
     syncInert();
     if ($("#sheet").hidden) document.body.classList.remove("locked");
     if (back && document.contains(back)) back.focus({ preventScroll: true });

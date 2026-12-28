@@ -19,13 +19,18 @@ self.addEventListener("fetch", (e) => {
       .catch(() => caches.open(VERSION).then((c) => c.match("index.html"))));
     return;
   }
+  // The films on top stay here once they've been seen, so none is downloaded twice. A changed film needs a new name.
+  if (url.pathname.includes("/assets/scenery/")) {
+    e.respondWith(caches.open(RUNTIME).then(async (c) => (await c.match(req)) || fetch(req).then((res) => { if (res.status === 200) c.put(req, res.clone()).catch(() => {}); return res; })));
+    return;
+  }
   if (url.origin === self.location.origin) { e.respondWith(caches.match(req, { ignoreSearch: true }).then((hit) => hit || fetch(req))); return; }
   // Fonts and the report and import tools: use the saved copy, refresh it in the background
   if (/^(fonts\.googleapis\.com|fonts\.gstatic\.com|cdnjs\.cloudflare\.com)$/.test(url.hostname)) {
     e.respondWith(caches.open(RUNTIME).then(async (c) => {
       const hit = await c.match(req);
       const net = fetch(req).then((res) => { if (res.ok || res.type === "opaque") c.put(req, res.clone()); return res; }).catch(() => hit);
-      return hit || net;
+      return hit && (hit.type !== "opaque" || req.mode === "no-cors") ? hit : net; // a copy saved without its contents can't be checked
     }));
   }
 });

@@ -1,6 +1,7 @@
   /* ================= life planner: the page ================= */
-  /* Three columns: a menu, your day, and the brain dump with the day's rings. On phones they stack into one. */
+  /* Three columns: the menu, your day, and the brain dump with the day's rings. On phones they stack into one. */
   Object.assign(ICONS, {
+    grid: '<rect x="4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="4" width="6.6" height="6.6" rx="1.8"/><rect x="4" y="13.4" width="6.6" height="6.6" rx="1.8"/><rect x="13.4" y="13.4" width="6.6" height="6.6" rx="1.8"/>',
     up: '<path d="m6 15 6-6 6 6"/>',
     mic: '<rect x="9" y="3.5" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5"/>',
     drop: '<path d="M12 3.5c3.4 4.2 5.6 7.2 5.6 10a5.6 5.6 0 0 1-11.2 0c0-2.8 2.2-5.8 5.6-10z"/>',
@@ -14,11 +15,17 @@
     cycle: '<circle cx="12" cy="12" r="8" stroke-dasharray="2.6 2.4"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/>',
     flame: '<path d="M12.4 3.5c.3 3.6 4.4 5.2 4.4 10a4.8 4.8 0 0 1-9.6 0c0-2.2 1-3.4 2.1-4.6.3 1.5 1 2.2 1.9 2.4-.6-3 .4-5.6 1.2-7.8z"/>',
   });
-  const LIFE_TABS = [["today", "Today", "sun"], ["week", "My week", "calendar"], ["notes", "Notes", "note"], ["coaches", "Coaches", "coach"], ["edit", "Edit", "sliders"], ["goals", "Goals", "target"], ["me", "Me", "person"]];
+  const LIFE_TABS = [["today", "Today", "sun"], ["week", "My week", "calendar"], ["notes", "Notes", "note"], ["coaches", "Coaches", "coach"], ["goals", "Goals", "target"], ["me", "Me", "person"]];
   const CARD_ORDER = ["sleep", "water", "supps", "food", "read", "cycle"];
   const lifeHref = (k) => "#life" + (k === "today" ? "" : "/" + k);
-  $("#life-tabs").innerHTML = LIFE_TABS.map(([k, l, ic]) => `<a href="${lifeHref(k)}" data-view="life/${k}"><i data-icon="${ic}"></i>${l}</a>`).join(""); // the bar at the bottom on a phone
-  const lf = { tab: "", day: todayISO(), metric: "all", pct: {}, draft: "", heard: "", voice: "idle", daily: false };
+  /* The app's one menu: down the left on a laptop, along the bottom on a phone. The whole money tracker is one item in it. */
+  const MENU = LIFE_TABS.map(([k, l, ic]) => [lifeHref(k), "life/" + k, l, ic]);
+  MENU.splice(2, 0, ["#home", "money", "Money", "coins"]);
+  const menuLinks = MENU.map(([href, k, l, ic]) => `<a href="${href}" data-view="${k}"><i data-icon="${ic}"></i><span>${l}</span></a>`).join("");
+  $("#menu").innerHTML = `<a class="lf-logo" href="#life"></a><div class="lf-menu">${menuLinks}</div>`;
+  $("#life-tabs").innerHTML = menuLinks;
+  const paintMenu = () => paint($(".lf-logo"), `${esc(lifeOf().set.name || "Kaizen")} <i>Planner</i>`);
+  const lf = { tab: "", day: todayISO(), metric: "all", pct: {}, draft: "", heard: "", voice: "idle", daily: false, open: new Set() };
   const lfNarrow = matchMedia("(max-width: 900px)");
   lfNarrow.addEventListener?.("change", () => { if (ui.view === "life") render(); });
   const lifeTab = () => { const h = location.hash.slice(6); return LIFE_TABS.some((t) => t[0] === h) ? h : "today"; };
@@ -32,7 +39,7 @@
 
   /* ---------- small pieces ---------- */
   /* A level that glides from what was on screen to its new value: it's drawn at the old one and then moved. */
-  const glide = (key, n) => { const was = lf.pct[key] ?? 0; lf.pct[key] = n; return `data-p="${n}" style="--p:${was}"`; };
+  const glide = (key, n) => { const was = lf.pct[key] ?? 0; lf.pct[key] = n; return `data-p="${n}" style="--p: ${was};"`; };
   const pctRing = (key, n, what) => `<svg class="lf-ring" data-live viewBox="0 0 48 48" role="img" aria-label="${esc(what)} ${n}%" ${glide(key, n)}><circle cx="24" cy="24" r="20" class="bg"/><circle cx="24" cy="24" r="20" class="fg" pathLength="100"/><text x="24" y="24">${n}%</text></svg>`;
   const lifeBar = (key, n, what) => `<span class="lf-bar" data-live role="img" aria-label="${esc(what)} ${n}%" ${glide(key, n)}><i></i></span>`;
   const areaDot = (a) => `<i class="lf-dot a-${a || "none"}" aria-hidden="true"></i>`;
@@ -43,11 +50,6 @@
   const areaGoals = (y, a) => lifeOf().goals.filter((g) => g.year === y && (!a || g.area === a));
   const goalsPct = (list, bal = balances()) => (list.length ? Math.round(sum(list.map((g) => goalPct(g, bal))) / list.length) : 0);
 
-  function lifeNav(tab) {
-    const name = lifeOf().set.name;
-    return `<nav class="lf-nav" aria-label="Life planner"><a class="lf-logo" href="#life">${esc(name || "Kaizen")} <i>Planner</i></a>
-      <div class="lf-menu">${LIFE_TABS.map(([k, l, ic]) => `<a href="${lifeHref(k)}"${k === tab ? ' aria-current="page"' : ""}>${svg(ic)}<span>${l}</span></a>`).join("")}</div></nav>`;
-  }
   const lifeHead = (title, text, tools = "") => `<header class="lf-head"><div><h1>${title}</h1>${text ? `<p>${text}</p>` : ""}</div>${tools ? `<div class="lf-tools">${tools}</div>` : ""}</header>`;
 
   /* ---------- Today: week strip and what's next ---------- */
@@ -89,6 +91,27 @@
     const groups = [["m", "Morning"], ["a", "Afternoon"], ["e", "Evening"], ["", "Any time"]].map(([p, l]) => { const rows = plan.filter((x) => x.part === p).map((x) => dayRow(x, d)).join("") + (p ? "" : bills.map(billRow).join("")); return rows ? `<h3>${l}</h3><ul>${rows}</ul>` : ""; }).join("");
     return `<section class="lf-card lf-day" aria-label="The plan for ${esc(fDay(d))}"><header class="lf-ch"><h2>${d === t ? "Your day" : `Your ${df({ weekday: "long" }).format(parseISO(d))}`}</h2><span class="lf-tools"><button type="button" class="lf-round" data-act="life-add" data-d="${d}" aria-label="Add to this day" data-tip="Add">${svg("plus")}</button><button type="button" class="lf-round" data-act="life-shift" data-d="${d}" aria-label="Move or edit things" aria-haspopup="menu" data-tip="Move or edit">${svg("shift")}</button></span></header>
       ${groups || `<p class="lf-none">Nothing planned${d === t ? " yet. Tell me what's on your mind, or tap + to add something." : "."}</p>`}</section>`;
+  }
+
+  /* ---------- Today: money ---------- */
+  /* The same numbers as Money › Overview, next to the day they belong to. */
+  function moneyCard(d) {
+    const t = todayISO(), now = d === t, list = state.entries.filter((e) => e.date === d), day = totals(list), n = list.filter((e) => e.type === "expense").length;
+    if (d > t) return "";
+    const m = monthOf(t), S = safeToSpend(t), budget = S.cap, spent = S.spent, up = upcoming(), next = now && (up.find((x) => x.r.kind !== "income") || up[0]);
+    if (now && !state.entries.length && !budget && !next) return `<section class="lf-card lf-gbar"><p><b>Your money, too</b><span>Add what you spend, and what's left for each day shows up here.</span></p><button type="button" class="btn small primary" data-act="add-entry" data-d="${d}">Add</button></section>`;
+    const tile = (attrs, label, value, note) => `<button type="button" ${attrs}><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(note)}</small></button>`;
+    const tiles = [tile(`data-act="go-day" data-d="${d}"`, now ? "Spent today" : "Spent", W(Math.max(0, day.spent)), n ? plural(n, "expense") : now ? "Nothing yet" : "No expenses")];
+    let bar = "";
+    if (now) {
+      const until = S.mode === "bank" && S.P.due ? "until payday" : `until ${fDate(S.end)}`;
+      if (S.mode === "none") tiles.push(tile('data-act="budgets"', "This month", W(spent), "Set a budget"));
+      else if (S.budgetLeft < 0 && budget > 0) tiles.push(tile('data-act="budgets"', "Over budget", W(-S.budgetLeft), "this month"));
+      else tiles.push(S.safe < 0 ? tile('data-act="go-home"', "Short by", W(-S.safe), until) : tile('data-act="go-home"', "Safe to spend", `${money(S.daily)} a day`, until));
+      if (budget > 0) bar = `<div class="lf-mbar"><p><b>${esc(W(spent))}</b> of ${esc(W(budget))} spent in ${esc(fMonthName(m))}</p>${lifeBar("money", pctOf(spent, budget), `${fMonthName(m)} budget used`)}</div>`;
+      if (next) tiles.push(tile(`data-act="pay" data-id="${esc(next.r.id)}"`, next.r.name, money(next.r.amount), shortStatus(next.st)));
+    } else if (day.income > 0) tiles.push(tile(`data-act="go-day" data-d="${d}"`, "Came in", W(day.income), ""));
+    return `<section class="lf-card lf-money" aria-label="Money ${now ? "today" : `on ${esc(fDay(d))}`}"><header class="lf-ch"><h2>${now ? "Money today" : `Money on ${df({ weekday: "long" }).format(parseISO(d))}`}</h2><span class="lf-tools"><button type="button" class="lf-round" data-act="add-entry" data-d="${d}" aria-label="Add a money entry" data-tip="Add">${svg("plus")}</button><a class="lf-round" href="#home" aria-label="Open Money" data-tip="Open Money">${svg("right")}</a></span></header><div class="lf-mt">${tiles.join("")}</div>${bar}</section>`;
   }
 
   /* ---------- Today: goals bar and energy and focus ---------- */
@@ -140,7 +163,7 @@
       return `${cardHead("food", "leaf", pctRing("food", pctOf(done, l.foods.length), "Food notes"))}
         ${l.foods.length ? `<ul class="lf-checks">${l.foods.map((s) => checkRow("life-food", s.id, !!log.fd?.[s.id], s.title, "")).join("")}</ul>` : `<p class="lf-none">Small rules that help, like “veggies with lunch”.</p>`}
         <p class="lf-sub">Water target: ${litres(l.set.water)} a day</p>
-        <div class="lf-links"><button type="button" data-act="life-rule" data-k="foods">${svg("plus")}Food note</button><a href="#life/edit">Change targets</a></div>`;
+        <div class="lf-links"><button type="button" data-act="life-rule" data-k="foods">${svg("plus")}Food note</button><button type="button" data-act="settings" data-k="targets">Change targets</button></div>`;
     },
     read(d) {
       const l = lifeOf(), n = dayLog(d).rd || 0, g = l.set.read;
@@ -165,8 +188,8 @@
   }
 
   /* ---------- the right column: brain dump and rings ---------- */
-  const DUMP_IDEAS = ["dentist Tue 4pm", "slept 7 hours", "pilates every Mon Wed 8am", "mom's birthday Dec 20", "buy milk and call the bank"];
-  const DUMP_HINT = "Say it all in one go. Days, times and repeats are picked out for you.";
+  const DUMP_IDEAS = ["dentist Tue 4pm", "spent 250 on lunch", "slept 7 hours", "mom's birthday Dec 20", "pilates every Mon Wed 8am", "buy milk and call the bank"];
+  const DUMP_HINT = "Say it all in one go. Days, times, repeats and money are picked out for you.";
   function dumpCard() {
     const talk = canTalk();
     return `<section class="lf-card lf-dump" aria-label="Tell me your day" data-voice="${lf.voice}">
@@ -271,26 +294,28 @@
       ${state.settings.ai ? "" : `<div class="lf-card set-line"><span>Want to talk it over?<small>Ask Claude is off. When it's on, you can ask about each part of your life, and it only gets that part's numbers.</small></span><button type="button" class="btn small" data-act="life-ai">${svg("spark2")}Turn on Ask Claude</button></div>`}`;
   }
 
-  /* ---------- Edit: what's on the page and what counts as done ---------- */
-  function editView() {
-    const l = lifeOf(), s = l.set, order = [...cardsShown(), ...CARD_ORDER.filter((k) => !cardOn(k))];
-    const seg = (act, now, list) => `<div class="seg" role="group">${list.map(([k, t]) => `<button type="button" data-act="${act}" data-k="${k}" aria-pressed="${now === k}">${t}</button>`).join("")}</div>`;
+  /* ---------- Settings, Planner: what's on Today and what counts as done ---------- */
+  function plannerHTML() {
+    const l = lifeOf(), s = l.set, shown = cardsShown(), order = [...shown, ...CARD_ORDER.filter((k) => !cardOn(k))], t = todayISO();
+    const part = (k, title, note, body, buttons = "") => `<details class="set-part" data-part="${k}"${lf.open.has(k) ? " open" : ""}><summary><span>${title}<small>${esc(note)}</small></span>${svg("down")}</summary><div>${body}${buttons ? `<div class="row-btns">${buttons}</div>` : ""}</div></details>`;
     const num = (id, label, v, unit, extra = "") => `<label class="field"><span class="lab">${label}</span><span class="lf-num"><input class="input" id="${id}" type="number" inputmode="decimal" value="${v}" ${extra}><span>${unit}</span></span></label>`;
-    const reps = l.items.filter((x) => x.rep && !(x.rep.until && x.rep.until < todayISO())).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
-    const listed = (title, rows, buttons) => `<section class="lf-card"><header class="lf-ch"><h2>${title}</h2><span class="lf-tools">${buttons}</span></header>${rows}</section>`;
-    return `${lifeHead("Edit", "Make this page yours")}
-      <section class="lf-card"><header class="lf-ch"><h2>Look</h2></header>
-        <div class="set-line"><span>Colours<small>Only this page changes. The rest of Kaizen keeps its own theme.</small></span>${seg("life-look", s.look, [["pink", "Magenta"], ["app", "Same as Kaizen"]])}</div>
-        <div class="set-line"><span>Clock</span>${seg("life-clock", s.h12 ? "12" : "24", [["24", "16:00"], ["12", "4 pm"]])}</div></section>
-      <section class="lf-card"><header class="lf-ch"><h2>Cards</h2></header><ul class="lf-order">${order.map((k, i) => `<li><label class="check"><input type="checkbox" data-life-card="${k}"${cardOn(k) ? " checked" : ""}><span>${LIFE_CARDS[k]}</span></label><span class="lf-tools"><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="-1" aria-label="Move ${LIFE_CARDS[k]} up"${i && cardOn(k) ? "" : " disabled"}>${svg("up")}</button><button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="1" aria-label="Move ${LIFE_CARDS[k]} down"${cardOn(k) && i < cardsShown().length - 1 ? "" : " disabled"}>${svg("down")}</button></span></li>`).join("")}</ul></section>
-      <section class="lf-card" id="life-targets"><header class="lf-ch"><h2>Targets</h2></header><div class="lf-nums">
+    const move = (k, by, word, on) => `<button type="button" class="icon-btn sm" data-act="life-order" data-k="${k}" data-by="${by}" aria-label="Move ${LIFE_CARDS[k]} ${word}"${on ? "" : " disabled"}>${svg(word)}</button>`;
+    const rows = (list, none) => (list.length ? `<ul class="lf-rows">${list.join("")}</ul>` : `<p class="lf-none">${none}</p>`);
+    const row = (act, x, title, note, lead = "") => `<li><button type="button" data-act="${act}" data-id="${esc(x.id)}">${lead}<span><b>${esc(title)}</b>${note ? `<small>${esc(note)}</small>` : ""}</span>${svg("right")}</button></li>`;
+    const add = (act, label) => `<button type="button" class="btn small" data-act="${act}">${svg("plus")}${label}</button>`;
+    const reps = l.items.filter((x) => x.rep && !(x.rep.until && x.rep.until < t)).sort((a, b) => (a.time || "99").localeCompare(b.time || "99"));
+    return `<h3>Planner</h3>
+      <div class="set-line"><span>Clock</span><div class="seg" role="group" aria-label="Clock">${[["24", "16:00"], ["12", "4 pm"]].map(([k, x]) => `<button type="button" data-act="life-clock" data-k="${k}" aria-pressed="${s.h12 === (k === "12")}">${x}</button>`).join("")}</div></div>
+      ${part("cards", "Cards on Today", `${shown.length} of ${CARD_ORDER.length} shown`, `<ul class="lf-order">${order.map((k, i) => `<li><label class="check"><input type="checkbox" data-life-card="${k}"${cardOn(k) ? " checked" : ""}><span>${LIFE_CARDS[k]}</span></label><span class="lf-tools">${move(k, -1, "up", i && cardOn(k))}${move(k, 1, "down", cardOn(k) && i < shown.length - 1)}</span></li>`).join("")}</ul>`)}
+      ${part("targets", "Targets", `Sleep ${s.sleepMin} to ${s.sleepMax} hours, water ${s.water / 1000} litres, ${plural(s.read, "page")}`, `<div class="lf-nums">
         ${num("ls-sleepMin", "Sleep, at least", s.sleepMin, "hours", 'min="3" max="12" step="0.5"')}${num("ls-sleepMax", "Sleep, at most", s.sleepMax, "hours", 'min="3" max="14" step="0.5"')}
         ${num("ls-water", "Water a day", s.water / 1000, "litres", 'min="0.25" max="8" step="0.05"')}${num("ls-cup", "One glass", s.cup, "ml", 'min="50" max="2000" step="10"')}
-        ${num("ls-read", "Reading a day", s.read, "pages", 'min="1" max="1000"')}<label class="field"><span class="lab">Book</span><input class="input" id="ls-book" maxlength="60" value="${esc(s.book)}" placeholder="What you're reading"></label></div></section>
-      ${listed("Repeating", reps.length ? `<ul class="lf-rows">${reps.map((x) => `<li><button type="button" data-act="life-edit" data-id="${esc(x.id)}" data-d="${todayISO()}">${areaDot(x.area)}<span><b>${esc(x.title)}</b><small>${esc([repText(x.rep, x.date), x.time && fTime(x.time)].filter(Boolean).join(" · "))}</small></span>${svg("right")}</button></li>`).join("")}</ul>` : `<p class="lf-none">Nothing repeats yet. Try “pilates every Mon Wed 8am”.</p>`, `<button type="button" class="lf-round" data-act="life-add" data-k="habit" data-d="${todayISO()}" aria-label="Add a habit">${svg("plus")}</button>`)}
-      ${listed("Supplements", l.supps.length ? `<ul class="lf-rows">${l.supps.map((x) => `<li><button type="button" data-act="life-supp-add" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b><small>${esc([x.dose, SUPP_WHEN[x.when]].filter(Boolean).join(" · "))}</small></span>${svg("right")}</button></li>`).join("")}</ul>` : `<p class="lf-none">None yet.</p>`, `<button type="button" class="btn small" data-act="life-doctor">${svg("file")}Doctor's note</button><button type="button" class="lf-round" data-act="life-supp-add" aria-label="Add a supplement">${svg("plus")}</button>`)}
-      ${[["foods", "Food notes", "food note"], ["sleepNotes", "Sleep notes", "sleep note"]].map(([k, t, one]) => listed(t, l[k].length ? `<ul class="lf-rows">${l[k].map((x) => `<li><button type="button" data-act="life-rule" data-k="${k}" data-id="${esc(x.id)}"><span><b>${esc(x.title)}</b></span>${svg("right")}</button></li>`).join("")}</ul>` : `<p class="lf-none">None yet.</p>`, `<button type="button" class="lf-round" data-act="life-rule" data-k="${k}" aria-label="Add a ${one}">${svg("plus")}</button>`)).join("")}`;
+        ${num("ls-read", "Reading a day", s.read, "pages", 'min="1" max="1000"')}<label class="field"><span class="lab">Book</span><input class="input" id="ls-book" maxlength="60" value="${esc(s.book)}" placeholder="What you're reading"></label></div>`)}
+      ${part("reps", "Repeating", reps.length ? `${reps.length} habits and plans` : "Habits and plans that come back", rows(reps.map((x) => row("life-edit", x, x.title, [repText(x.rep, x.date), x.time && fTime(x.time)].filter(Boolean).join(" · "), areaDot(x.area))), "Nothing repeats yet. Try “pilates every Mon Wed 8am”."), add(`life-add" data-k="habit`, "Habit"))}
+      ${part("supps", "Supplements", l.supps.length ? `${l.supps.length} on your list` : "None yet", rows(l.supps.map((x) => row("life-supp-add", x, x.name, [x.dose, SUPP_WHEN[x.when]].filter(Boolean).join(" · "))), "None yet."), `${add("life-supp-add", "Supplement")}<button type="button" class="btn small" data-act="life-doctor">${svg("file")}Doctor's note</button>`)}
+      ${[["foods", "Food notes", "Food note"], ["sleepNotes", "Sleep notes", "Sleep note"]].map(([k, title, one]) => part(k, title, l[k].length ? plural(l[k].length, "note") : "None yet", rows(l[k].map((x) => row(`life-rule" data-k="${k}`, x, x.title, "")), "None yet."), add(`life-rule" data-k="${k}`, one))).join("")}`;
   }
+  const paintPlanner = () => { const el = $("#set-planner"); if (el) keepFocus(el, () => paint(el, plannerHTML())); };
 
   /* ---------- Goals: the life wheel and the year's list ---------- */
   function lifeWheel() {
@@ -340,30 +365,35 @@
     return `${lifeHead(l.set.name ? `Hi, ${esc(l.set.name)}` : "Me", "Your streaks, history and connections")}
       <section class="lf-card"><label class="field"><span class="lab">Your name</span><input class="input" id="ls-name" maxlength="24" autocomplete="given-name" value="${esc(l.set.name)}" placeholder="Shown on the planner"></label></section>
       <section class="lf-card"><header class="lf-ch"><h2>Streaks</h2><span class="lf-note">Days in a row</span></header><ul class="lf-streaks">${Object.entries(STREAKS).map(([k, S]) => `<li>${svg("flame")}<b>${run[k].now}</b><span>${S.label}<small>Best ${run[k].best} · ${S.what}</small></span></li>`).join("")}</ul></section>
-      ${historyCard()}${connectCard()}`;
+      ${historyCard()}${accountCard()}${connectCard()}`;
   }
 
   /* ---------- drawing it ---------- */
-  const LIFE_VIEW = { week: weekView, notes: notesView, coaches: coachesView, edit: editView, goals: goalsView, me: meView };
+  /* Redrawing keeps the button or box someone was on, and what they were typing. */
+  function keepFocus(el, draw) {
+    const a = document.activeElement, box = a?.id === "life-text" ? [a.selectionStart, a.selectionEnd] : null;
+    const key = !a || a === document.body || !el.contains(a) ? "" : a.id ? `#${CSS.escape(a.id)}` : a.dataset.act ? `[data-act="${a.dataset.act}"]${["id", "k", "d", "by"].map((x) => (a.dataset[x] === undefined ? "" : `[data-${x}="${CSS.escape(a.dataset[x])}"]`)).join("")}` : a.getAttribute("href") ? `a[href="${a.getAttribute("href")}"]` : a.dataset.wheel ? `[data-wheel="${a.dataset.wheel}"]` : a.dataset.lifeCard ? `[data-life-card="${a.dataset.lifeCard}"]` : "";
+    draw();
+    if (key) { const f = $(key, el); f?.focus({ preventScroll: true }); if (box && f) f.setSelectionRange(box[0], box[1]); }
+  }
+  const LIFE_VIEW = { week: weekView, notes: notesView, coaches: coachesView, goals: goalsView, me: meView };
   function renderLife() {
     const el = $("#view-life"), tab = lifeTab(), narrow = lfNarrow.matches, d = lf.day;
     if (lf.tab !== tab) { lf.tab = tab; lf.answer = null; window.scrollTo(0, 0); }
-    // Redrawing keeps the button or box someone was on, and what they were typing
-    const a = document.activeElement, box = a?.id === "life-text" ? [a.selectionStart, a.selectionEnd] : null;
-    const key = !a || a === document.body || !el.contains(a) ? "" : a.id ? `#${CSS.escape(a.id)}` : a.dataset.act ? `[data-act="${a.dataset.act}"]${["id", "k", "d", "by"].map((x) => (a.dataset[x] === undefined ? "" : `[data-${x}="${CSS.escape(a.dataset[x])}"]`)).join("")}` : a.getAttribute("href") ? `a[href="${a.getAttribute("href")}"]` : a.dataset.wheel ? `[data-wheel="${a.dataset.wheel}"]` : a.dataset.lifeCard ? `[data-life-card="${a.dataset.lifeCard}"]` : "";
-    const today = [weekStrip(d), nowNext(d), narrow ? dumpCard() : "", dayCard(d), narrow ? ringsCard(d) : "", goalsBar(), d > todayISO() ? `<p class="lf-later">Sleep, water and your other routines can be logged when the day comes. <button type="button" class="linkish" data-act="life-go" data-d="${todayISO()}">Back to today</button></p>` : mindCard(d) + routineCards(d)].join("");
-    el.innerHTML = `<div class="lf wrap" data-tab="${tab}" style="--tw:${lifeOf().set.h12 ? 64 : 46}px">${lifeNav(tab)}<div class="lf-main">${tab === "today" ? `<h1 class="sr">${d === todayISO() ? "Today" : "Your day"}, ${esc(df({ weekday: "long", day: "numeric", month: "long" }).format(parseISO(d)))}</h1>${today}` : (narrow && tab === "week" ? dumpCard() : "") + LIFE_VIEW[tab]()}</div>${narrow ? "" : `<div class="lf-side">${dumpCard()}${ringsCard(d)}</div>`}</div>`;
-    growBox();
-    if (key) { const f = $(key, el); f?.focus({ preventScroll: true }); if (box && f) f.setSelectionRange(box[0], box[1]); }
-    void el.offsetWidth;
-    $$("[data-p]", el).forEach((x) => x.style.setProperty("--p", x.dataset.p));
+    const today = [weekStrip(d), nowNext(d), narrow ? dumpCard() : "", dayCard(d), narrow ? ringsCard(d) : "", moneyCard(d), goalsBar(), d > todayISO() ? `<p class="lf-later">Sleep, water and your other routines can be logged when the day comes. <button type="button" class="linkish" data-act="life-go" data-d="${todayISO()}">Back to today</button></p>` : mindCard(d) + routineCards(d)].join("");
+    keepFocus(el, () => {
+      paint(el, `<div class="lf wrap" data-tab="${tab}" style="--tw:${lifeOf().set.h12 ? 64 : 46}px"><div class="lf-main">${tab === "today" ? `<h1 class="sr">${d === todayISO() ? "Today" : "Your day"}, ${esc(df({ weekday: "long", day: "numeric", month: "long" }).format(parseISO(d)))}</h1>${today}` : (narrow && tab === "week" ? dumpCard() : "") + LIFE_VIEW[tab]()}</div>${narrow ? "" : `<div class="lf-side" style="--side-h: ${lf.sideH || 0}px;">${dumpCard()}${ringsCard(d)}</div>`}</div>`);
+      growBox();
+    });
+    if (!narrow) sideSize.observe($(".lf-side"));
+    const bars = $$("[data-p]", el).filter((x) => x.style.getPropertyValue("--p") !== x.dataset.p);
+    if (bars.length) { void el.offsetWidth; bars.forEach((x) => x.style.setProperty("--p", x.dataset.p)); }
   }
-  /* The typing box grows with the text, and the right column's height is noted so it can scroll into view on a short screen. */
-  function growBox() {
-    const t = $("#life-text"), side = $(".lf-side");
-    if (t) { t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; }
-    if (side) side.style.setProperty("--side-h", side.offsetHeight + "px");
-  }
+  /* The typing box grows with the text, where the browser doesn't do that by itself. */
+  const selfGrow = !!window.CSS?.supports?.("field-sizing", "content");
+  function growBox() { const t = selfGrow ? null : $("#life-text"); if (t) { t.style.height = "auto"; t.style.height = Math.min(220, t.scrollHeight) + "px"; } }
+  /* The right column's height is noted, so it can scroll into view on a short screen. */
+  const sideSize = new ResizeObserver((e) => { for (const { target: t } of e) if (t.offsetHeight) { lf.sideH = t.offsetHeight; t.style.setProperty("--side-h", lf.sideH + "px"); } });
   /* One card's numbers, updated in place while + or − is held down. */
   function patchCard(k) {
     const swap = (cur, html) => { if (!cur) return; const box = document.createElement("template"); box.innerHTML = html; const next = $$("[data-live]", box.content); $$("[data-live]", cur).forEach((o, i) => { const n = next[i]; if (!n) return; o.innerHTML = n.innerHTML; if (n.dataset.p) { o.dataset.p = n.dataset.p; o.style.setProperty("--p", n.dataset.p); } if (n.hasAttribute("aria-label")) o.setAttribute("aria-label", n.getAttribute("aria-label")); }); };

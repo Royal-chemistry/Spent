@@ -2,7 +2,7 @@
   "id": "./",
   "name": "Kaizen",
   "short_name": "Kaizen",
-  "description": "A free, private money tracker. Track spending, income, bills, budgets and goals on your own device, with no account, no ads and no tracking.",
+  "description": "A free, private life planner with a money tracker inside. Plan your days, habits and goals, and track spending, income, bills and budgets, on this device or on all your devices with an encrypted account. No ads and no tracking.",
   "lang": "en",
   "dir": "ltr",
   "start_url": "./",
@@ -15,9 +15,9 @@
   "background_color": "#090D14",
   "theme_color": "#090D14",
   "categories": [
-    "finance",
     "productivity",
-    "utilities"
+    "lifestyle",
+    "finance"
   ],
   "prefer_related_applications": false,
   "icons": [
@@ -55,10 +55,21 @@
       ]
     },
     {
-      "name": "Life planner",
-      "short_name": "Life",
-      "description": "Your day, habits and goals",
-      "url": "./#life",
+      "name": "My week",
+      "description": "Everything planned from Monday to Sunday",
+      "url": "./#life/week",
+      "icons": [
+        {
+          "src": "icons/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Money",
+      "description": "What is safe to spend until payday",
+      "url": "./#home",
       "icons": [
         {
           "src": "icons/icon-192.png",
@@ -80,7 +91,7 @@
       ]
     },
     {
-      "name": "Insights",
+      "name": "Reports",
       "description": "Where your money goes",
       "url": "./#insights",
       "icons": [
@@ -94,32 +105,39 @@
   ],
   "screenshots": [
     {
+      "src": "assets/screens/wide-life.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "Today: your day, habits and goals"
+    },
+    {
       "src": "assets/screens/wide-home.jpg",
       "sizes": "1280x800",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "Home: this month at a glance"
+      "label": "Money: what is safe to spend until payday"
     },
     {
       "src": "assets/screens/wide-insights.jpg",
       "sizes": "1280x800",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "Insights: where your money goes"
+      "label": "Reports: where your money goes"
     },
     {
-      "src": "assets/screens/wide-life.jpg",
-      "sizes": "1280x800",
+      "src": "assets/screens/narrow-life.jpg",
+      "sizes": "780x1688",
       "type": "image/jpeg",
-      "form_factor": "wide",
-      "label": "Life: your day, habits and goals"
+      "form_factor": "narrow",
+      "label": "Today on a phone"
     },
     {
       "src": "assets/screens/narrow-home.jpg",
       "sizes": "780x1688",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Home on a phone"
+      "label": "Money on a phone"
     },
     {
       "src": "assets/screens/narrow-activity.jpg",
@@ -127,13 +145,6 @@
       "type": "image/jpeg",
       "form_factor": "narrow",
       "label": "Activity on a phone"
-    },
-    {
-      "src": "assets/screens/narrow-life.jpg",
-      "sizes": "780x1688",
-      "type": "image/jpeg",
-      "form_factor": "narrow",
-      "label": "Life on a phone"
     },
     {
       "src": "assets/screens/narrow-settings.jpg",

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Privacy policy · Kaizen</title>
-<meta name="description" content="How Kaizen handles your data: it stays on your device. No account, no ads, no analytics, no tracking.">
+<meta name="description" content="How Kaizen handles your data: it stays on your device, or encrypted in your own account. No ads, no analytics, no tracking.">
 <meta name="theme-color" content="#090D14">
 <link rel="icon" href="icons/icon-192.png">
 <style>
@@ -32,13 +32,23 @@
 <main>
   <a class="back" href="./">&larr; Back to Kaizen</a>
   <h1>Privacy policy</h1>
-  <p class="date">Last updated 22 December 2026</p>
+  <p class="date">Last updated 28 December 2026</p>
 
-  <p class="lead"><strong>Your money and planner records stay on your device.</strong> Kaizen has no account, no ads, no analytics and no tracking, and its developer never receives what you enter.</p>
+  <p class="lead"><strong>Your money and planner records stay on your device, or in an account that only you can open.</strong> Kaizen has no ads, no analytics and no tracking, and its developer can't read what you enter.</p>
 
   <h2>What Kaizen saves, and where</h2>
-  <p>Everything you enter (entries, accounts, budgets, goals, categories, settings, and in the Life planner your plans, habits, notes, sleep, water, reading, supplements and cycle dates) is saved in your browser's storage on the device you're using. It isn't sent to the developer or to anyone else.</p>
+  <p>Everything you enter (entries, accounts, budgets, goals, categories, settings, and in the Life planner your plans, habits, notes, sleep, water, reading, supplements and cycle dates) is saved in your browser's storage on the device you're using. Unless you make an account, it isn't sent anywhere.</p>
   <p>If you use the copy of Kaizen that runs inside Claude (claude.ai), your data is saved in that page's private storage in your own Claude account instead, where only you can see it.</p>
+
+  <h2>An account, if you want one</h2>
+  <p>Kaizen works without an account. You can make one to have the same data on all your devices. You choose an ID and a password, and there's no email address or phone number to give.</p>
+  <ul>
+    <li><strong>Your data is encrypted on your device before it's sent.</strong> Only your password or your recovery code opens it. Nobody else can read it, Kaizen's developer included, and nobody can reset your password for you.</li>
+    <li><strong>Your password and recovery code never leave your device.</strong> The server gets a scrambled value worked out from each, so it can tell it's you. Your ID is scrambled too.</li>
+    <li><strong>What the server keeps:</strong> the encrypted data, when your account was made, and when each signed-in device was last used. To stop people from guessing passwords it also counts tries, with the ID and the IP address scrambled, and regularly clears the ones older than a day.</li>
+    <li><strong>Signing out</strong> takes your data off that device, unless you ask to keep a copy. <strong>Deleting your account</strong>, in <strong>Settings &rsaquo; Account</strong>, removes your ID and everything saved in it from the database right away.</li>
+  </ul>
+  <p>The database is run by <strong>Supabase</strong>, which, like any service you connect to, can see your IP address. See <a href="https://supabase.com/privacy" rel="noopener">Supabase's privacy policy</a>.</p>
 
   <h2>Files you import</h2>
   <p>Bank statements (CSV, Excel or PDF), backups, calendar files, doctor's notes and Apple Health exports are read on your device. They are never uploaded. Kaizen keeps what you choose to add and nothing else from the file. From an Apple Health export it looks only at sleep, water and cycle dates.</p>
@@ -52,13 +62,21 @@
   <h2>Calendars</h2>
   <p>On the public site, plans go to a calendar only when you download a file or open an "Add to Google Calendar" link, which carries that one plan to Google. In the copy that runs inside Claude you can connect your own Google Calendar: Kaizen then reads the coming six weeks of events when you tap "Bring in events", and adds or updates only the plans you tick when you tap "Send my plan".</p>
 
+  <h2>Scenery and music</h2>
+  <p>The films at the top come from the same place as Kaizen itself. The song that's playing is off until you connect it, and it works on the public site only. Kaizen never asks for your YouTube Music or Apple Music password.</p>
+  <ul>
+    <li><strong>The song that's playing:</strong> if you connect ListenBrainz or Last.fm, your browser asks that service about every 20 seconds, while Kaizen is on your screen, what the user name you typed is playing. Kaizen shows the song and doesn't save it. The service keeps its own history of what you play, and shows it to anyone who knows your user name. See the policies of <a href="https://metabrainz.org/privacy" rel="noopener">ListenBrainz</a> and <a href="https://www.last.fm/legal/privacy" rel="noopener">Last.fm</a>.</li>
+    <li><strong>Its cover:</strong> the song's title and artist are looked up in Apple's public music search, and the picture comes from Apple. See <a href="https://www.apple.com/legal/privacy/" rel="noopener">Apple's privacy policy</a>.</li>
+  </ul>
+  <p>The user name and the Last.fm key are saved with your settings, on your device and, if you have an account, encrypted in it.</p>
+
   <h2>What Kaizen never asks for</h2>
-  <p>Kaizen never asks for bank logins, card numbers, UPI PINs, passwords or any other banking credentials. If a PDF statement is locked with a password, Kaizen tells you it can't read it rather than asking for the password.</p>
+  <p>Kaizen never asks for bank logins, card numbers, UPI PINs, banking passwords or any other banking credentials. The only password it asks for is the one you choose for your own Kaizen account. If a PDF statement is locked with a password, Kaizen tells you it can't read it rather than asking for the password.</p>
 
   <h2>Outside services</h2>
   <ul>
     <li><strong>Google Fonts</strong> (fonts.googleapis.com and fonts.gstatic.com) supplies the typefaces. Your browser downloads them from Google, which, like any website you load, can see your IP address and browser details. See <a href="https://policies.google.com/privacy" rel="noopener">Google's privacy policy</a>.</li>
-    <li><strong>cdnjs</strong>, run by Cloudflare, supplies the code that reads spreadsheets and PDFs and writes reports. It's downloaded only when you import a file or make a report. Only that code is downloaded; your files and data are never sent.</li>
+    <li><strong>cdnjs</strong>, run by Cloudflare, supplies the code that reads spreadsheets and PDFs and writes reports. It's downloaded only when you import a file or make a report. Only that code is downloaded, and your browser refuses it if it isn't exactly the version Kaizen was made with. Your files and data are never sent.</li>
     <li><strong>Anthropic</strong> makes Claude, which answers questions in Ask Claude. It's off until you turn it on in Settings. On the public site, asking copies your question with a summary of your numbers and opens claude.ai, where you decide whether to paste and send it. If your browser won't copy, the text goes in the link that opens instead. In the copy that runs inside Claude, it's sent when you ask. The summary holds your holdings, plan, monthly totals by bucket, savings, card dues and goals, or the goals, habits and averages of one part of your life. Money entries, notes, the people you lend to or borrow from, and cycle dates aren't included. If you ask Claude to sort a brain dump or your brief, the text you wrote is sent too. See <a href="https://www.anthropic.com/legal/privacy" rel="noopener">Anthropic's privacy policy</a>.</li>
     <li><strong>GitHub Pages</strong> hosts the app. GitHub may keep standard server logs, such as IP addresses, for security. See <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" rel="noopener">GitHub's privacy statement</a>.</li>
   </ul>
@@ -67,16 +85,17 @@
   <p>Bill, goal and plan reminders are worked out on your device. If you turn them on, your browser asks for permission to show notifications. Nothing is sent to a server.</p>
 
   <h2>Cookies</h2>
-  <p>Kaizen doesn't use cookies.</p>
+  <p>Kaizen doesn't use cookies. If you sign in, your browser's own storage remembers it until you sign out, or until that device goes unused for 60 days.</p>
 
   <h2>Your control</h2>
   <ul>
     <li>Download a backup or a CSV of every entry at any time in <strong>Settings &rsaquo; Your data</strong>.</li>
     <li>Erase everything in <strong>Settings &rsaquo; Your data</strong>, or clear this site's data in your browser's settings.</li>
+    <li>Sign out on all your devices, or delete your account, in <strong>Settings &rsaquo; Account</strong>.</li>
   </ul>
 
   <h2>Children</h2>
-  <p>Kaizen is a general app for everyone. It collects no personal information from anyone, children included.</p>
+  <p>Kaizen is a general app for everyone. It doesn't ask anyone for personal information, children included.</p>
 
   <h2>Changes</h2>
   <p>If this policy changes, the date at the top changes too. Kaizen was called Spent until December 2026, and its web address still uses that name. Every change to Kaizen, this page included, is public in its <a href="https://github.com/Royal-chemistry/Spent" rel="noopener">source code on GitHub</a>.</p>

@@ -93,14 +93,14 @@
     } else if (standalone()) install = `<p class="hint">Kaizen is installed on this device and works without internet.</p>`;
     const remind = notify
       ? `<label class="check"><input type="checkbox" id="set-remind"${on ? " checked" : ""}><span>Remind me about bills and money that's due<small>${perm === "denied" ? "Notifications are blocked for this site. Allow them in your browser's site settings first." : "A notification the day before, on the day and while overdue. Reminders show when Kaizen is open; on some phones the installed app also checks while it's closed."}</small></span></label>`
-      : `<p class="hint">Notifications work on Kaizen's own website or the installed app, not inside this page. Bills that are due always show at the top of Home.</p>`;
+      : `<p class="hint">Notifications work on Kaizen's own website or the installed app, not inside this page. Your next bill always shows on Today.</p>`;
     return `<h3>Reminders${canWorker() ? " and offline" : ""}</h3>${remind}${install}`;
   }
   function renderRemindSection() { const el = $("#set-remind-group"); if (el) el.innerHTML = remindHTML(); }
 
   if (canWorker()) {
     navigator.serviceWorker.register("sw.js").catch(() => { /* offline mode isn't available here */ });
-    navigator.serviceWorker.addEventListener?.("message", (e) => { if (e.data?.type === "open" && e.data.url) location.hash = e.data.url.split("#")[1] || "home"; });
+    navigator.serviceWorker.addEventListener?.("message", (e) => { if (e.data?.type === "open" && e.data.url) location.hash = e.data.url.split("#")[1] || "life"; });
   }
   setInterval(() => { if (!document.hidden) checkReminders(); }, 30 * 60 * 1000);
 

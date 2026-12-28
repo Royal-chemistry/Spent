@@ -30,18 +30,21 @@
     const step = (n, icon, title, text, k, label) => `<li class="wel-step"><span class="wel-n" aria-hidden="true">${n}</span><span class="wel-ico" aria-hidden="true">${svg(icon)}</span><span class="min0"><b>${title}</b><span>${text}</span></span><button type="button" class="btn small" data-act="sheet" data-k="${k}">${label}</button></li>`;
     openSheet({
       title: "Welcome to Kaizen",
-      body: `<p class="sheet-intro">A private money tracker with no bank logins, no ads and no tracking. Three things get you going:</p>
+      body: `<p class="sheet-intro">A private planner for your days, habits and goals, with your money inside it. No bank logins, no ads and no tracking. Four things get you going:</p>
         <ol class="wel-steps">
-          ${step(1, "plus", "Add what you spend", "Type “120 coffee” and Kaizen fills in the rest.", "w-add", "Add")}
-          ${step(2, "chart", "Set a monthly budget", "See your pace every day and get a nudge before you go over.", "w-budget", "Set")}
-          ${step(3, "upload", "Bring in a bank statement", "CSV, Excel or PDF. It's read here and never uploaded.", "w-import", "Import")}
+          ${step(1, "sun", "Tell it your day", "Type “dentist Tue 4pm, slept 7 hours” and it's sorted for you.", "w-day", "Type")}
+          ${step(2, "plus", "Add what you spend", "Type “120 coffee” and Kaizen fills in the rest.", "w-add", "Add")}
+          ${step(3, "chart", "Set a monthly budget", "See what's left for each day and get a nudge before you go over.", "w-budget", "Set")}
+          ${step(4, "upload", "Bring in a bank statement", "CSV, Excel or PDF. It's read here and never uploaded.", "w-import", "Import")}
         </ol>
-        <p class="hint">The numbers you see now are an example. Clear them from the banner at the top whenever you're ready. Kaizen never asks for passwords, PINs or bank logins.</p>`,
-      foot: `<button type="button" class="btn" data-sheet-close>Skip</button><button type="submit" class="btn primary">Add my first entry</button>`,
-      onSubmit() { closeSheet(); entryForm(null, addPreset()); },
+        <p class="hint">What you see now is an example. Clear it from the banner at the top whenever you're ready. Kaizen never asks for a bank login, card number or PIN.</p>
+        ${canSignIn() ? `<p class="acct-links"><button type="button" class="linkish" data-act="account" data-k="in">I already have an account</button></p>` : ""}`,
+      foot: `<button type="button" class="btn" data-sheet-close>Skip</button><button type="submit" class="btn primary">Tell it my day</button>`,
+      onSubmit() { closeSheet(); tellDay(); },
       onAct(k) {
         closeSheet();
-        if (k === "w-add") entryForm(null, addPreset());
+        if (k === "w-day") tellDay();
+        else if (k === "w-add") entryForm(null, addPreset());
         else if (k === "w-budget") budgetSheet();
         else if (k === "w-import") importSheet();
       },

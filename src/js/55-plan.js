@@ -48,7 +48,7 @@
       <p class="plan-note ${tone}">${esc(head)}</p>${list}${logLine}</section>`;
   }
   /* Each savings goal: where what's in it and the SIPs linked to it get it by its date, and what more a month it needs. */
-  function goalsCard() {
+  function goalProjCard() {
     const goals = goalAccounts(), bal = balances(), ret = planOf().ret;
     const row = (p) => {
       const a = p.a, by = a.deadline ? fMonth(monthOf(a.deadline)) : "";
@@ -75,28 +75,6 @@
     return `<section class="card span2 goal-proj"><div class="card-head split"><div><h2>Your goals</h2><p>Where what's in each goal and the SIPs linked to it get you by its date, and what more a month it would take.</p></div><button type="button" class="btn small" data-act="add-goal">${svg("plus")}Add goal</button></div>
       ${goals.length ? `<ul class="proj-list">${goals.map((a) => row(goalProjection(a, bal))).join("")}</ul>` : `<p class="hint">Add a savings goal with a target and a date, then link SIPs to it in Invest to see where you're headed.</p>`}
       <p class="hint">Linked SIPs are assumed to grow ${esc(String(ret))}% a year (change it in Edit plan), deposits at their own rate, and money kept in a goal doesn't grow.${goals.length && unlinked ? " Link a SIP to a goal when you edit it in Invest." : ""} Estimates, not financial advice.</p></section>`;
-  }
-  /* The next 30 days: known bills, EMIs, SIPs and income laid over today's cash, the lowest point, and what's safe to spend. */
-  function flowCard() {
-    const f = cashFlow(), W0 = 600, H = 90;
-    const vals = f.days.map((d) => d.bal), lo = Math.min(0, ...vals), hi = Math.max(...vals, 1);
-    const x = (i) => (i / (f.days.length - 1)) * W0, y = (v) => H - 6 - ((v - lo) / (hi - lo || 1)) * (H - 12);
-    const pts = f.days.map((d, i) => `${x(i).toFixed(1)},${y(d.bal).toFixed(1)}`).join(" ");
-    const li = f.days.findIndex((d) => d.date === f.low.date);
-    const zero = lo < 0 ? `<line x1="0" x2="${W0}" y1="${y(0).toFixed(1)}" y2="${y(0).toFixed(1)}" class="flow-zero"/>` : "";
-    const chart = `<svg class="flow-chart" viewBox="0 0 ${W0} ${H}" preserveAspectRatio="none" role="img" aria-label="${esc(`Cash over the next ${FLOW_DAYS} days, lowest ${W(f.low.bal)} on ${fDate(f.low.date)}`)}">${zero}<polyline points="${pts}" fill="none" stroke-width="2.5" vector-effect="non-scaling-stroke"/><circle cx="${x(li).toFixed(1)}" cy="${y(f.low.bal).toFixed(1)}" r="4"/></svg>
-      <div class="flow-axis" aria-hidden="true"><span>Today</span><span>${esc(fDate(f.to))}</span></div>`;
-    const tone = f.low.bal < 0 ? "bad" : f.safe <= 0 ? "warn" : "good";
-    const head = f.low.bal < 0
-      ? `Your cash runs ${W(-f.low.bal)} short around ${fDate(f.low.date)} if nothing else comes in.`
-      : `You can spend about ${W(f.safe)} over the next 30 days, roughly ${W(f.perDay)} a day, and still cover what's coming up.${f.nextIncome ? ` Your next income is due ${fDate(f.nextIncome)}.` : ""}`;
-    const sign = (a) => (a > 0 ? "+" : "−") + W(Math.abs(a));
-    const shown = f.items.slice(0, 12);
-    const list = f.items.length ? `<ul class="inv-up flow-list">${shown.map((it) => `<li><span><b>${esc(it.name)}</b><small>${esc(fDate(it.date))}${it.late ? " · late" : ""}${it.kind === "sip" ? " · SIP" : it.kind === "emi" ? " · loan payment" : ""}</small></span><b class="${it.amount > 0 ? "good" : ""}">${esc(sign(it.amount))}</b></li>`).join("")}</ul>${f.items.length > shown.length ? `<p class="hint">And ${esc(plural(f.items.length - shown.length, "more item"))}.</p>` : ""}` : `<p class="hint">Nothing set up for the next 30 days. Add bills and income in Recurring, and SIPs and loans in Invest.</p>`;
-    return `<section class="card span2 flow"><div class="card-head"><h2>Next 30 days</h2><p>Your cash, bank and wallet balance with the bills, EMIs, SIPs and income that are set up, to ${esc(fDate(f.to))}.</p></div>
-      <div class="plan-amts"><span><small>Now</small><b>${esc(W(f.start))}</b></span><span class="gap-mid"><small>Lowest point</small><b class="${f.low.bal < 0 ? "bad" : ""}">${esc(f.low.bal < 0 ? "−" + W(-f.low.bal) : W(f.low.bal))}</b><small>${esc(fDate(f.low.date))}</small></span><span><small>Safe to spend</small><b class="${tone === "good" ? "good" : ""}">${esc(W(f.safe))}</b><small>${esc(`${W(f.perDay)} a day`)}</small></span></div>
-      ${chart}<p class="plan-note ${tone}">${esc(head)}</p>${list}
-      <p class="hint">${esc(`${W(f.out)} going out and ${W(f.in)} coming in.`)}${f.owedCards > 0 ? ` ${esc(W(f.owedCards))} owed on cards is kept aside.` : ""} Day-to-day spending isn't included, so the safe amount is what's left for it.</p></section>`;
   }
   function renderPlan() {
     const t = todayISO(), m = monthOf(ui.anchor), isCur = m === monthOf(t);
@@ -134,7 +112,7 @@
           ${act.income > 0 && Math.abs(act.income - inc.amount) >= 1 && inc.how !== "month" ? `<p class="hint">${esc(W(act.income))} came in ${isCur ? "so far this month" : `in ${fMonthName(m)}`}. Planned amounts use ${esc(W(inc.amount))}.</p>` : ""}
           ${budgetLine}</section>
         ${sipGapCard(plan, m, isCur)}
-        ${goalsCard()}
+        ${goalProjCard()}
         <section class="card"><div class="card-head"><h2>Why this split</h2><p>${plan.custom ? `The suggested split would be ${esc(sugText)} for needs, wants, saving and investing.` : "How it was worked out."}</p></div>
           <ul class="plan-why">${sug.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
           ${plan.custom ? `<button type="button" class="btn small" data-act="plan-suggested">Use the suggested split</button>` : ""}
@@ -144,15 +122,17 @@
           <details class="tbl wide"><summary>Show month by month</summary><div class="tbl-scroll"><table><thead><tr><th>Month</th><th>Came in</th><th>Needs</th><th>Wants</th><th>Saved and invested</th><th></th></tr></thead><tbody>${rows}</tbody></table></div></details></section>
       </div>`;
     }
-    $("#view-plan").innerHTML = `<div class="wrap view-body">
-      <header class="view-head"><div><p class="eyebrow">Plan · ${esc(fMonth(m))}</p><h1 class="large-title">Your money plan</h1><p class="view-sub">How much of what you earn to spend, save and invest, and how you're keeping to it.</p></div>
+    paint($("#view-plan"), `<div class="wrap view-body">
+      <header class="view-head"><div><p class="eyebrow">Budgets</p><h1 class="large-title">${esc(fMonth(m))}</h1><p class="view-sub">What you've given each kind of spending, and what's left of it.</p></div>
         <div class="head-tools">${periodNav("month")}</div></header>
+      <section class="card mo-budgets"><div class="card-head split"><div><h2>Your budgets</h2><p>${isCur ? "Running low somewhere? Move money over from a budget with some to spare." : `How ${esc(fMonthName(m))} compares with the limits you set.`}</p></div><div class="head-tools">${isCur ? `<button type="button" class="btn small primary" data-act="move-budget">${svg("swap")}Move money</button>` : ""}<button type="button" class="btn small" data-act="budgets">Edit budgets</button></div></div>${isCur ? budgetAlerts(m) : ""}${budgetRows(m)}</section>
+      <div class="sec-head mo-plan"><div><h2>Your money plan</h2><p>How much of what you earn to spend, save and invest, and how you're keeping to it.</p></div></div>
       <div class="kpis">
         ${kpi("Monthly take-home", inc.amount > 0 ? W(inc.amount) : "Not set", inc.how === "set" ? "Set in your plan" : inc.how === "avg" ? `Average of ${plural(inc.n, "month")}` : inc.how === "month" ? "This month's income" : "Add income or set it in the plan")}
         ${kpi("To spend", W(plan.amounts.need + plan.amounts.want), `${plan.split.need + plan.split.want}% on needs and wants`)}
         ${kpi("Saved and invested", putAway < 0 ? "−" + W(-putAway) : W(putAway), planAway > 0 ? `of ${W(planAway)} planned${rate !== null ? `, ${Math.round(rate * 100)}% of income` : ""}` : "Nothing planned", putAway >= planAway && planAway > 0 ? "good" : putAway < 0 ? "bad" : "")}
         ${kpi("Kept to plan", judged.length ? `${keptN} of ${judged.length}` : "–", judged.length ? `Finished months of the last six` : "Needs a month with income", judged.length && keptN === judged.length ? "good" : "")}
-      </div>${body}<div class="insights plan flow-wrap">${flowCard()}</div></div>`;
+      </div>${body}</div>`);
   }
 
   /* ---------- editing the plan ---------- */
