@@ -27,6 +27,7 @@
       rate: Math.max(0, Math.min(100, Number(h.rate) || 0)),
       auto: INV_AUTO.has(type) && !!h.auto && Number(h.rate) > 0 && isDate(h.start),
       note: String(h.note || "").slice(0, 140), log,
+      goal: typeof h.goal === "string" ? h.goal.slice(0, 40) : "",
     };
   }
   /* A loan, optionally taken against one of the holdings (a loan against an FD or against mutual funds). */
@@ -94,3 +95,57 @@
     const owed = sum(loansOf().map((l) => l.outstanding));
     return { rows, invested, value, gain: round2(value - invested), pct: invested > 0 ? (value - invested) / invested : 0, monthly, byType, owed, net: round2(value - owed) };
   }
+
+  /* ---------- plan vs SIPs: is the Invest share of the plan actually set up? ---------- */
+  /* Whether a holding takes a monthly amount in month m: started by then and not matured before the month began. */
+  const sipActiveIn = (h, m) => h.monthly > 0 && !(h.start && monthOf(h.start) > m) && !(h.maturity && monthOf(h.maturity) < m);
+  /* The Invest share of the plan for a month against the SIPs and deposits set up in Invest, and what was logged. */
+  function sipGap(m, plan = planFor(m)) {
+    const rows = investOf().holdings.filter((h) => sipActiveIn(h, m)).sort((a, b) => b.monthly - a.monthly);
+    const setUp = round2(sum(rows.map((h) => h.monthly)));
+    const logged = round2(sum(investOf().holdings.flatMap((h) => h.log.filter((x) => monthOf(x.d) === m).map((x) => x.a))));
+    const target = round2(plan.amounts.invest);
+    return { target, setUp, logged, gap: round2(target - setUp), rows };
+  }
+
+  /* ---------- goal projections: where today's SIPs get each goal, and what more it needs ---------- */
+  /* A lump sum and a monthly amount after n months at a yearly rate, compounded monthly, paid at each month's end. */
+  function futureValue(now, monthly, yearlyPct, n) {
+    if (!(n > 0)) return now;
+    const r = yearlyPct / 1200;
+    if (!r) return now + monthly * n;
+    const g = Math.pow(1 + r, n);
+    return now * g + (monthly * (g - 1)) / r;
+  }
+  /* The monthly amount that grows to `amount` in n months at a yearly rate. */
+  function monthlyFor(amount, yearlyPct, n) {
+    if (!(amount > 0) || !(n > 0)) return 0;
+    const r = yearlyPct / 1200;
+    return r ? (amount * r) / (Math.pow(1 + r, n) - 1) : amount / n;
+  }
+  const goalSips = (goalId) => investOf().holdings.filter((h) => h.goal === goalId);
+  /* Where a goal is headed: money already in it, linked SIPs and deposits, and regular transfers into it. Money in the
+     goal account itself is assumed not to grow; a linked deposit grows at its own rate, any other SIP at the plan's return. */
+  function goalProjection(a, bal = balances(), today = todayISO()) {
+    const ret = planOf().ret, cur = monthOf(today);
+    const cash = Math.max(0, bal.get(a.id) || 0);
+    const sips = goalSips(a.id).map((h) => ({ h, value: holdingNow(h, today).value, monthly: sipActiveIn(h, cur) ? h.monthly : 0, rate: h.rate > 0 ? h.rate : ret }));
+    const transfers = round2(sum(state.recurring.filter((r) => r.active !== false && r.kind === "transfer" && r.to === a.id && !(r.end && r.end < today)).map((r) => r.amount * (FREQ[r.frequency] || FREQ.monthly).perMonth)));
+    const now = round2(cash + sum(sips.map((s) => s.value)));
+    const monthly = round2(transfers + sum(sips.map((s) => s.monthly)));
+    const out = { a, target: a.target, now, monthly, cash, transfers, sips, ret };
+    if (now >= a.target) return { ...out, status: "reached" };
+    if (!a.deadline) return { ...out, status: "nodate" };
+    const n = monthDiff(cur, monthOf(a.deadline));
+    if (n <= 0) return { ...out, n, status: a.deadline < today ? "past" : "due" };
+    let projected = futureValue(cash, transfers, 0, n);
+    for (const s of sips) {
+      // A deposit that matures before the goal's date stops taking money then, and keeps growing at its rate.
+      const k = s.h.maturity ? Math.max(0, Math.min(n, monthDiff(cur, monthOf(s.h.maturity)))) : n;
+      projected += futureValue(futureValue(s.value, s.monthly, s.rate, k), 0, s.rate, n - k);
+    }
+    projected = round2(projected);
+    const short = round2(a.target - projected);
+    return { ...out, n, projected, short, extra: short > 0 ? round2(monthlyFor(short, ret, n)) : 0, status: short > 0 ? "short" : "ok" };
+  }
+  const goalAccounts = () => state.accounts.filter((a) => a.type === "goal" && !a.archived && a.target > 0);

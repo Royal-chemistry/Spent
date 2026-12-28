@@ -1211,6 +1211,31 @@ a.data-row:hover { background: var(--bg-hover); }
 /* Mostly solid, so labels stay readable when a dark card scrolls behind the bar. */
 .tabbar { background: color-mix(in srgb, var(--bg) 90%, transparent); }
 
+/* Plan vs SIPs and goal projections on the Plan page */
+.sip-gap, .goal-proj { display: grid; gap: 12px; align-content: start; }
+.sip-gap .plan-amts .gap-mid { text-align: center; }
+.sip-gap .plan-amts b.good { color: var(--good); }
+.sip-gap .plan-amts b.bad { color: var(--bad); }
+.sip-gap .meter i { background: var(--c); }
+.sip-gap .meter.good i { background: var(--good); }
+.sip-gap .meter.warn i { background: var(--warn); }
+.sip-gap .meter.bad i { background: var(--bad); }
+.sip-gap .plan-note { margin: 0; font-size: 13.5px; }
+.proj-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 760px) { .proj-list { grid-template-columns: minmax(0, 1fr); } }
+.proj-main { display: grid; gap: 9px; width: 100%; padding: 14px; border-radius: var(--r-m, 14px); border: 1px solid var(--line); background: var(--bg-card); color: inherit; font: inherit; text-align: left; cursor: pointer; min-width: 0; }
+.proj-main:hover { background: var(--bg-hover); }
+.proj-top { display: flex; align-items: center; gap: 10px; }
+.proj-top .ico { width: 34px; height: 34px; border-radius: 10px; flex: none; }
+.proj-top .min0 { flex: 1; }
+.proj-top b { display: block; font-size: 15px; }
+.proj-top small { display: block; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.proj-top .pill { flex: none; }
+.proj .meter.good i { background: var(--good); }
+.proj .meter.warn i { background: var(--warn); }
+.proj .meter.bad i { background: var(--bad); }
+.proj-from { font-size: 12px; color: var(--fg-3); line-height: 1.4; }
+
 /* ================= life planner =================
    Three columns on a laptop: menu, your day, brain dump and rings. One column on a phone. */
 :root { --a-body: #EE5C97; --a-mind: #8F7AF5; --a-money: #1BA581; --a-work: #4A8FEA; --a-growth: #C58A1E; }
@@ -2827,11 +2852,16 @@ button.lf-orb { cursor: pointer; }
     investor: { name: "Investor", split: { need: 45, want: 20, save: 10, invest: 25 } },
   };
 
-  /* Cleans the saved plan. `income` 0 means "work it out from my entries"; `split` null means "use the suggested split". */
+  /* The yearly return assumed for SIPs when projecting goals, unless the person sets their own. */
+  const DEFAULT_RET = 10;
+  const cleanRet = (v) => { const n = Number(v); return v !== "" && v !== null && Number.isFinite(n) && n >= 0 && n <= 30 ? Math.round(n * 10) / 10 : DEFAULT_RET; };
+  /* Cleans the saved plan. `income` 0 means "work it out from my entries"; `split` null means "use the suggested split";
+     `ret` is the yearly return assumed for goal projections. */
   function cleanPlan(p) {
-    const out = { income: 0, split: null, buckets: {} };
+    const out = { income: 0, split: null, buckets: {}, ret: DEFAULT_RET };
     if (!p || typeof p !== "object") return out;
     out.income = Math.max(0, Math.min(1e12, round2(p.income)));
+    if (p.ret !== undefined) out.ret = cleanRet(p.ret);
     if (p.split && typeof p.split === "object") {
       const s = {};
       for (const b of BUCKET_IDS) { const v = Math.round(Number(p.split[b])); s[b] = v >= 0 && v <= 100 ? v : 0; }
@@ -2953,6 +2983,7 @@ button.lf-orb { cursor: pointer; }
       rate: Math.max(0, Math.min(100, Number(h.rate) || 0)),
       auto: INV_AUTO.has(type) && !!h.auto && Number(h.rate) > 0 && isDate(h.start),
       note: String(h.note || "").slice(0, 140), log,
+      goal: typeof h.goal === "string" ? h.goal.slice(0, 40) : "",
     };
   }
   /* A loan, optionally taken against one of the holdings (a loan against an FD or against mutual funds). */
@@ -3020,6 +3051,60 @@ button.lf-orb { cursor: pointer; }
     const owed = sum(loansOf().map((l) => l.outstanding));
     return { rows, invested, value, gain: round2(value - invested), pct: invested > 0 ? (value - invested) / invested : 0, monthly, byType, owed, net: round2(value - owed) };
   }
+
+  /* ---------- plan vs SIPs: is the Invest share of the plan actually set up? ---------- */
+  /* Whether a holding takes a monthly amount in month m: started by then and not matured before the month began. */
+  const sipActiveIn = (h, m) => h.monthly > 0 && !(h.start && monthOf(h.start) > m) && !(h.maturity && monthOf(h.maturity) < m);
+  /* The Invest share of the plan for a month against the SIPs and deposits set up in Invest, and what was logged. */
+  function sipGap(m, plan = planFor(m)) {
+    const rows = investOf().holdings.filter((h) => sipActiveIn(h, m)).sort((a, b) => b.monthly - a.monthly);
+    const setUp = round2(sum(rows.map((h) => h.monthly)));
+    const logged = round2(sum(investOf().holdings.flatMap((h) => h.log.filter((x) => monthOf(x.d) === m).map((x) => x.a))));
+    const target = round2(plan.amounts.invest);
+    return { target, setUp, logged, gap: round2(target - setUp), rows };
+  }
+
+  /* ---------- goal projections: where today's SIPs get each goal, and what more it needs ---------- */
+  /* A lump sum and a monthly amount after n months at a yearly rate, compounded monthly, paid at each month's end. */
+  function futureValue(now, monthly, yearlyPct, n) {
+    if (!(n > 0)) return now;
+    const r = yearlyPct / 1200;
+    if (!r) return now + monthly * n;
+    const g = Math.pow(1 + r, n);
+    return now * g + (monthly * (g - 1)) / r;
+  }
+  /* The monthly amount that grows to `amount` in n months at a yearly rate. */
+  function monthlyFor(amount, yearlyPct, n) {
+    if (!(amount > 0) || !(n > 0)) return 0;
+    const r = yearlyPct / 1200;
+    return r ? (amount * r) / (Math.pow(1 + r, n) - 1) : amount / n;
+  }
+  const goalSips = (goalId) => investOf().holdings.filter((h) => h.goal === goalId);
+  /* Where a goal is headed: money already in it, linked SIPs and deposits, and regular transfers into it. Money in the
+     goal account itself is assumed not to grow; a linked deposit grows at its own rate, any other SIP at the plan's return. */
+  function goalProjection(a, bal = balances(), today = todayISO()) {
+    const ret = planOf().ret, cur = monthOf(today);
+    const cash = Math.max(0, bal.get(a.id) || 0);
+    const sips = goalSips(a.id).map((h) => ({ h, value: holdingNow(h, today).value, monthly: sipActiveIn(h, cur) ? h.monthly : 0, rate: h.rate > 0 ? h.rate : ret }));
+    const transfers = round2(sum(state.recurring.filter((r) => r.active !== false && r.kind === "transfer" && r.to === a.id && !(r.end && r.end < today)).map((r) => r.amount * (FREQ[r.frequency] || FREQ.monthly).perMonth)));
+    const now = round2(cash + sum(sips.map((s) => s.value)));
+    const monthly = round2(transfers + sum(sips.map((s) => s.monthly)));
+    const out = { a, target: a.target, now, monthly, cash, transfers, sips, ret };
+    if (now >= a.target) return { ...out, status: "reached" };
+    if (!a.deadline) return { ...out, status: "nodate" };
+    const n = monthDiff(cur, monthOf(a.deadline));
+    if (n <= 0) return { ...out, n, status: a.deadline < today ? "past" : "due" };
+    let projected = futureValue(cash, transfers, 0, n);
+    for (const s of sips) {
+      // A deposit that matures before the goal's date stops taking money then, and keeps growing at its rate.
+      const k = s.h.maturity ? Math.max(0, Math.min(n, monthDiff(cur, monthOf(s.h.maturity)))) : n;
+      projected += futureValue(futureValue(s.value, s.monthly, s.rate, k), 0, s.rate, n - k);
+    }
+    projected = round2(projected);
+    const short = round2(a.target - projected);
+    return { ...out, n, projected, short, extra: short > 0 ? round2(monthlyFor(short, ret, n)) : 0, status: short > 0 ? "short" : "ok" };
+  }
+  const goalAccounts = () => state.accounts.filter((a) => a.type === "goal" && !a.archived && a.target > 0);
   /* ================= life planner: its data, and turning plain words into plans ================= */
   /* Everything here is worked out on this device from the words themselves. Nothing is sent anywhere. */
   const AREAS = [
@@ -4726,6 +4811,52 @@ button.lf-orb { cursor: pointer; }
     const amt = (b) => (base * plan.split[b]) / 100;
     return a.need + a.want <= amt("need") + amt("want") + 0.005 && a.save + a.invest >= amt("save") + amt("invest") - 0.005;
   }
+  /* The Invest share of the plan against the SIPs and deposits actually set up in Invest, for the month shown. */
+  function sipGapCard(plan, m, isCur) {
+    const g = sipGap(m, plan), inv = bucketById("invest");
+    const pct = g.target > 0 ? Math.max(0, Math.min(100, (g.setUp / g.target) * 100)) : g.setUp > 0 ? 100 : 0;
+    let head, tone = "";
+    if (g.target <= 0) head = g.setUp > 0 ? `Your plan puts nothing into investing, and your SIPs take ${W(g.setUp)} a month.` : "Your plan puts nothing into investing this month.";
+    else if (!g.rows.length) { head = `Your plan puts ${W(g.target)} a month into investing, and no SIPs or deposits are set up yet.`; tone = "bad"; }
+    else if (Math.abs(g.gap) < 1) { head = `Your SIPs and deposits match the ${W(g.target)} your plan puts into investing.`; tone = "good"; }
+    else if (g.gap > 0) { head = `Your SIPs and deposits are ${W(g.gap)} a month short of the ${W(g.target)} your plan puts into investing.`; tone = g.setUp / g.target >= 0.85 ? "warn" : "bad"; }
+    else { head = `Your SIPs and deposits are ${W(-g.gap)} a month more than the ${W(g.target)} your plan puts into investing.`; tone = "good"; }
+    const list = g.rows.length ? `<ul class="inv-up">${g.rows.slice(0, 8).map((h) => `<li><span><b>${esc(h.name)}</b><small>${esc(INV_TYPES[h.type].label)}${h.day ? ` · on the ${esc(ordinal(h.day))}` : ""}</small></span><b>${esc(W(h.monthly))}</b></li>`).join("")}</ul>` : "";
+    const logLine = g.setUp > 0 ? `<p class="hint">${isCur ? "So far this month you've" : `In ${esc(fMonthName(m))} you`} logged ${esc(W(g.logged))} of the ${esc(W(g.setUp))} set up.</p>` : "";
+    return `<section class="card span2 sip-gap"><div class="card-head split"><div><h2>Plan vs your SIPs</h2><p>The ${plan.split.invest}% Invest share of your plan, against the monthly SIPs and deposits in Invest.</p></div><button type="button" class="btn small" data-act="inv-add">${svg("plus")}Add a SIP</button></div>
+      <div class="plan-amts"><span><small>Plan says</small><b>${esc(W(g.target))}</b></span><span class="gap-mid"><small>Your SIPs and deposits</small><b>${esc(W(g.setUp))}</b></span><span><small>${g.gap > 0 ? "Gap" : "Over plan"}</small><b class="${tone === "good" ? "good" : g.gap >= 1 ? "bad" : ""}">${esc(W(Math.abs(g.gap)))}</b></span></div>
+      <span class="meter ${tone}" style="--c:${inv.color}" role="img" aria-label="${esc(`${Math.round(pct)}% of the planned ${W(g.target)}`)}"><i style="width:${pct}%"></i></span>
+      <p class="plan-note ${tone}">${esc(head)}</p>${list}${logLine}</section>`;
+  }
+  /* Each savings goal: where what's in it and the SIPs linked to it get it by its date, and what more a month it needs. */
+  function goalsCard() {
+    const goals = goalAccounts(), bal = balances(), ret = planOf().ret;
+    const row = (p) => {
+      const a = p.a, by = a.deadline ? fMonth(monthOf(a.deadline)) : "";
+      let line, pill, tone = "", fill = p.target > 0 ? (p.now / p.target) * 100 : 0;
+      if (p.status === "reached") { line = "Reached. Nicely done."; pill = `<span class="pill ok">Reached</span>`; tone = "good"; }
+      else if (p.status === "nodate") { line = `${W(p.target - p.now)} to go. Add a target date to see where you're headed.`; pill = `<span class="pill paused">No date</span>`; }
+      else if (p.status === "past" || p.status === "due") { line = `${W(p.target - p.now)} to go, and the date you set ${p.status === "past" ? "has passed" : "is this month"}.`; pill = `<span class="pill overdue">${p.status === "past" ? "Date passed" : "Due now"}</span>`; tone = "bad"; }
+      else {
+        fill = (p.projected / p.target) * 100;
+        const pace = p.monthly > 0 ? `At ${W(p.monthly)} a month you'd have about ${W(p.projected)} by ${by}` : `With nothing going in each month you'd have about ${W(p.projected)} by ${by}`;
+        if (p.status === "ok") { line = `${pace}, enough for the ${W(p.target)} target.`; pill = `<span class="pill ok">On track</span>`; tone = "good"; }
+        else { line = `${pace}, ${W(p.short)} short. Put in about ${W(p.extra)} more a month to get there.`; pill = `<span class="pill soon">${esc(`${W(p.extra)} a month more`)}</span>`; tone = "warn"; }
+      }
+      const parts = [];
+      if (p.cash > 0) parts.push(`${W(p.cash)} in the goal`);
+      for (const s of p.sips) parts.push(`${s.h.name}${s.monthly > 0 ? ` ${W(s.monthly)} a month` : ""}`);
+      if (p.transfers > 0) parts.push(`${W(p.transfers)} a month moved in`);
+      return `<li class="proj"><button type="button" class="proj-main" data-act="edit-acct" data-id="${esc(a.id)}" aria-label="${esc(`${a.name}: ${line} Edit goal`)}">
+        <span class="proj-top"><span class="ico" style="--c:${acctColor(a)}">${svg("target")}</span><span class="min0"><b>${esc(a.name)}</b><small>${esc(`${W(p.now)} of ${W(p.target)}${by ? ` · by ${by}` : ""}`)}</small></span>${pill}</span>
+        <span class="meter ${tone}" role="img" aria-label="${esc(`${Math.round(Math.min(100, fill))}% of the target`)}"><i style="width:${Math.max(0, Math.min(100, fill))}%"></i></span>
+        <span class="plan-note">${esc(line)}</span>${parts.length ? `<small class="proj-from">${esc(parts.join(" · "))}</small>` : ""}</button></li>`;
+    };
+    const unlinked = investOf().holdings.some((h) => h.monthly > 0 && !goals.some((a) => a.id === h.goal));
+    return `<section class="card span2 goal-proj"><div class="card-head split"><div><h2>Your goals</h2><p>Where what's in each goal and the SIPs linked to it get you by its date, and what more a month it would take.</p></div><button type="button" class="btn small" data-act="add-goal">${svg("plus")}Add goal</button></div>
+      ${goals.length ? `<ul class="proj-list">${goals.map((a) => row(goalProjection(a, bal))).join("")}</ul>` : `<p class="hint">Add a savings goal with a target and a date, then link SIPs to it in Invest to see where you're headed.</p>`}
+      <p class="hint">Linked SIPs are assumed to grow ${esc(String(ret))}% a year (change it in Edit plan), deposits at their own rate, and money kept in a goal doesn't grow.${goals.length && unlinked ? " Link a SIP to a goal when you edit it in Invest." : ""} Estimates, not financial advice.</p></section>`;
+  }
   function renderPlan() {
     const t = todayISO(), m = monthOf(ui.anchor), isCur = m === monthOf(t);
     const plan = planFor(m), act = planActuals(m), inc = plan.income;
@@ -4761,6 +4892,8 @@ button.lf-orb { cursor: pointer; }
           <div class="plan-grid">${PLAN_BUCKETS.map((b) => planBucketCard(b, plan, act, isCur)).join("")}</div>
           ${act.income > 0 && Math.abs(act.income - inc.amount) >= 1 && inc.how !== "month" ? `<p class="hint">${esc(W(act.income))} came in ${isCur ? "so far this month" : `in ${fMonthName(m)}`}. Planned amounts use ${esc(W(inc.amount))}.</p>` : ""}
           ${budgetLine}</section>
+        ${sipGapCard(plan, m, isCur)}
+        ${goalsCard()}
         <section class="card"><div class="card-head"><h2>Why this split</h2><p>${plan.custom ? `The suggested split would be ${esc(sugText)} for needs, wants, saving and investing.` : "How it was worked out."}</p></div>
           <ul class="plan-why">${sug.why.map((w) => `<li>${esc(w)}</li>`).join("")}</ul>
           ${plan.custom ? `<button type="button" class="btn small" data-act="plan-suggested">Use the suggested split</button>` : ""}
@@ -4794,6 +4927,7 @@ button.lf-orb { cursor: pointer; }
       title: "Your money plan",
       body: `<p class="sheet-intro">Set your monthly take-home and how to split it. Spending counts towards needs or wants by category; money moved into savings, goals and investment accounts counts as saved or invested.</p>
         <label class="field"><span class="lab">Monthly take-home <span class="opt-lab">(after tax)</span></span><input class="input" id="pl-income" inputmode="decimal" autocomplete="off" value="${p.income ? esc(String(p.income)) : ""}" placeholder="${auto.amount > 0 ? esc(`Leave empty to use ${W(auto.amount)}`) : "e.g. 50000"}" aria-describedby="pl-income-hint e-pl-income"><span class="hint" id="pl-income-hint">${auto.amount > 0 ? esc(`Empty uses ${auto.how === "avg" ? `your average income over the last ${plural(auto.n, "month")}` : "this month's income"}.`) : "Or leave it empty and log your salary as income."}</span><span class="err" id="e-pl-income" hidden></span></label>
+        <label class="field"><span class="lab">Assumed yearly return on SIPs <span class="opt-lab">(for goal projections)</span></span><span class="pct-in"><input class="input" id="pl-ret" inputmode="decimal" autocomplete="off" value="${esc(String(p.ret ?? DEFAULT_RET))}" aria-describedby="e-pl-ret"><span>%</span></span><span class="err" id="e-pl-ret" hidden></span></label>
         <div class="field"><span class="lab">Start from</span><div class="typepick plan-presets" role="group" aria-label="Start from">${presetBtn("suggested", "Suggested", sug)}${Object.entries(PLAN_PRESETS).map(([k, x]) => presetBtn(k, x.name, x.split)).join("")}</div></div>
         <div class="plan-inputs">${PLAN_BUCKETS.map((b) => `<label class="field"><span class="lab"><i class="dot" style="background:${b.color}"></i>${esc(b.name)}</span><span class="pct-in"><input class="input" id="pl-${b.id}" data-split="${b.id}" inputmode="numeric" autocomplete="off" value="${start[b.id]}" aria-label="${esc(b.name)} percent"><span>%</span></span></label>`).join("")}</div>
         <p class="hint" id="pl-total" aria-live="polite"></p><span class="err" id="e-pl-split" hidden></span>
@@ -4825,6 +4959,8 @@ button.lf-orb { cursor: pointer; }
         const raw = val("pl-income");
         const income = raw ? parseAmount(raw) : 0;
         if (raw && !(income > 0)) { showErr("e-pl-income", "Enter an amount, or leave it empty."); return stop("pl-income"); }
+        const retRaw = val("pl-ret").replace(",", "."), ret = retRaw === "" ? DEFAULT_RET : Number(retRaw);
+        if (!(ret >= 0 && ret <= 30)) { showErr("e-pl-ret", "Use a yearly return from 0 to 30%."); return stop("pl-ret"); }
         const split = {};
         for (const b of BUCKET_IDS) {
           const v = Number(val(`pl-${b}`) || 0);
@@ -4834,7 +4970,7 @@ button.lf-orb { cursor: pointer; }
         if (BUCKET_IDS.reduce((s, b) => s + split[b], 0) !== 100) { showErr("e-pl-split", "The four parts need to add up to 100%."); return stop("pl-need"); }
         const buckets = {};
         for (const el of $$("#sheet-body [data-cat]")) { const def = NEED_CATS.has(el.dataset.cat) ? "need" : "want"; if (el.value !== def) buckets[el.dataset.cat] = el.value; }
-        state.settings.plan = cleanPlan({ income, split: useSuggested ? null : split, buckets });
+        state.settings.plan = cleanPlan({ income, split: useSuggested ? null : split, buckets, ret });
         commit(); toast("Plan saved");
       },
     });
@@ -4861,6 +4997,8 @@ button.lf-orb { cursor: pointer; }
       if (h.rate > 0) bits.push(`${h.rate}%`);
       if (h.maturity) bits.push(`${h.maturity < t ? "Matured" : "Matures"} ${fDate(h.maturity)}`);
       if (loansOf().some((l) => l.against === h.id && l.outstanding > 0)) bits.push("Pledged for a loan");
+      const goal = h.goal && state.accounts.find((a) => a.id === h.goal && a.type === "goal");
+      if (goal) bits.push(`For ${goal.name}`);
       return `<div class="inv-row" style="--c:${T.color}">
         <button type="button" class="inv-main" data-act="inv-edit" data-id="${esc(h.id)}"><span class="ico" style="--c:${T.color}">${svg("trend")}</span>
           <span class="min0"><b>${esc(h.name)}</b><small>${esc(bits.join(" · "))}</small></span></button>
@@ -4878,7 +5016,7 @@ button.lf-orb { cursor: pointer; }
           ${allocBar}<div class="inv-list">${list.map(holdingRow).join("")}</div></section>
         <section class="card span2"><div class="card-head"><h2>Coming up</h2><p>SIPs due and deposits maturing in the next three months.</p></div>
           ${due.length || maturing.length ? `<ul class="inv-up">${due.slice(0, 6).map((r) => `<li><span><b>${esc(r.h.name)}</b><small>SIP ${esc(fDate(r.next))}${r.next <= t ? " · due" : ""}</small></span><b>${esc(W(r.h.monthly))}</b></li>`).join("")}${maturing.map((r) => `<li><span><b>${esc(r.h.name)}</b><small>Matures ${esc(fDate(r.h.maturity))}</small></span><b>${esc(W(r.value))}</b></li>`).join("")}</ul>` : `<p class="hint">Nothing due soon.</p>`}
-          ${planInv > 0 ? `<p class="hint">Your plan puts ${esc(W(planInv))} a month into investing. Your regular contributions add up to ${esc(W(pf.monthly))}${pf.monthly + 1 < planInv ? `, ${esc(W(planInv - pf.monthly))} short` : ""}.</p>` : ""}</section>
+          ${planInv > 0 ? (() => { const g = sipGap(monthOf(t), plan); return `<p class="hint">Your plan puts ${esc(W(g.target))} a month into investing. Your SIPs and deposits add up to ${esc(W(g.setUp))}${g.gap >= 1 ? `, ${esc(W(g.gap))} short` : ""}. <a class="linkish" href="#plan">See the plan</a></p>`; })() : ""}</section>
       </div>`;
 
     $("#view-invest").innerHTML = `<div class="wrap view-body">
@@ -4965,7 +5103,8 @@ button.lf-orb { cursor: pointer; }
 
   /* ---------- adding and editing a holding ---------- */
   function holdingForm(h = null) {
-    const d = h || { name: "", type: "mf", invested: 0, value: 0, monthly: 0, day: 0, start: "", maturity: "", rate: 0, auto: false, note: "" };
+    const d = h || { name: "", type: "mf", invested: 0, value: 0, monthly: 0, day: 0, start: "", maturity: "", rate: 0, auto: false, note: "", goal: "" };
+    const goalOpts = state.accounts.filter((a) => a.type === "goal" && (!a.archived || a.id === d.goal)).map((a) => [a.id, a.name]);
     const num = (v) => (v ? esc(String(v)) : "");
     const inp = (id, label, v, ph, extra = "") => `<label class="field"><span class="lab">${label}</span><input class="input" id="${id}" value="${v}" placeholder="${esc(ph)}" autocomplete="off"${extra}></label>`;
     openSheet({
@@ -4977,6 +5116,7 @@ button.lf-orb { cursor: pointer; }
         <div class="grid2">${inp("iv-start", "Started", esc(d.start), "", ' type="date"')}${inp("iv-maturity", "Matures <span class=\"opt-lab\">(optional)</span>", esc(d.maturity), "", ' type="date"')}</div>
         ${inp("iv-rate", "Interest rate % a year <span class=\"opt-lab\">(deposits)</span>", num(d.rate), "e.g. 7.1", ' inputmode="decimal"')}
         <label class="check"><input type="checkbox" id="iv-auto"${d.auto ? " checked" : ""}><span>Work out the value from the rate <small>For fixed and recurring deposits with a start date and rate. Compounded quarterly.</small></span></label>
+        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Plan page.</span></label>` : ""}
         ${inp("iv-note", "Note <span class=\"opt-lab\">(optional)</span>", esc(d.note), "e.g. Folio 1234, goal: house")}
         <span class="err" id="e-iv" hidden></span>`,
       foot: h ? FOOT_EDIT() : FOOT_ADD("Add"),
@@ -4986,7 +5126,7 @@ button.lf-orb { cursor: pointer; }
         if (!name) { showErr("e-iv-name", "Give it a name."); return stop("iv-name"); }
         const amt = (id) => { const r = val(id); return r ? parseAmount(r) : 0; };
         const invested = amt("iv-invested"), value = val("iv-value") ? amt("iv-value") : invested;
-        const c = cleanHolding({ ...(h || {}), id: h ? h.id : uid(), name, type: val("iv-type"), invested, value, monthly: amt("iv-monthly"), day: val("iv-day"), start: val("iv-start"), maturity: val("iv-maturity"), rate: Number(val("iv-rate").replace(",", ".")) || 0, auto: $("#iv-auto").checked, note: val("iv-note"), log: h ? h.log : [] });
+        const c = cleanHolding({ ...(h || {}), id: h ? h.id : uid(), name, type: val("iv-type"), invested, value, monthly: amt("iv-monthly"), day: val("iv-day"), start: val("iv-start"), maturity: val("iv-maturity"), rate: Number(val("iv-rate").replace(",", ".")) || 0, auto: $("#iv-auto").checked, note: val("iv-note"), goal: $("#iv-goal") ? val("iv-goal") : d.goal || "", log: h ? h.log : [] });
         if ($("#iv-auto").checked && !c.auto) { showErr("e-iv", "Working out the value needs a deposit type, a start date and a rate."); return false; }
         const all = investOf().holdings;
         if (h) all[all.findIndex((x) => x.id === h.id)] = c; else all.push(c);
