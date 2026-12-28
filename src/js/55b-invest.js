@@ -173,7 +173,7 @@
         <div class="grid2">${inp("iv-start", "Started", esc(d.start), "", ' type="date"')}${inp("iv-maturity", "Matures <span class=\"opt-lab\">(optional)</span>", esc(d.maturity), "", ' type="date"')}</div>
         ${inp("iv-rate", "Interest rate % a year <span class=\"opt-lab\">(deposits)</span>", num(d.rate), "e.g. 7.1", ' inputmode="decimal"')}
         <label class="check"><input type="checkbox" id="iv-auto"${d.auto ? " checked" : ""}><span>Work out the value from the rate <small>For fixed and recurring deposits with a start date and rate. Compounded quarterly.</small></span></label>
-        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Plan page.</span></label>` : ""}
+        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Budgets page.</span></label>` : ""}
         ${inp("iv-note", "Note <span class=\"opt-lab\">(optional)</span>", esc(d.note), "e.g. Folio 1234, goal: house")}
         <span class="err" id="e-iv" hidden></span>`,
       foot: h ? FOOT_EDIT() : FOOT_ADD("Add"),

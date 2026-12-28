@@ -220,6 +220,8 @@
     return acct.fresh ? theirs : mine;
   }
   const docsNow = () => (state.sample ? {} : docsOf(state));
+  /* One of a set of documents, the way this version writes it. A setting that came with an update then never looks like a change. */
+  const asNow = (docs, name) => { const s = docs[name] && stateFromDocs({ meta: docs.meta, life: docs.life, [name]: docs[name] }); return (s && docsOf(s)[name]) || docs[name]; };
   const changed = (docs) => [...new Set([...Object.keys(docs), ...Object.values(acct.base).map((b) => b.name)])]
     .map((name) => ({ name, was: acct.base[acct.names.get(name)], text: JSON.stringify(docs[name] || emptyDoc(name)) }))
     .filter((d) => (d.was ? d.was.text !== d.text : docs[d.name]));
@@ -263,11 +265,15 @@
         const before = { ...acct.base }, later = news.length > 0 && !now && midway();
         for (const [id, rev] of stored) acct.base[id] = { ...sent[id], rev };
         if (news.length && !later) {
-          const docs = docsNow();
+          const docs = docsNow(), mine = { ...docs }; let was, theirs;
           for (const d of news) {
-            const was = before[d.id];
-            if (was && d.rev < was.rev) unsynced = true; // the server went back in time: this device's version goes up again
-            else docs[d.name] = unsynced ? merge3(was && JSON.parse(was.text), docs[d.name], d.doc) : d.doc;
+            if (d.rev < before[d.id]?.rev) unsynced = true; // the server went back in time: this device's version goes up again
+            else if (!unsynced) docs[d.name] = d.doc;
+            else {
+              was ||= Object.fromEntries(Object.values(before).map((b) => [b.name, JSON.parse(b.text)]));
+              theirs ||= { ...was, ...Object.fromEntries(news.map((n) => [n.name, n.doc])) };
+              docs[d.name] = merge3(asNow(was, d.name), asNow(mine, d.name), asNow(theirs, d.name));
+            }
             acct.base[d.id] = { name: d.name, rev: d.rev, text: JSON.stringify(d.doc) };
             acct.names.set(d.name, d.id);
           }

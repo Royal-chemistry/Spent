@@ -1037,7 +1037,7 @@ a.data-row:hover { background: var(--bg-hover); }
 .inv-nums .good { color: var(--good); }
 .inv-nums .bad { color: var(--bad); }
 .inv-btns { display: flex; gap: 6px; justify-content: flex-end; }
-@media (max-width: 640px) { .inv-row { grid-template-columns: minmax(0, 1fr) auto; } .inv-btns { grid-column: 1 / -1; justify-content: flex-start; padding-left: 48px; } }
+@media (max-width: 640px) { .inv-row { grid-template-columns: minmax(0, 1fr) auto; } .inv-btns { grid-column: 1 / -1; flex-wrap: wrap; justify-content: flex-start; padding-left: 48px; } }
 .inv-up { list-style: none; margin: 0; padding: 0; display: grid; }
 .inv-up li { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line); font-variant-numeric: tabular-nums; }
 .inv-up li:last-child { border-bottom: 0; }
@@ -1116,12 +1116,12 @@ a.data-row:hover { background: var(--bg-hover); }
 .proj-top .ico { width: 34px; height: 34px; border-radius: 10px; flex: none; }
 .proj-top .min0 { flex: 1; }
 .proj-top b { display: block; font-size: 15px; }
-.proj-top small { display: block; font-size: 12px; color: var(--fg-3); font-variant-numeric: tabular-nums; }
+.proj-top small { display: block; font-size: 12px; color: var(--fg-2); font-variant-numeric: tabular-nums; }
 .proj-top .pill { flex: none; }
 .proj .meter.good i { background: var(--good); }
 .proj .meter.warn i { background: var(--warn); }
 .proj .meter.bad i { background: var(--bad); }
-.proj-from { font-size: 12px; color: var(--fg-3); line-height: 1.4; }
+.proj-from { font-size: 12px; color: var(--fg-2); line-height: 1.4; }
 .lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
 @media (max-width: 560px) { .lc-grid { grid-template-columns: minmax(0, 1fr); } }
 /* ================= money: calm cards, big numbers, plain words ================= */
@@ -1647,7 +1647,7 @@ button.lf-orb { cursor: pointer; }
    One quiet language everywhere: rows light up, buttons and cards rise a little, round ones grow, arrows nudge on.
    Only opacity, transforms and small areas of colour change, so nothing has to be laid out again. A finger never sets these off. */
 @media (hover: hover) and (pointer: fine) {
-  .btn, .btn-add, .icon-btn, .chip, .alert-chip, .lf-round, .lf-tips button, .lf-tick, .ticks .tick, .lf-send, .lf-wd, .lf-arrow, .lf-dotsb, .lf-addb, .lf-cups button, .lf-ev, .lf-mt button, .lf-streak, .lf-gbar, .seg button, .parts a, .lf-menu a, .set-nav button, .sub-chip, .cal-day, .insight, .goal, .lf-notes .lf-card, .skin, .scene-more, .lf-logo i, .rrow, .prow, .tbl summary, .lf-ask summary, .menu button, .cat-chip button, .hbar, .toast button { transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s, transform .22s cubic-bezier(.2, .8, .2, 1); }
+  .btn, .btn-add, .icon-btn, .chip, .alert-chip, .lf-round, .lf-tips button, .lf-tick, .ticks .tick, .lf-send, .lf-wd, .lf-arrow, .lf-dotsb, .lf-addb, .lf-cups button, .lf-ev, .lf-mt button, .lf-streak, .lf-gbar, .seg button, .parts a, .lf-menu a, .set-nav button, .sub-chip, .cal-day, .insight, .goal, .proj-main, .lf-notes .lf-card, .skin, .scene-more, .lf-logo i, .rrow, .prow, .tbl summary, .lf-ask summary, .menu button, .cat-chip button, .hbar, .toast button { transition: background-color .18s, border-color .18s, color .18s, box-shadow .18s, transform .22s cubic-bezier(.2, .8, .2, 1); }
 
   /* a line of a list: a soft light behind all of it */
   .lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary { position: relative; isolation: isolate; }
@@ -1659,12 +1659,12 @@ button.lf-orb { cursor: pointer; }
 
   /* coloured and faint words stay as easy to read on the lighter ground */
   :root { --bad-0: var(--bad); --warn-0: var(--warn); --good-0: var(--good); --bad-on: color-mix(in srgb, var(--bad) 58%, var(--fg)); --warn-on: color-mix(in srgb, var(--warn) 58%, var(--fg)); --good-on: color-mix(in srgb, var(--good) 58%, var(--fg)); }
-  :is(.item, .hbar, .prow, .rrow, .ticks li, .mini-b button, .mini-l button, .score-row, .data-row, .lf-item, .lf-goal, .lf-rows li, .lf-mt button, .sub-chip, button.insight):hover { --bad: var(--bad-on); --warn: var(--warn-on); --good: var(--good-on); --fg-3: var(--fg-2); }
+  :is(.item, .hbar, .prow, .rrow, .ticks li, .mini-b button, .mini-l button, .score-row, .data-row, .lf-item, .lf-goal, .lf-rows li, .lf-mt button, .sub-chip, button.insight, .proj-main):hover { --bad: var(--bad-on); --warn: var(--warn-on); --good: var(--good-on); --fg-3: var(--fg-2); }
   :hover > .meter { --bad: var(--bad-0); --warn: var(--warn-0); --good: var(--good-0); } :is(.prow, .mini-b button):hover :is(.avatar, .meter) { background: color-mix(in srgb, var(--fg) 14%, transparent); }
 
   /* buttons, chips and links */
   .chip:not([aria-pressed="true"]):hover, .seg button:not([aria-pressed="true"]):hover, .parts a:not([aria-current]):hover, .lf-streak:hover, .lf-times label:hover input { background-color: var(--bg-hover); color: var(--fg); }
-  .chip:not([aria-pressed="true"]):hover, .alert-chip:hover, .lf-tips button:hover, .goal:hover, .lf-mt button:hover, .lf-notes .lf-card:hover, .lf-addb:hover { border-color: color-mix(in srgb, var(--fg) 42%, transparent); }
+  .chip:not([aria-pressed="true"]):hover, .alert-chip:hover, .lf-tips button:hover, .goal:hover, .proj-main:hover, .lf-mt button:hover, .lf-notes .lf-card:hover, .lf-addb:hover { border-color: color-mix(in srgb, var(--fg) 42%, transparent); }
   .lf-streak:hover, .alert-chip:hover { box-shadow: 0 0 0 3px var(--bg-hover); }
   .linkish:hover, .toast button:hover, .sheet-body a:not(.data-row):hover { text-decoration-thickness: 2px; }
   .tbl summary:hover, .lf-logo:hover i { color: var(--fg); } .lf-ask summary:hover { color: var(--accent); }
@@ -1682,7 +1682,7 @@ button.lf-orb { cursor: pointer; }
     :is(.lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary)::before { transform: scale(.985, .9); }
     :is(.lf-item, .lf-goal, .lf-check, .lf-rows li, .ticks li, .safe-sum summary, .set-part summary):hover::before { transform: none; }
     :is(.btn, .btn-add, .chip, .alert-chip, .lf-tips button, .lf-ev, .sub-chip):not(:disabled):hover { transform: translateY(-1px); }
-    :is(.lf-wd:not([aria-pressed="true"]), .lf-mt button, .goal:hover, .lf-notes .lf-card, .cal-day, button.insight, .skin):hover { transform: translateY(-2px); }
+    :is(.lf-wd:not([aria-pressed="true"]), .lf-mt button, .goal:hover, .proj-main, .lf-notes .lf-card, .cal-day, button.insight, .skin):hover { transform: translateY(-2px); }
     :is(.icon-btn, .lf-round, .lf-send, .scene-more):not(:disabled):hover { transform: scale(1.07); }
     :is(.lf-tick, .ticks .tick):hover, .lf-check:hover .lf-tick, .lf-cups button:hover { transform: scale(1.12); }
     .lf-orb { transition: scale .35s cubic-bezier(.2, .8, .2, 1); } button.lf-orb:hover { scale: 1.07; }
@@ -4787,6 +4787,8 @@ button.lf-orb { cursor: pointer; }
     return acct.fresh ? theirs : mine;
   }
   const docsNow = () => (state.sample ? {} : docsOf(state));
+  /* One of a set of documents, the way this version writes it. A setting that came with an update then never looks like a change. */
+  const asNow = (docs, name) => { const s = docs[name] && stateFromDocs({ meta: docs.meta, life: docs.life, [name]: docs[name] }); return (s && docsOf(s)[name]) || docs[name]; };
   const changed = (docs) => [...new Set([...Object.keys(docs), ...Object.values(acct.base).map((b) => b.name)])]
     .map((name) => ({ name, was: acct.base[acct.names.get(name)], text: JSON.stringify(docs[name] || emptyDoc(name)) }))
     .filter((d) => (d.was ? d.was.text !== d.text : docs[d.name]));
@@ -4830,11 +4832,15 @@ button.lf-orb { cursor: pointer; }
         const before = { ...acct.base }, later = news.length > 0 && !now && midway();
         for (const [id, rev] of stored) acct.base[id] = { ...sent[id], rev };
         if (news.length && !later) {
-          const docs = docsNow();
+          const docs = docsNow(), mine = { ...docs }; let was, theirs;
           for (const d of news) {
-            const was = before[d.id];
-            if (was && d.rev < was.rev) unsynced = true; // the server went back in time: this device's version goes up again
-            else docs[d.name] = unsynced ? merge3(was && JSON.parse(was.text), docs[d.name], d.doc) : d.doc;
+            if (d.rev < before[d.id]?.rev) unsynced = true; // the server went back in time: this device's version goes up again
+            else if (!unsynced) docs[d.name] = d.doc;
+            else {
+              was ||= Object.fromEntries(Object.values(before).map((b) => [b.name, JSON.parse(b.text)]));
+              theirs ||= { ...was, ...Object.fromEntries(news.map((n) => [n.name, n.doc])) };
+              docs[d.name] = merge3(asNow(was, d.name), asNow(mine, d.name), asNow(theirs, d.name));
+            }
             acct.base[d.id] = { name: d.name, rev: d.rev, text: JSON.stringify(d.doc) };
             acct.names.set(d.name, d.id);
           }
@@ -6218,7 +6224,7 @@ button.lf-orb { cursor: pointer; }
         <div class="grid2">${inp("iv-start", "Started", esc(d.start), "", ' type="date"')}${inp("iv-maturity", "Matures <span class=\"opt-lab\">(optional)</span>", esc(d.maturity), "", ' type="date"')}</div>
         ${inp("iv-rate", "Interest rate % a year <span class=\"opt-lab\">(deposits)</span>", num(d.rate), "e.g. 7.1", ' inputmode="decimal"')}
         <label class="check"><input type="checkbox" id="iv-auto"${d.auto ? " checked" : ""}><span>Work out the value from the rate <small>For fixed and recurring deposits with a start date and rate. Compounded quarterly.</small></span></label>
-        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Plan page.</span></label>` : ""}
+        ${goalOpts.length ? `<label class="field"><span class="lab">Saving for <span class="opt-lab">(optional)</span></span>${select("iv-goal", [["", "No particular goal"], ...goalOpts], goalOpts.some(([id]) => id === d.goal) ? d.goal : "")}<span class="hint">Linked SIPs count towards the goal's projection on the Budgets page.</span></label>` : ""}
         ${inp("iv-note", "Note <span class=\"opt-lab\">(optional)</span>", esc(d.note), "e.g. Folio 1234, goal: house")}
         <span class="err" id="e-iv" hidden></span>`,
       foot: h ? FOOT_EDIT() : FOOT_ADD("Add"),
