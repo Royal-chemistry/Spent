@@ -149,3 +149,28 @@
     return { ...out, n, projected, short, extra: short > 0 ? round2(monthlyFor(short, ret, n)) : 0, status: short > 0 ? "short" : "ok" };
   }
   const goalAccounts = () => state.accounts.filter((a) => a.type === "goal" && !a.archived && a.target > 0);
+
+  /* ---------- loan payoff: when a loan ends at its payment, and whether to prepay or invest ---------- */
+  /* Month by month at the loan's rate: how many payments are left, the interest they carry and the month it ends.
+     `extra` is a one-off prepayment made now. A payment that doesn't cover the interest never pays it off. */
+  function loanSchedule(l, extra = 0, cur = monthOf(todayISO())) {
+    let bal = Math.max(0, l.outstanding - extra);
+    const r = l.rate / 1200, emi = l.emi, pays = [];
+    if (bal <= 0) return { months: 0, interest: 0, ends: cur, ok: true, pays };
+    if (!(emi > 0) || emi <= bal * r) return { months: Infinity, interest: Infinity, ends: "", ok: false, pays };
+    let interest = 0;
+    while (bal > 0.005 && pays.length < 1200) { const i = bal * r, pay = Math.min(emi, bal + i); interest += i; bal = bal + i - pay; pays.push(pay); }
+    return { months: pays.length, interest: round2(interest), ends: addMonths(cur, pays.length), ok: true, pays };
+  }
+  /* Putting `amount` towards the loan now against putting it in a SIP at `ret`, both judged on the date the loan would
+     have ended anyway. Prepaying saves interest and frees the payment sooner; those freed payments are then invested
+     at the same return. */
+  function prepayVsInvest(l, amount, ret) {
+    const base = loanSchedule(l), pre = loanSchedule(l, amount);
+    if (!base.ok || !pre.ok || !(amount > 0)) return null;
+    const n = base.months, r = ret / 1200;
+    // Each month, whatever the prepaid loan no longer takes goes into the SIP, and grows until the original end.
+    let prepayPath = 0;
+    for (let k = 0; k < n; k++) prepayPath += ((base.pays[k] || 0) - (pre.pays[k] || 0)) * Math.pow(1 + r, n - k - 1);
+    return { base, pre, n, freed: n - pre.months, saved: round2(base.interest - pre.interest), investPath: round2(futureValue(amount, 0, ret, n)), prepayPath: round2(prepayPath), get diff() { return round2(this.prepayPath - this.investPath); }, amount, ret };
+  }

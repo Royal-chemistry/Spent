@@ -431,3 +431,14 @@ a.data-row:hover { background: var(--bg-hover); }
 .proj .meter.warn i { background: var(--warn); }
 .proj .meter.bad i { background: var(--bad); }
 .proj-from { font-size: 12px; color: var(--fg-3); line-height: 1.4; }
+.flow { display: grid; gap: 12px; align-content: start; }
+.flow .plan-amts b.good, .flow-list b.good { color: var(--good); }
+.flow .plan-amts b.bad { color: var(--bad); }
+.flow-chart { display: block; width: 100%; height: 90px; }
+.flow-chart polyline { stroke: var(--fg); }
+.flow-chart circle { fill: var(--warn); }
+.flow-chart .flow-zero { stroke: var(--bad); stroke-dasharray: 4 4; opacity: .6; }
+.flow-axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--fg-3); margin-top: -6px; }
+.lc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 10px; }
+@media (max-width: 560px) { .lc-grid { grid-template-columns: minmax(0, 1fr); } }
+.flow-wrap { margin-top: 14px; }
