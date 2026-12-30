@@ -1,5 +1,5 @@
 /* Kaizen's service worker: keeps the app working offline, and shows reminders where the browser allows it while closed. */
-const VERSION = "spent-16c5191e52";
+const VERSION = "spent-8ec887d2ea";
 const SHELL = ["./", "index.html", "manifest.webmanifest", "icons/icon-192.png", "icons/icon-512.png", "icons/maskable-512.png", "icons/apple-touch-icon.png"];
 const RUNTIME = "spent-runtime", DATA = "spent-data";
 

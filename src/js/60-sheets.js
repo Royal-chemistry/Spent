@@ -413,6 +413,7 @@
             ? `<label class="field"><span class="lab">Target</span><input class="input" id="a-target" inputmode="decimal" placeholder="0" value="${v.target ? esc(String(v.target)) : ""}" autocomplete="off" aria-describedby="e-atarget"><span class="err" id="e-atarget" hidden></span></label>
                <label class="field"><span class="lab">Target date <span class="opt-lab">(optional)</span></span><input class="input" type="date" id="a-deadline" value="${esc(v.deadline)}"></label>`
             : `<label class="field"><span class="lab">Type</span>${select("a-type", Object.entries(ACCT).filter(([k]) => k !== "goal").map(([k, a]) => [k, a.label]), v.type)}</label>`}
+          ${item ? `<label class="field"><span class="lab">${isGoal ? "Saved now" : "Current balance"}</span><input class="input" id="a-current" inputmode="decimal" value="${esc(String(round2(bal)))}" autocomplete="off" aria-describedby="h-current"><span class="hint" id="h-current">${isGoal ? "What's in it today. Spent adjusts the starting amount to match." : "What it holds today, from your bank app or statement. Spent adjusts the starting balance to match. For a card you owe on, use a minus sign."}</span></label>` : ""}
           <label class="field"><span class="lab">${isGoal ? "Already saved" : "Starting balance"}</span><input class="input" id="a-opening" inputmode="decimal" placeholder="0" value="${v.opening ? esc(String(v.opening)) : ""}" autocomplete="off" aria-describedby="h-opening"><span class="hint" id="h-opening">${isGoal ? "What you had put aside before tracking it here." : "What it held before your first entry here. For money you owe on a card, enter it with a minus sign."}</span></label>
         </div>
         ${isGoal ? "" : `<div class="grid2" id="a-card"${v.type === "card" ? "" : " hidden"}>
@@ -429,6 +430,8 @@
         if (!name) return stop("a-name");
         if (isGoal && !(target > 0)) return stop("a-target");
         const data = { name: name.slice(0, 32), type: isGoal ? "goal" : ACCT[val("a-type")] ? val("a-type") : "bank", opening: parseSigned(val("a-opening")), target, deadline: isGoal && isDate(val("a-deadline")) ? val("a-deadline") : "" };
+        /* A changed current balance wins: the starting balance shifts so today's balance comes out as entered. */
+        if (item && $("#a-current") && val("a-current") !== "") { const want = parseSigned(val("a-current")); if (Number.isFinite(want) && Math.abs(want - bal) > 0.004) data.opening = round2((item.opening || 0) + (want - bal)); }
         if (data.type === "card") Object.assign(data, { apr: Math.max(0, Math.min(100, Number(val("a-apr").replace(",", ".")) || 0)), pay: parseAmount(val("a-pay")) });
         if (item) {
           const a = state.accounts.find((x) => x.id === item.id);
