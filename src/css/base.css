@@ -99,7 +99,7 @@ svg { flex: none; }
 .topbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 40; border-bottom: 1px solid transparent; transition: background-color .3s, border-color .3s; }
 .topbar::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 78%, transparent), transparent); transition: opacity .3s; }
 /* Bars that stay on top are solid: blurring what moves behind them would have to be done again for every frame. */
-.topbar.scrolled { background: linear-gradient(var(--glass), var(--glass)) var(--mist-a, var(--bg)); border-bottom-color: var(--line); }
+.topbar.scrolled { background: color-mix(in srgb, var(--bg) 52%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); border-bottom-color: var(--line); }
 .topbar.scrolled::before { opacity: 0; }
 .topbar-in { display: flex; align-items: center; gap: clamp(18px, 3vw, 40px); height: 64px; }
 .brand { font-family: var(--font-display); font-weight: 900; font-stretch: 125%; font-size: 27px; letter-spacing: -.045em; line-height: 1; color: var(--accent); text-decoration: none; padding-bottom: 2px; }

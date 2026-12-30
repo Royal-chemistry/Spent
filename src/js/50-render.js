@@ -183,7 +183,7 @@
   function itemRow(e, withDate) {
     const v = entryVisual(e), a = entryAmount(e);
     const sel = ui.selMode && ui.view === "activity", on = sel && ui.sel.has(e.id);
-    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}${e.id === freshId ? " fresh" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}><span class="ico" style="--c:${v.color}">${svg(v.icon)}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
+    return `<button type="button" class="item${sel ? " selectable" : ""}${on ? " picked" : ""}${e.id === freshId ? " fresh" : ""}" data-act="${sel ? "sel-toggle" : "edit-entry"}" data-id="${esc(e.id)}"${sel ? ` aria-pressed="${on}"` : ""}>${(() => { const b = brandOf(entryTitle(e), e.recurringId ? state.recurring.find((r) => r.id === e.recurringId)?.name : ""); return b ? `<span class="ico brand-ico${b.cls ? " " + b.cls : ""}" role="img" aria-label="${esc(b.name)}"${b.bg ? ` style="background:${b.bg} !important"` : ""}>${b.svg}` : `<span class="ico" style="--c:${v.color}">${svg(v.icon)}`; })()}${sel ? `<span class="tick" aria-hidden="true">${svg("check")}</span>` : ""}</span><span class="min0"><span class="item-title">${esc(entryTitle(e))}</span><span class="item-meta">${entryMeta(e, withDate)}</span></span><span class="item-amt ${a.cls}">${esc(a.text)}${e.cur ? `<small>${esc(fmtCur(e.orig, e.cur))}</small>` : ""}</span></button>`;
   }
   function renderActList() {
     const el = $("#act-list"); if (!el) return;
@@ -258,6 +258,20 @@
   }
 
   /* ---------- recurring ---------- */
+  /* Brand marks for well-known services, shown in place of the category icon. A gradient (yt-silver) belongs in body.html: inside a mark it goes missing once the first copy is on a hidden page */
+  const BRAND_MARKS = [
+    { re: /net\s?flix|\bnflx\b/i, name: "Netflix", svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:#B1060F;stroke:none" d="M6.2 1.5h4.1v20.6c-1.4.05-2.8.17-4.1.35z"/><path style="fill:#B1060F;stroke:none" d="M13.7 1.5h4.1v21c-1.3-.2-2.7-.33-4.1-.4z"/><path style="fill:#E50914;stroke:none" d="M6.2 1.5h4.1l7.5 21c-1.3-.2-2.7-.33-4.1-.4z"/></svg>` },
+    { re: /curvv/i, name: "Tata Curvv EV", svg: `<svg viewBox="0 0 24 24" aria-hidden="true"><path style="fill:#9A9DA3;stroke:none" d="M1.5 15.4v-2.2c0-.9.5-1.4 1.4-1.6L7 10.8l3.2-2.6c.5-.4 1.1-.6 1.8-.6h3.2c.9 0 1.7.3 2.3.9l3.5 3c.9.3 1.5 1 1.5 1.9v2c0 .4-.3.7-.7.7H2.2c-.4 0-.7-.3-.7-.7z"/><path style="fill:#2E3136;stroke:none" d="M8 10.9l2.8-2.1c.3-.2.7-.3 1.1-.3h2.9c.6 0 1.1.2 1.5.6l2.7 1.9z"/><path style="fill:#9A9DA3;stroke:none" d="M13.4 8.4h.6v2.6h-.6z"/><path style="fill:#E8EAED;stroke:none" d="M1.6 12.3h3.4v.6H1.6z"/><circle style="fill:#111;stroke:#000;stroke-width:.6" cx="6.2" cy="16" r="2.4"/><circle style="fill:#111;stroke:#000;stroke-width:.6" cx="17.9" cy="16" r="2.4"/><circle style="fill:#B8BBC0;stroke:none" cx="6.2" cy="16" r="1.1"/><circle style="fill:#B8BBC0;stroke:none" cx="17.9" cy="16" r="1.1"/></svg>` },
+    { re: /apple\s?music/i, name: "Apple Music", cls: "lg-mark", svg: `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px!important;height:24px!important"><g style="opacity:.82;fill:#FFFFFF;stroke:#FFFFFF;stroke-width:.4;stroke-linejoin:round"><path d="M8.6 6.4 18.8 4v2.5L8.6 8.9z"/><path d="M8.6 6.4h1.45v10.5H8.6zM17.35 4.4h1.45v10.2h-1.45z"/><ellipse cx="7.3" cy="16.9" rx="2.75" ry="2.15" transform="rotate(-22 7.3 16.9)"/><ellipse cx="16.1" cy="14.6" rx="2.75" ry="2.15" transform="rotate(-22 16.1 14.6)"/></g><g style="fill:rgba(250,35,59,.18);stroke:none"><ellipse cx="7.7" cy="17.7" rx="2.1" ry="1.15" transform="rotate(-22 7.7 17.7)"/><ellipse cx="16.5" cy="15.4" rx="2.1" ry="1.15" transform="rotate(-22 16.5 15.4)"/></g><g style="fill:none;stroke:#FFFFFF;stroke-linecap:round;stroke-width:.75"><path d="M9.2 6.75 18.3 4.6"/><path d="M8.95 8.4v6.6"/><path d="M5.2 16.6c.3-1 1.3-1.8 2.5-1.9"/><path d="M14 14.3c.3-1 1.3-1.8 2.5-1.9"/></g></svg>` },
+    { re: /you\s?tube|\byt\s?(premium|music)\b/i, name: "YouTube", bg: "linear-gradient(180deg,#26272B,#0B0B0D)", svg: `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:26px!important;height:26px!important"><path style="fill:url(#yt-silver);stroke:rgba(255,255,255,.55);stroke-width:.3" d="M22 8.2c-.2-1.5-1.1-2.5-2.6-2.7C17.3 5.2 14.7 5 12 5s-5.3.2-7.4.5C3.1 5.7 2.2 6.7 2 8.2 1.8 9.4 1.7 10.7 1.7 12s.1 2.6.3 3.8c.2 1.5 1.1 2.5 2.6 2.7 2.1.3 4.7.5 7.4.5s5.3-.2 7.4-.5c1.5-.2 2.4-1.2 2.6-2.7.2-1.2.3-2.5.3-3.8s-.1-2.6-.3-3.8z"/><path style="fill:#16171A;stroke:none" d="M10 8.9v6.2l5.3-3.1z"/></svg>` },
+    { re: /\bairtel\b/i, name: "Airtel", bg: "linear-gradient(180deg,#F5222D,#D10000)", svg: `<svg viewBox="0 0 24 24" aria-hidden="true" style="width:24px!important;height:24px!important"><text x="12.3" y="17.8" text-anchor="middle" style="fill:#FFFFFF;stroke:none;font:800 20px Archivo,'Helvetica Neue',Arial,sans-serif;letter-spacing:0">a</text></svg>` },
+  ];
+  /* The brand for any of these texts (a name, a note), or nothing */
+  const brandOf = (...texts) => { const s = texts.filter(Boolean).join(" "); return s ? BRAND_MARKS.find((b) => b.re.test(s)) || null : null; };
+  function brandIco(...texts) {
+    const b = brandOf(...texts);
+    return b ? `<span class="ico brand-ico${b.cls ? " " + b.cls : ""}" role="img" aria-label="${esc(b.name)}"${b.bg ? ` style="background:${b.bg} !important"` : ""}>${b.svg}</span>` : "";
+  }
   function recRows() { const t = todayISO(); return state.recurring.map((r) => ({ r, st: cycleStatus(r, t) })); }
   function renderRecurring() {
     const rows = recRows();
@@ -319,7 +333,7 @@
       const mobile = [st ? `Due ${fDate(st.due)}` : "", FREQ[r.frequency].label, where].filter(Boolean).map(esc).join(" · ");
       const act = !on ? `<button type="button" class="btn small" data-act="toggle-rec" data-id="${esc(r.id)}">${svg("play")}Resume</button>` : st ? `<button type="button" class="btn small primary" data-act="pay" data-id="${esc(r.id)}">${svg("check")}${K.action}</button>` : "";
       return `<div class="rrow${on ? "" : " inactive"}" role="row">
-        <div class="c-name" role="cell"><span class="ico" style="--c:${c.color}">${svg(c.icon)}</span><div class="min0"><span class="rname">${esc(r.name)}</span><span class="rsub">${subBits}</span><span class="rsub m-only">${mobile}</span></div></div>
+        <div class="c-name" role="cell">${brandIco(r.name, r.note) || `<span class="ico" style="--c:${c.color}">${svg(c.icon)}</span>`}<div class="min0"><span class="rname">${esc(r.name)}</span><span class="rsub">${subBits}</span><span class="rsub m-only">${mobile}</span></div></div>
         <div class="c-due" role="cell">${st ? esc(fDateLong(st.due)) : "None"}</div>
         <div class="c-freq" role="cell">${esc(FREQ[r.frequency].label)}</div>
         <div class="c-method" role="cell">${esc(where)}</div>

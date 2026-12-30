@@ -15,7 +15,10 @@
 
   Object.defineProperty(ui, "month", { get: () => monthOf(ui.anchor), set: (m) => { ui.anchor = dayInMonth(m, Number(ui.anchor.slice(8))); } });
 
+  let commits = 0; // goes up with every change, so an old "Undo" can tell that something newer came after it
   function commit() {
+    commits++;
+    try { palLove(); } catch { /* the cat is optional */ }
     unsynced = true;
     writeLocal();
     applyTheme();
@@ -38,11 +41,14 @@
   }
 
   const rootEl = document.documentElement;
-  /* The planner starts out magenta. Picking a theme changes the whole app, the planner too. */
-  const shownSkin = () => (ui.view === "life" && lifeOf().set.look !== "app" ? "magenta" : state.settings.skin);
+  const isKaizen = () => state.settings.ui === "kaizen";
+  /* In the Kaizen theme the planner starts out magenta. Picking colours changes the whole app, the planner too. */
+  const shownSkin = () => (!isKaizen() ? state.settings.ui : ui.view === "life" && lifeOf().set.look !== "app" ? "magenta" : state.settings.skin);
+  const setMode = () => (isKaizen() ? state.settings.mode : state.settings.uim[state.settings.ui]);
   const MODES = { light: ["Light", "sun"], dark: ["Dark", "moon"], night: ["Night", "night"], system: ["Match device", "device"] };
   const setLook = {
-    mode: (m) => { state.settings.mode = m; commit(); },
+    ui: (id) => { state.settings.ui = id; commit(); },
+    mode: (m) => { if (isKaizen()) state.settings.mode = m; else state.settings.uim[state.settings.ui] = m; commit(); },
     skin: (id) => { state.settings.skin = id; lifeOf().set.look = "app"; commit(); },
     planner: (look) => lifeDo((l) => { l.set.look = look; }),
   };
@@ -77,7 +83,8 @@
     el.animate({ opacity: 0 }, { duration: 140, easing: "ease-in", fill: "forwards" }).finished.finally(() => el.remove());
   }
   function applyTheme() {
-    const { mode } = state.settings, skin = shownSkin();
+    const mode = setMode(), skin = shownSkin();
+    rootEl.setAttribute("data-ui", state.settings.ui);
     rootEl.setAttribute("data-skin", skin);
     rootEl.toggleAttribute("data-glass", !!SKINS.find((k) => k.id === skin)?.glass);
     rootEl.toggleAttribute("data-night", mode === "night"); // night is a warmer, dimmer dark

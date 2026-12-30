@@ -53,8 +53,13 @@
     if (!id) acct.names.set(name, (id = toB64(await crypto.subtle.sign("HMAC", acct.me.names, utf8(name))).slice(0, 22)));
     return id;
   }
-  const sealDoc = async (id, rev, name, text) => lockUp(acct.me.lock, await pipe(utf8(`{"name":${JSON.stringify(name)},"doc":${text}}`), new CompressionStream("gzip")), `${id}/${rev}`);
-  const openDoc = async (id, d) => JSON.parse(new TextDecoder().decode(await pipe(await unlock(acct.me.lock, d.body, `${id}/${d.rev}`), new DecompressionStream("gzip"))));
+  /* The 2 in the label keeps out a page that was opened before people, books and workouts came: it would save the planner without them.
+     It can't open these, so it leaves them alone and holds on to its own changes, which join the rest once it's reloaded. */
+  const sealDoc = async (id, rev, name, text) => lockUp(acct.me.lock, await pipe(utf8(`{"name":${JSON.stringify(name)},"doc":${text}}`), new CompressionStream("gzip")), `2/${id}/${rev}`);
+  const openDoc = async (id, d) => {
+    const as = (label) => unlock(acct.me.lock, d.body, label), plain = await as(`2/${id}/${d.rev}`).catch(() => as(`${id}/${d.rev}`)); // saved before that
+    return JSON.parse(new TextDecoder().decode(await pipe(plain, new DecompressionStream("gzip"))));
+  };
 
   /* The keys are kept in the browser's own database, which lets code use a key but never read it. */
   const keep = (mode, run) => new Promise((yes, no) => {
@@ -114,7 +119,7 @@
     const b = await kept("base");
     if (mine && !own && b && b.gen === gen && b.owner === (await docId("owner"))) Object.assign(acct, { base: b.docs, gen, fresh: false });
     unsynced = mine && !own;
-    if (!unsynced) state = emptyState(state.settings.currency, state.settings.skin, state.settings.mode);
+    if (!unsynced) state = emptyState(state.settings.currency, state.settings.skin, state.settings.mode, null, state.settings);
     ui.bannerHidden = false;
     writeLocal();
     await syncAccount(true);
@@ -129,7 +134,7 @@
     await putAway("me", acct.me);
   }
   /* The example with someone's own look and additions, minus the example. */
-  function ownState() { const life = ownLife(state.life); life.set.look = state.life.set.look; return { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode, state.settings), life }; }
+  function ownState() { const life = starterKit(ownLife(state.life)); life.set.look = state.life.set.look; return { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode, state.settings), life }; }
 
   /* Forgot the password: the recovery code opens the key, and a new password and a new code lock it again. */
   async function recover(id, code, pass, mine) {

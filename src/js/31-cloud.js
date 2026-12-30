@@ -62,7 +62,7 @@
     const before = JSON.stringify(state);
     const after = JSON.stringify(remote);
     unsynced = false;
-    if (before !== after) { state = remote; ui.bannerHidden = ui.bannerHidden && state.sample; writeLocal(); applyTheme(); render(); }
+    if (before !== after) { commits++; state = remote; ui.bannerHidden = ui.bannerHidden && state.sample; writeLocal(); applyTheme(); render(); }
     else writeLocal();
     setSync("synced");
     if (blanked.some((k) => mine[k])) queueSync();

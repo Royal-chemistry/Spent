@@ -9,12 +9,12 @@ src = pathlib.Path(__file__).resolve().parent
 root = src.parent
 read = lambda p: (src / p).read_text()
 
-css = read('css/base.css') + read('css/v2.css') + read('css/v3.css') + read('css/money.css') + read('css/life.css') + read('css/scene.css') + read('css/hover.css')
+css = read('css/base.css') + read('css/v2.css') + read('css/v3.css') + read('css/money.css') + read('css/life.css') + read('css/scene.css') + read('css/dash.css') + read('css/hover.css')
 js = ''.join(read(f'js/{f.name}') for f in sorted((src / 'js').glob('*.js')))
 style = '<style>\n' + css + '</style>\n'
 themes = '<script>\n' + read('themes.js') + '</script>\n'
 import os
-test_hook = '  window.__spentTest = { paint, SCENES, sceneNow, band, acct, cloud, syncAccount, merge3, weakPass, isUnsynced: () => unsynced, commit, withUndo, normalize, parseQuick, guessCategory, findInsights, healthScore, forecastMonth, budgetStatus, payday, safeToSpend, easyOn, usualDaily, cashFlow, billList, goalPace, debtsOf, payOff, debtPay, highlights, readClause, readDump, splitDump, readWhen, readNote, cleanLife, lifeDocs, lifeFromDocs, mergeLife, ownLife, dayPlan, dayStats, streaks, cycleInfo, fallsOn, repText, whenText, icsFile, readIcs, forCalendar, putFromCalendar, readHealth, zipEntries, remindNow, lifeSoon, fromClaude, sortPrompt, lifeContext, getState: () => state, setLife: (l) => { state.life = cleanLife(l); } };\n' if os.environ.get('SPENT_TEST') else ''
+test_hook = '  window.__spentTest = { paint, SCENES, sceneNow, band, acct, cloud, syncAccount, merge3, weakPass, isUnsynced: () => unsynced, commit, withUndo, normalize, parseQuick, guessCategory, findInsights, healthScore, forecastMonth, budgetStatus, payday, safeToSpend, easyOn, usualDaily, cashFlow, billList, goalPace, debtsOf, payOff, debtPay, highlights, readClause, readDump, splitDump, readWhen, readNote, cleanLife, lifeDocs, lifeFromDocs, mergeLife, ownLife, dayPlan, dayStats, streaks, cycleInfo, fallsOn, repText, whenText, icsFile, readIcs, forCalendar, putFromCalendar, readHealth, zipEntries, remindNow, lifeSoon, fromClaude, sortPrompt, lifeContext, readSay, setLook, dayUnits, gymOn, personNow, goalPct, cleanUI, normalize, lf, getState: () => state, setLife: (l) => { state.life = cleanLife(l); } };\n' if os.environ.get('SPENT_TEST') else ''
 app = read('body.html') + '\n<script>\n(() => {\n  "use strict";\n\n' + js + test_hook + '})();\n</script>\n'
 
 fragment = read('head.html') + style + themes + app
@@ -95,13 +95,14 @@ manifest = {
         {'name': 'Reports', 'description': 'Where your money goes', 'url': './#insights', 'icons': [{'src': 'icons/icon-192.png', 'sizes': '192x192', 'type': 'image/png'}]},
     ],
     'screenshots': [
-        shot('wide-life.jpg', 1280, 800, 'wide', 'Today: your day, habits and goals'),
+        shot('wide-life.jpg', 1280, 800, 'wide', 'Today: your day in one sentence, and how much of it is done'),
+        shot('wide-crm.jpg', 1280, 800, 'wide', 'The same day in the Emberwell CRM theme'),
         shot('wide-home.jpg', 1280, 800, 'wide', 'Money: what is safe to spend until payday'),
         shot('wide-insights.jpg', 1280, 800, 'wide', 'Reports: where your money goes'),
         shot('narrow-life.jpg', 780, 1688, 'narrow', 'Today on a phone'),
         shot('narrow-home.jpg', 780, 1688, 'narrow', 'Money on a phone'),
         shot('narrow-activity.jpg', 780, 1688, 'narrow', 'Activity on a phone'),
-        shot('narrow-settings.jpg', 780, 1688, 'narrow', 'Themes, dark and light'),
+        shot('narrow-settings.jpg', 780, 1688, 'narrow', 'Three themes, dark and light'),
     ],
 }
 (root / 'manifest.webmanifest').write_text(json.dumps(manifest, indent=2) + '\n')

@@ -21,7 +21,9 @@
   const KINDS = { event: "Event", todo: "To-do", habit: "Habit" };
   const SUPP_WHEN = { morning: "Morning", food: "With food", lunch: "With lunch", evening: "Evening", bed: "Before bed", any: "Any time" };
   const MIND_SLOTS = 8, MIND_MAX = 5; // energy and focus: eight two-hour blocks from 6 am, each 1 to 5
-  const LIFE_CARDS = { sleep: "Sleep", water: "Water", food: "Food notes", supps: "Supplements", read: "Reading", cycle: "Cycle" };
+  const LIFE_CARDS = { water: "Water", supps: "Supplements", gym: "Workout", read: "Reading", people: "People", money: "Money today", sleep: "Sleep", food: "Food notes", mind: "Energy and focus", cycle: "Cycle" };
+  const TOUCH = { c: "Called", s: "Saw", t: "Texted" }; // how you were in touch with someone on a day
+  const EX_UNIT = { reps: "reps", sec: "sec", min: "min" };
   const lifeInt = (v, lo, hi, d) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : d; };
   const lifeText = (v, n) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, n);
   const lifeYear = () => { const t = todayISO(); return Number(t.slice(0, 4)) + (Number(t.slice(5, 7)) >= 10 ? 1 : 0); };
@@ -42,15 +44,34 @@
       id: typeof x.id === "string" && x.id ? x.id.slice(0, 60) : uid(), kind: KINDS[x.kind] ? x.kind : "todo", title, note: lifeText(x.note, 200),
       date: isDate(x.date) ? x.date : todayISO(), time: isTime(x.time) ? x.time : "", part: ["m", "a", "e"].includes(x.part) ? x.part : "", mins: lifeInt(x.mins, 0, 1440, 0),
       area: AREA_IDS.includes(x.area) ? x.area : "", rep, src: x.src === "google" || x.src === "ics" ? x.src : "", gid: lifeText(x.gid, 200), ...(x.gat ? { gat: lifeText(x.gat, 12) } : {}),
+      ...(x.goal ? { goal: lifeText(x.goal, 60) } : {}), ...(x.goal && x.cnt ? { cnt: 1 } : {}), // a step towards a goal; with cnt, every tick adds one to the goal's number
     };
   }
+  /* A list where everything has an id of its own, so two devices can be joined thing by thing. */
+  function lifeList(a, n, f) { const seen = new Set(); return (Array.isArray(a) ? a : []).slice(0, n).map(f).filter((x) => x && !seen.has(x.id) && seen.add(x.id)); }
+  const lifeId = (x) => String(x?.id || uid()).slice(0, 60);
+  const lifeNum = (v, hi) => { const n = Math.round(Number(v) * 100) / 100; return n > 0 && n <= hi ? n : 0; };
+  const demo = (x) => (x.demo ? { demo: 1 } : {}); // an example that came with the app, until someone uses or changes it
   function cleanGoal(g) {
     const title = lifeText(g?.title, 90);
     if (!title) return null;
+    const steps = lifeList(g.steps, 60, (x) => { const t = lifeText(x?.title, 90); return t ? { id: lifeId(x), title: t, done: !!x.done } : null; });
     return {
       id: typeof g.id === "string" && g.id ? g.id.slice(0, 60) : uid(), title, area: AREA_IDS.includes(g.area) ? g.area : "growth", year: lifeInt(g.year, 2000, 2100, lifeYear()),
-      target: Math.max(0, Math.min(1e12, round2(g.target))), now: Math.max(0, Math.min(1e12, round2(g.now))), unit: lifeText(g.unit, 16), done: !!g.done, due: isDate(g.due) ? g.due : "", acct: typeof g.acct === "string" ? g.acct.slice(0, 40) : "",
+      target: Math.max(0, Math.min(1e12, round2(g.target))), now: Math.max(0, Math.min(1e12, round2(g.now))), unit: lifeText(g.unit, 16), done: !!g.done, due: isDate(g.due) ? g.due : "", acct: typeof g.acct === "string" ? g.acct.slice(0, 40) : "", ...(steps.length ? { steps } : {}),
     };
+  }
+  /* A workout: the days it's on and what's in it. What was done on a day is a copy in that day's log, so changing the plan later leaves the past alone. */
+  function cleanPlanned(p) {
+    const name = lifeText(p?.name, 40);
+    if (!name) return null;
+    const ex = lifeList(p.ex, 40, (x) => { const n = lifeText(x?.name, 50); return n ? { id: lifeId(x), name: n, sets: lifeInt(x.sets, 1, 30, 3), reps: lifeInt(x.reps, 1, 2000, 10), kg: lifeNum(x.kg, 1000), unit: EX_UNIT[x.unit] ? x.unit : "reps" } : null; });
+    return { id: lifeId(p), name, days: [...new Set((Array.isArray(p.days) ? p.days : []).map(Number).filter((d) => d >= 0 && d <= 6))].sort(), ex, ...demo(p) };
+  }
+  function cleanWorkout(w) {
+    if (!w || typeof w !== "object") return null;
+    const ex = lifeList(w.ex, 60, (x) => { const n = lifeText(x?.n, 50), s = (Array.isArray(x?.s) ? x.s : []).slice(0, 60).map((v) => [lifeInt(v?.[0], 0, 2000, 0), lifeNum(v?.[1], 1000)]).filter((v) => v[0]); return n && s.length ? { id: lifeId(x), n, ...(x.u === "sec" || x.u === "min" ? { u: x.u } : {}), s } : null; });
+    return ex.length || w.done ? { ...(w.p ? { p: lifeText(w.p, 60) } : {}), n: lifeText(w.n, 40) || "Workout", ex, ...(w.done ? { done: 1 } : {}) } : null;
   }
   function cleanDay(d) {
     const out = {};
@@ -63,33 +84,58 @@
     for (const k of ["t", "x", "sp", "fd"]) if (d[k] && typeof d[k] === "object") { const o = {}; for (const id of Object.keys(d[k]).slice(0, 200)) if (d[k][id]) o[id.slice(0, 60)] = 1; if (Object.keys(o).length) out[k] = o; }
     if (d.m && typeof d.m === "object") { const o = {}; for (const [id, t] of Object.entries(d.m).slice(0, 100)) if (isTime(t)) o[id.slice(0, 60)] = t; if (Object.keys(o).length) out.m = o; }
     for (const k of ["en", "fo"]) if (Array.isArray(d[k])) { const a = Array.from({ length: MIND_SLOTS }, (_, i) => lifeInt(d[k][i], 0, MIND_MAX, 0)); if (a.some(Boolean)) out[k] = a; }
+    if (d.pc && typeof d.pc === "object") { const o = {}; for (const [id, v] of Object.entries(d.pc).slice(0, 200)) { const how = Object.keys(TOUCH).filter((k) => String(v).includes(k)).join(""); if (how) o[id.slice(0, 60)] = how; } if (Object.keys(o).length) out.pc = o; }
+    const wo = cleanWorkout(d.wo); if (wo) out.wo = wo;
     if (d.pd) out.pd = 1;
     if (d.eg) out.eg = 1;
     return out;
   }
   function cleanLife(l) {
     l = l && typeof l === "object" ? l : {};
-    const s = l.set || {}, list = (a, n, f) => { const seen = new Set(); return (Array.isArray(a) ? a : []).slice(0, n).map(f).filter((x) => x && !seen.has(x.id) && seen.add(x.id)); };
+    const s = l.set || {}, list = lifeList;
     const named = (max) => (x) => { const t = lifeText(x?.title, max); return t ? { id: String(x.id || uid()).slice(0, 60), title: t } : null; };
     const min = Math.min(12, Math.max(3, Number(s.sleepMin) || 7));
     const out = {
       set: {
         name: lifeText(s.name, 24), sleepMin: min, sleepMax: Math.min(14, Math.max(min, Number(s.sleepMax) || Math.max(9, min))), cup: lifeInt(s.cup, 50, 2000, 250), water: lifeInt(s.water, 250, 8000, 1500),
         read: lifeInt(s.read, 1, 1000, 20), book: lifeText(s.book, 60), remind: !!s.remind, lead: lifeInt(s.lead, 0, 120, 10), h12: !!s.h12, look: s.look === "app" ? "app" : "pink", year: lifeInt(s.year, 2000, 2100, 0),
-        hide: Array.isArray(s.hide) ? s.hide.filter((k) => LIFE_CARDS[k]) : ["cycle"], order: Array.isArray(s.order) ? s.order.filter((k, i, a) => LIFE_CARDS[k] && a.indexOf(k) === i) : [],
-        wheel: Object.fromEntries(AREA_IDS.map((a) => [a, lifeInt(s.wheel?.[a], 0, 10, 0)])), brief: String(s.brief ?? "").trim().slice(0, 3000), gcal: isDate(s.gcal) ? s.gcal : "",
+        hide: Array.isArray(s.hide) ? s.hide.filter((k) => LIFE_CARDS[k]) : ["cycle"], ...Object.fromEntries(["order", "wide"].map((o) => [o, Array.isArray(s[o]) ? s[o].filter((k, i, a) => LIFE_CARDS[k] && a.indexOf(k) === i) : []])), // the cards' order in the Kaizen theme, and in the other two
+        wheel: Object.fromEntries(AREA_IDS.map((a) => [a, lifeInt(s.wheel?.[a], 0, 10, 0)])), brief: String(s.brief ?? "").trim().slice(0, 6000), gcal: isDate(s.gcal) ? s.gcal : "", ...(s.kit ? { kit: 1 } : {}),
       },
       items: list(l.items, 20000, cleanItem), goals: list(l.goals, 1000, cleanGoal),
       notes: list(l.notes, 5000, (n) => { const text = String(n?.text ?? "").trim().slice(0, 800); return text ? { id: String(n.id || uid()).slice(0, 60), text, date: isDate(n.date) ? n.date : todayISO(), area: AREA_IDS.includes(n.area) ? n.area : "" } : null; }),
-      supps: list(l.supps, 100, (x) => { const name = lifeText(x?.name, 50); return name ? { id: String(x.id || uid()).slice(0, 60), name, dose: lifeText(x.dose, 40), when: SUPP_WHEN[x.when] ? x.when : "any" } : null; }),
+      supps: list(l.supps, 100, (x) => { const name = lifeText(x?.name, 50); return name ? { id: String(x.id || uid()).slice(0, 60), name, dose: lifeText(x.dose, 40), when: SUPP_WHEN[x.when] ? x.when : "any", ...(isTime(x.time) ? { time: x.time } : {}), ...demo(x) } : null; }),
       foods: list(l.foods, 100, named(60)), sleepNotes: list(l.sleepNotes, 100, named(80)),
+      books: list(l.books, 500, (x) => { const title = lifeText(x?.title, 80), pages = lifeInt(x?.pages, 1, 20000, 0); return title ? { id: lifeId(x), title, author: lifeText(x.author, 60), pages, page: Math.min(pages || 20000, lifeInt(x.page, 0, 20000, 0)), quote: lifeText(x.quote, 280), done: isDate(x.done) ? x.done : "", ...demo(x) } : null; }),
+      plans: list(l.plans, 50, cleanPlanned),
+      people: list(l.people, 300, (x) => { const name = lifeText(x?.name, 40); return name ? { id: lifeId(x), name, rel: lifeText(x.rel, 30), every: lifeInt(x.every, 0, 365, 0), last: isDate(x.last) ? x.last : "", ...demo(x) } : null; }),
       cycle: { starts: [...new Set((Array.isArray(l.cycle?.starts) ? l.cycle.starts : []).filter(isDate))].sort().slice(-400), len: lifeInt(l.cycle?.len, 18, 60, 28), days: lifeInt(l.cycle?.days, 1, 14, 5) },
       days: {},
     };
+    // The book used to be only a name in the settings
+    if (out.set.book && !out.books.length) out.books.push({ id: "book-1", title: out.set.book, author: "", pages: 0, page: 0, quote: "", done: "" });
+    out.set.book = "";
     if (isDate(l.eg)) out.eg = l.eg; // the day the example was made
     if (l.touched) out.touched = true;
     for (const k of Object.keys(l.days && typeof l.days === "object" ? l.days : {}).filter(isDate).sort()) { const d = cleanDay(l.days[k]); if (Object.keys(d).length) out.days[k] = d; }
     return out;
+  }
+
+  const LIFE_LISTS = ["items", "goals", "notes", "supps", "foods", "sleepNotes", "books", "plans", "people"], LIFE_MAPS = ["t", "x", "m", "sp", "fd", "pc"];
+  /* Something to start from in the parts nobody has filled yet. Each one says it's an example, counts for nothing until it's used, and can be edited or removed. */
+  function starterKit(l) {
+    if (l.set.kit || l.eg) return l;
+    l.set.kit = 1;
+    const ex = (id, name, sets, reps, unit = "reps") => ({ id: `kit-${id}`, name, sets, reps, kg: 0, unit });
+    if (!l.supps.length) l.supps = [["d3", "Vitamin D3", "morning", "08:00"], ["omega", "Omega-3", "lunch", "13:00"], ["zinc", "Zinc", "evening", "20:00"], ["mag", "Magnesium", "bed", "22:00"]].map(([id, name, when, time]) => ({ id: `kit-${id}`, name, dose: "", when, time, demo: 1 }));
+    if (!l.plans.length) l.plans = [
+      { id: "kit-full", name: "Full body", days: [1, 3, 5], ex: [ex("squat", "Squats", 3, 12), ex("push", "Push-ups", 3, 10), ex("bridge", "Glute bridges", 3, 12), ex("lunge", "Reverse lunges", 3, 10), ex("plank", "Plank", 3, 30, "sec")], demo: 1 },
+      { id: "kit-core", name: "Core and cardio", days: [2, 4], ex: [ex("jack", "Jumping jacks", 3, 30), ex("climb", "Mountain climbers", 3, 20), ex("crunch", "Crunches", 3, 15), ex("walk", "Brisk walk", 1, 15, "min")], demo: 1 },
+      { id: "kit-easy", name: "Stretch and walk", days: [0, 6], ex: [ex("stretch", "Full-body stretch", 1, 10, "min"), ex("long", "Easy walk", 1, 30, "min")], demo: 1 },
+    ];
+    if (!l.books.length) l.books = [{ id: "kit-book", title: "Atomic Habits", author: "James Clear", pages: 320, page: 0, quote: "You do not rise to the level of your goals. You fall to the level of your systems.", done: "", demo: 1 }];
+    if (!l.people.length) l.people = [["mom", "Mom", "Family", 3], ["friend", "Best friend", "Friend", 7]].map(([id, name, rel, every]) => ({ id: `kit-${id}`, name, rel, every, last: "", demo: 1 }));
+    return l;
   }
 
   /* In the cloud: one document for goals, notes, settings and anything that repeats, and one per month for the rest. */
@@ -99,7 +145,10 @@
     for (const [d, v] of Object.entries(days)) month(monthOf(d)).days[d] = v;
     for (const it of items) if (!it.rep) month(monthOf(it.date)).items.push(it);
     for (const n of notes) month(monthOf(n.date)).notes.push(n);
-    if (Object.keys(out).length || items.length || rest.goals.length || rest.supps.length || rest.foods.length || rest.sleepNotes.length || rest.cycle.starts.length || JSON.stringify(rest.set) !== JSON.stringify(cleanLife().set)) out.life = { ...rest, items: items.filter((x) => x.rep) };
+    for (const k of ["books", "plans", "people"]) if (!rest[k].length) delete rest[k];
+    // Nothing is saved for someone who only has the examples; taking one away is worth saving
+    const shape = (x) => JSON.stringify([x.set, x.supps, x.books || [], x.plans || [], x.people || []]), bare = [cleanLife(), starterKit(cleanLife())].some((x) => shape(x) === shape(rest));
+    if (Object.keys(out).length || items.length || rest.goals.length || rest.foods.length || rest.sleepNotes.length || rest.cycle.starts.length || !bare) out.life = { ...rest, items: items.filter((x) => x.rep) };
     return out;
   }
   function lifeFromDocs(docs) {
@@ -110,23 +159,30 @@
   /* Two copies of the planner become one: nothing in either is lost, and this device wins where both changed. */
   function mergeLife(remote, local) {
     const out = JSON.parse(JSON.stringify(local));
-    for (const k of ["items", "goals", "notes", "supps", "foods", "sleepNotes"]) { const have = new Set(out[k].map((x) => x.id)); for (const x of remote[k]) if (!have.has(x.id)) out[k].push(x); }
+    for (const k of LIFE_LISTS) {
+      // Examples from the app give way to anything someone made themselves, on either device
+      const own = (a) => a.some((x) => !x.demo), drop = (a, b) => (own(b) ? a.filter((x) => !x.demo) : a), there = drop(remote[k], out[k]);
+      out[k] = drop(out[k], remote[k]);
+      const have = new Set(out[k].map((x) => x.id));
+      for (const x of there) if (!have.has(x.id)) out[k].push(x);
+    }
     for (const [d, v] of Object.entries(remote.days)) {
       const mine = out.days[d] || {};
       out.days[d] = { ...v, ...mine };
-      for (const k of ["t", "x", "m", "sp", "fd"]) if (v[k] || mine[k]) out.days[d][k] = { ...v[k], ...mine[k] };
+      for (const k of LIFE_MAPS) if (v[k] || mine[k]) out.days[d][k] = { ...v[k], ...mine[k] };
     }
     out.cycle.starts = [...remote.cycle.starts, ...out.cycle.starts];
     // Settings nobody changed on this device don't replace the ones chosen on the other
     const plain = cleanLife(), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
     for (const k of Object.keys(plain.set)) if (same(out.set[k], plain.set[k])) out.set[k] = remote.set[k];
+    if (remote.set.kit) out.set.kit = 1;
     for (const k of ["len", "days"]) if (out.cycle[k] === plain.cycle[k]) out.cycle[k] = remote.cycle[k];
     return out;
   }
   /* What's left when the example is cleared: only things the person added or changed themselves. */
   function ownLife(l) {
     const eg = sampleLife([], l.eg), own = (a) => a.filter((x) => !x.id.startsWith("eg-")), out = { ...l, touched: false, eg: "", days: {}, cycle: { ...l.cycle, starts: l.cycle.starts.filter((d) => !eg.cycle.starts.includes(d)) } };
-    for (const k of ["items", "goals", "notes", "supps", "foods", "sleepNotes"]) out[k] = own(l[k]);
+    for (const k of LIFE_LISTS) out[k] = own(l[k]);
     for (const [d, v] of Object.entries(l.days)) {
       const e = eg.days[d];
       if (!v.eg || !e) { if (!v.eg) out.days[d] = v; continue; }
@@ -134,10 +190,11 @@
       for (const k of ["w", "rd"]) if ((v[k] || 0) > (e[k] || 0)) mine[k] = v[k] - (e[k] || 0);
       for (const k of ["sl", "up", "bed"]) if (v[k] !== e[k]) mine[k] = v[k];
       for (const k of ["en", "fo"]) if (v[k]) mine[k] = v[k].map((n, i) => (n === e[k]?.[i] ? 0 : n));
-      for (const k of ["t", "x", "m", "sp", "fd"]) if (v[k]) mine[k] = Object.fromEntries(Object.entries(v[k]).filter(([id]) => !id.startsWith("eg-")));
+      for (const k of LIFE_MAPS) if (v[k]) mine[k] = Object.fromEntries(Object.entries(v[k]).filter(([id]) => !id.startsWith("eg-")));
+      if (v.wo && JSON.stringify(v.wo) !== JSON.stringify(e.wo)) mine.wo = v.wo;
       out.days[d] = mine;
     }
-    out.set = { ...l.set, book: l.set.book === eg.set.book ? "" : l.set.book, wheel: Object.fromEntries(AREA_IDS.map((a) => [a, l.set.wheel[a] === eg.set.wheel[a] ? 0 : l.set.wheel[a]])) };
+    out.set = { ...l.set, kit: 0, wheel: Object.fromEntries(AREA_IDS.map((a) => [a, l.set.wheel[a] === eg.set.wheel[a] ? 0 : l.set.wheel[a]])) };
     return cleanLife(out);
   }
 
@@ -183,14 +240,18 @@
     const parts = [];
     if (cardOn("sleep")) parts.push((log.sl || 0) >= l.set.sleepMin);
     if (cardOn("read")) parts.push((log.rd || 0) >= l.set.read);
-    if (cardOn("supps") && l.supps.length) parts.push(l.supps.every((s) => log.sp?.[s.id]));
+    const supps = ownOf(l.supps);
+    if (cardOn("supps") && supps.length) parts.push(supps.every((s) => log.sp?.[s.id]));
     if (cardOn("food") && l.foods.length) parts.push(l.foods.every((s) => log.fd?.[s.id]));
     for (const x of plan) if (x.it.kind === "habit") parts.push(x.done);
     const kept = parts.filter(Boolean).length, habits = { done: kept, total: parts.length, pct: pctOf(kept, parts.length) };
     const water = { now: log.w || 0, goal: cupsGoal(), pct: pctOf(log.w || 0, cupsGoal()) };
     const planS = { done, total: plan.length, pct: pctOf(done, plan.length) };
-    const all = [planS.total ? planS.pct : null, cardOn("water") ? water.pct : null, habits.total ? habits.pct : null].filter((x) => x !== null);
-    return { plan: planS, water, habits, sleep: log.sl || 0, read: log.rd || 0, all: all.length ? Math.round(sum(all) / all.length) : 0, any: Object.keys(log).some((k) => k !== "eg" && k !== "x" && k !== "m") };
+    // The whole day: everything due, each worth the same. It only says 100 when nothing is left. Kaizen's own number is the average of its three rings
+    const units = dayUnits(d, plan, log), full = units.filter((x) => x >= 1).length;
+    const rings = [planS.total ? planS.pct : null, cardOn("water") ? water.pct : null, habits.total ? habits.pct : null].filter((x) => x !== null);
+    const all = isKaizen() ? (rings.length ? Math.round(sum(rings) / rings.length) : 0) : !units.length ? 0 : full === units.length ? 100 : Math.min(99, Math.round((sum(units) / units.length) * 100));
+    return { plan: planS, water, habits, sleep: log.sl || 0, read: log.rd || 0, units: { done: full, total: units.length }, all, any: Object.keys(log).some((k) => k !== "eg" && k !== "x" && k !== "m") };
   }
   /* For going through many days: everything is sorted by its day once, so each day only looks at its own. */
   function statsByDay() {
@@ -619,12 +680,20 @@
       it("event", "Dentist", "body", "16:00", 45, null, addDays(t, 1 + ((9 - wd) % 7))), it("event", "Mom's birthday", "mind", "", 0, { f: "year", n: 1 }, addDays(t, 9)), it("todo", "Send the invoice", "money", "", 0, null, addDays(t, 1)),
       it("event", "Team catch-up", "work", "10:00", 30, on(1)), it("todo", "Book flights", "growth", "", 0, null, addDays(t, 3)), it("event", "Dinner with Sam", "mind", "19:30", 120, null, addDays(t, 4)),
     ];
-    const supps = [{ id: id(), name: "Vitamin D", dose: "", when: "morning" }, { id: id(), name: "Omega-3", dose: "", when: "lunch" }, { id: id(), name: "Magnesium", dose: "", when: "evening" }];
+    const supps = [{ id: id(), name: "Vitamin D3", dose: "", when: "morning", time: "08:00" }, { id: id(), name: "Omega-3", dose: "", when: "lunch", time: "13:00" }, { id: id(), name: "Magnesium", dose: "", when: "evening", time: "21:30" }, { id: id(), name: "Zinc", dose: "", when: "evening", time: "20:00" }];
+    const ex = (name, sets, reps, kg = 0, unit = "reps") => ({ id: id(), name, sets, reps, kg, unit });
+    const plans = [
+      { id: id(), name: "Push day", days: on(wd, (wd + 3) % 7).days, ex: [ex("Bench press", 3, 10, 40), ex("Shoulder press", 3, 10, 14), ex("Push-ups", 3, 12), ex("Triceps dips", 3, 10), ex("Plank", 2, 45, 0, "sec")] },
+      { id: id(), name: "Legs and core", days: [(wd + 1) % 7, (wd + 5) % 7], ex: [ex("Squats", 4, 8, 50), ex("Romanian deadlift", 3, 10, 40), ex("Lunges", 3, 10, 12), ex("Crunches", 3, 15)] },
+      { id: id(), name: "Easy cardio", days: [(wd + 2) % 7], ex: [ex("Brisk walk", 1, 30, 0, "min"), ex("Stretch", 1, 10, 0, "min")] },
+    ];
+    const people = [{ id: id(), name: "Mom", rel: "Family", every: 3 }, { id: id(), name: "Sam", rel: "Best friend", every: 7 }, { id: id(), name: "Dad", rel: "Family", every: 7 }, { id: id(), name: "Priya", rel: "Work", every: 14 }];
+    const books = [{ id: id(), title: "Atomic Habits", author: "James Clear", pages: 320, page: 132, quote: "You do not rise to the level of your goals. You fall to the level of your systems." }, { id: id(), title: "Deep Work", author: "Cal Newport", pages: 304, page: 304, done: addDays(t, -12) }];
     const foods = [{ id: id(), title: "Veggies with lunch" }, { id: id(), title: "Protein at breakfast" }];
-    const y = lifeYear(), goal = (area, title, target = 0, now = 0, unit = "", extra = {}) => ({ id: id(), area, title, target, now, unit, year: y, ...extra });
+    const y = lifeYear(), steps = (...a) => a.map(([title, done]) => ({ id: id(), title, done: !!done })), goal = (area, title, target = 0, now = 0, unit = "", extra = {}) => ({ id: id(), area, title, target, now, unit, year: y, ...extra });
     const goals = [
-      goal("body", "Run 300 km", 300, 48, "km"), goal("body", "Sleep 7 hours most nights"), goal("mind", "Meditate 100 times", 100, 22, "times"), goal("mind", "A phone-free hour every evening", 0, 0, "", { done: true }),
-      ...goalIds.map((g) => goal("money", g.name, g.target, 0, "money", { acct: g.id })), goal("work", "Post 100 reels", 100, 31, "reels"), goal("work", "Launch my portfolio"), goal("growth", "Read 24 books", 24, 7, "books"), goal("growth", "Learn basic Spanish"),
+      goal("body", "Run 300 km", 300, 48, "km", { steps: steps(["Buy proper shoes", 1], ["Run 5k without stopping", 1], ["Enter a 10k race"]) }), goal("body", "Sleep 7 hours most nights"), goal("mind", "Meditate 100 times", 100, 22, "times"), goal("mind", "A phone-free hour every evening", 0, 0, "", { done: true }),
+      ...goalIds.map((g) => goal("money", g.name, g.target, 0, "money", { acct: g.id })), goal("work", "Post 100 reels", 100, 31, "reels"), goal("work", "Launch my portfolio", 0, 0, "", { steps: steps(["Pick the best six projects", 1], ["Write the case studies", 1], ["Design the pages"], ["Put it online"]) }), goal("growth", "Read 24 books", 24, 7, "books"), goal("growth", "Learn basic Spanish", 0, 0, "", { steps: steps(["Finish the first course", 1], ["Hold a 10-minute chat"], ["Watch a film without subtitles"]) }),
     ];
     const days = {}, near = (a, b) => a + rng() * (b - a);
     for (let i = 69; i >= 1; i--) {
@@ -632,9 +701,11 @@
       for (const x of items) if (fallsOn(x, d) && rng() < (good ? .85 : .4)) ticks[x.id] = 1;
       days[d] = { eg: 1, sl: near(good ? 6.6 : 4.8, good ? 8.4 : 6.8), up: dw === 0 || dw === 6 ? "08:15" : "06:45", w: Math.round(near(good ? 4 : 1, 7)), rd: Math.round(near(good ? 12 : 0, 28)), t: ticks, sp: Object.fromEntries(supps.filter(() => rng() < (good ? .92 : .5)).map((s) => [s.id, 1])), fd: Object.fromEntries(foods.filter(() => rng() < (good ? .85 : .4)).map((s) => [s.id, 1])) };
     }
-    days[t] = { eg: 1, sl: 5.5, up: "07:00", w: 2, rd: 15, t: { [items[0].id]: 1, [items[1].id]: 1 }, sp: { [supps[0].id]: 1, [supps[1].id]: 1 }, fd: { [foods[1].id]: 1 }, en: [2, 3, 4, 4, 3, 0, 0, 0], fo: [1, 3, 5, 4, 2, 0, 0, 0] };
+    days[addDays(t, -2)].pc = { [people[1].id]: "t" }; days[addDays(t, -5)].pc = { [people[2].id]: "c" }; days[addDays(t, -9)].pc = { [people[3].id]: "s" };
+    const sets = (x, n) => ({ id: x.id, n: x.name, s: Array.from({ length: n }, () => [x.reps, x.kg]) });
+    days[t] = { eg: 1, sl: 6.5, up: "07:00", w: 4, rd: 15, pc: { [people[0].id]: "c" }, wo: { p: plans[0].id, n: plans[0].name, ex: [sets(plans[0].ex[0], 3), sets(plans[0].ex[1], 2)] }, t: { [items[0].id]: 1, [items[1].id]: 1 }, sp: { [supps[0].id]: 1, [supps[1].id]: 1 }, fd: { [foods[1].id]: 1 }, en: [2, 3, 4, 4, 3, 0, 0, 0], fo: [1, 3, 5, 4, 2, 0, 0, 0] };
     return cleanLife({
-      eg: t, set: { hide: [], wheel: { body: 7, mind: 5, money: 6, work: 8, growth: 4 }, book: "Atomic Habits" }, items, goals, supps, foods, days,
+      eg: t, set: { hide: [], wheel: { body: 7, mind: 5, money: 6, work: 8, growth: 4 } }, items, goals, supps, foods, days, books, plans, people,
       sleepNotes: [{ id: id(), title: "No caffeine after 2pm" }, { id: id(), title: "Phone out of the bedroom" }],
       notes: [{ id: id(), text: "Reel idea: a day in my week, filmed in one take", date: addDays(t, -1), area: "work" }, { id: id(), text: "Felt calmer on the days I walked before work", date: addDays(t, -3), area: "mind" }],
       cycle: { starts: [addDays(t, -67), addDays(t, -39), addDays(t, -11)], len: 28, days: 5 },

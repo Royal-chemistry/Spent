@@ -2,6 +2,8 @@
    This runs before the page is drawn, so a returning visitor never sees a flash of the wrong theme. */
 (() => {
   const SYS = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const GEIST = '"Geist", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
+  const INTER = '"Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif';
   const ARCHIVO = '"Archivo", "Helvetica Neue", Arial, sans-serif';
   const INSTRUMENT = '"Instrument Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
   const BRICOLAGE = '"Bricolage Grotesque", "Trebuchet MS", "Segoe UI", sans-serif';
@@ -144,6 +146,18 @@
       } },
   ];
 
+  /* The two themes that change the whole app, not only its colours (`whole`). Their layout is in dash.css. */
+  SKINS.push(
+    { id: "lifeos", whole: true, name: "Life OS", note: "Dark dashboard with warm orange", display: GEIST, text: GEIST, ls: .9, hero: 600, head: 600, brand: 700, numw: .6, r: [12, 18, 24],
+      dark: ["#0E0D0C", "#1A1816", "#1C1A18", "#2A2724", "#F6F2ED", "#BDB5AC", "#9D958B", "#FF8A3D", "#FFA566", "#1F0E02"],
+      light: ["#F8F5F2", "#FFFFFF", "#FFFFFF", "#F1EBE5", "#1D1814", "#574E46", "#6E645B", "#BE4C09", "#D65B13", "#FFFFFF"],
+      extra: { dark: { "--field": "#131210", "--sheet-bg": "#1A1816", "--opt-bg": "#1A1816" }, light: { "--field": "#FFFFFF" } } },
+    { id: "crm", whole: true, name: "Emberwell CRM", note: "Clean business dashboard", display: INTER, text: INTER, ls: .8, hero: 650, head: 620, brand: 700, numw: .6, r: [8, 10, 14],
+      dark: ["#0F1012", "#17181B", "#17181B", "#232529", "#F3F4F6", "#B4B8C0", "#959AA4", "#FF7D47", "#FF9A6E", "#260D02"],
+      light: ["#F6F6F7", "#FFFFFF", "#FFFFFF", "#F0F0F2", "#16171A", "#4C505A", "#646974", "#C9430D", "#E04F13", "#FFFFFF"],
+      extra: { dark: { "--field": "#121316", "--sheet-bg": "#17181B", "--opt-bg": "#17181B" }, light: { "--field": "#FFFFFF" } } },
+  );
+
   /* Night is each theme's dark side in lamplight: warmer, dimmer, and with its quieter text lifted so it stays readable. */
   const LAMP = [.78, .66, .52];
   const lamp = (c) => c.map((v, i) => { const l = v / 255, lin = (l <= .04045 ? l / 12.92 : ((l + .055) / 1.055) ** 2.4) * LAMP[i]; return Math.round(255 * (lin <= .0031308 ? lin * 12.92 : 1.055 * lin ** (1 / 2.4) - .055)); });
@@ -201,12 +215,15 @@
   const hostTheme = root.getAttribute("data-theme");
   let settings = {}, saved = {};
   try { saved = JSON.parse(localStorage.getItem("spent.v2") || "null") || {}; settings = saved.settings || {}; } catch { settings = {}; }
-  // The default look is Mist in dark mode, also for anyone still on the old default (Cinema, matching the device)
+  // Which of the three themes. Kaizen has its own colours, planner look and mode below; the other two are one look each, with a mode of their own (see THEMES in 10-model.js)
+  const ui = settings.look >= 3 && ["kaizen", "crm"].includes(settings.ui) ? settings.ui : "lifeos";
+  // In Kaizen the default look is Mist in dark mode, also for anyone still on the old default (Cinema, matching the device)
   const oldDefault = !settings.look && (settings.skin || "cinema") === "cinema" && (settings.mode || "system") === "system";
   const mist = SKINS.find((k) => k.id === "mist") || SKINS[0];
   const planner = !/^#(home|activity|expenses|recurring|wallet|plan|invest|insights|add)(\/|$)/.test(location.hash) && saved.life?.set?.look !== "app" && SKINS.find((k) => k.id === "magenta");
-  const skin = planner || (oldDefault ? mist : SKINS.find((k) => k.id === settings.skin) || mist);
-  const mode = oldDefault ? "dark" : settings.mode;
+  const skin = SKINS.find((k) => k.id === ui) || planner || (oldDefault ? mist : SKINS.find((k) => k.id === settings.skin && !k.whole) || mist);
+  const mode = ui !== "kaizen" ? settings.uim?.[ui] || (ui === "crm" ? "light" : "dark") : oldDefault ? "dark" : settings.mode;
+  root.setAttribute("data-ui", ui);
   root.setAttribute("data-skin", skin.id);
   if (skin.glass) root.setAttribute("data-glass", "");
   if (mode === "dark" || mode === "light") root.setAttribute("data-theme", mode);

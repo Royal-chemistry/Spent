@@ -8,8 +8,9 @@
   const band = { el: $("#scene"), pics: $(".scene-pics"), shown: "", skip: 0, song: null, seen: true };
   const moves = () => state.settings.scene.move && !reduced;
 
+  /* The scenery belongs to the Kaizen theme. The song shows in all of them. */
   function paintBand() {
-    const { el, pics } = band, on = state.settings.scene.on;
+    const { el, pics } = band, on = state.settings.scene.on && isKaizen();
     el.hidden = !on && !band.song;
     el.toggleAttribute("data-bare", !on);
     if (!on) { [...pics.children].forEach(dropArt); band.shown = ""; return; }

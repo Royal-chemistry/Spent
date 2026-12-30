@@ -119,8 +119,8 @@
       note.song = s ? `Connected. Playing now: ${s.title}${s.artist ? ` by ${s.artist}` : ""}.` : "Connected. Nothing is playing right now. Press play, and it shows on top within half a minute."; draw('[data-k="song"]');
     }
     openSheet({
-      title: "Scenery and music",
-      body: `<section class="set-group" id="top-scene">${scenery()}</section><section class="set-group" id="top-song">${inClaude ? `<h3>The song that's playing</h3><p class="hint">This works in Kaizen on the web, at royal-chemistry.github.io/Spent. Pages inside claude.ai can't reach other sites.</p>` : song()}</section>`,
+      title: isKaizen() ? "Scenery and music" : "Music",
+      body: `${isKaizen() ? `<section class="set-group" id="top-scene">${scenery()}</section>` : ""}<section class="set-group" id="top-song">${inClaude ? `<h3>The song that's playing</h3><p class="hint">This works in Kaizen on the web, at royal-chemistry.github.io/Spent. Pages inside claude.ai can't reach other sites.</p>` : song()}</section>`,
       foot: `<button type="submit" class="btn primary">Done</button>`,
       onAct(k) {
         const [what, v] = k.split(":"), s = set().scene;

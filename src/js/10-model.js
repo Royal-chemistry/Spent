@@ -93,13 +93,17 @@
   const LOOK_BACK_CYCLES = 3;
 
   const newAccount = (id, name, type, opening = 0, extra = {}) => ({ id, name, type, opening, target: 0, deadline: "", color: "", archived: false, ...extra });
-  function emptyState(currency, skin = "mist", mode = "dark", top = null) {
+  /* The three themes. Kaizen is the first one, with its own colours, planner look and scenery. The other two are one look each;
+     `uim` keeps light or dark for them, so nothing somebody set up in one theme changes in another. */
+  const THEMES = { kaizen: "Kaizen", lifeos: "Life OS", crm: "Emberwell CRM" }, MODE_IDS = ["dark", "night", "light", "system"];
+  const cleanUI = (s) => ({ ui: THEMES[s?.ui] ? s.ui : "lifeos", uim: { lifeos: MODE_IDS.includes(s?.uim?.lifeos) ? s.uim.lifeos : "dark", crm: MODE_IDS.includes(s?.uim?.crm) ? s.uim.crm : "light" } });
+  function emptyState(currency, skin = "mist", mode = "dark", top = null, look = top) {
     return {
       v: 2, sample: false,
-      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 2, plan: cleanPlan(), moves: {}, scene: cleanScene(top?.scene), music: cleanMusic(top?.music) },
+      settings: { currency, budget: 0, skin, mode, carry: false, alerts: true, remind: false, look: 3, ...cleanUI(look), plan: cleanPlan(), moves: {}, scene: cleanScene(top?.scene), music: cleanMusic(top?.music) },
       accounts: [newAccount("cash", "Cash", "cash"), newAccount("bank", "Bank account", "bank"), newAccount("card", "Credit card", "card")],
       categories: DEFAULT_CATS.map(([id, name, color, icon, kind]) => ({ id, name, color, icon, kind, budget: 0 })),
-      entries: [], recurring: [], life: cleanLife(),
+      entries: [], recurring: [], life: starterKit(cleanLife()),
     };
   }
 
@@ -112,7 +116,7 @@
     // Mist in dark mode replaced Cinema with "match device" as the default look. Anyone still on the old default moves
     // to the new one once; a theme or mode someone picked themselves stays as it is.
     if (!set.look && (skin ?? "cinema") === "cinema" && (mode ?? "system") === "system") { skin = "mist"; mode = "dark"; }
-    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === skin) ? skin : "mist", ["dark", "night", "light", "system"].includes(mode) ? mode : "dark", set);
+    const out = emptyState(CURRENCIES.includes(set.currency) ? set.currency : guessCurrency(), SKINS.some((k) => k.id === skin && !k.whole) ? skin : "mist", MODE_IDS.includes(mode) ? mode : "dark", set, set.look >= 3 ? set : null); // Life OS is the first theme anyone sees; what was set up before it stays in the Kaizen theme
     out.sample = !!s.sample;
     out.settings.budget = Math.max(0, round2(set.budget));
     out.settings.carry = !!set.carry;
@@ -124,7 +128,7 @@
     out.settings.moves = cleanMoves(set.moves);
     out.settings.debtPay = Math.max(0, round2(set.debtPay));
     out.settings.noSteps = !!set.noSteps;
-    out.life = cleanLife(s.life);
+    out.life = starterKit(cleanLife(s.life));
     out.settings.rates = {};
     if (set.rates && typeof set.rates === "object") for (const [c, r] of Object.entries(set.rates)) if (CURRENCIES.includes(c) && Number(r) > 0 && Number(r) < 1e7) out.settings.rates[c] = Number(r);
     const hex = (c) => /^#[0-9a-f]{6}$/i.test(c);

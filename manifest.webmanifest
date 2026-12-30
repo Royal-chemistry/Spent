@@ -109,7 +109,14 @@
       "sizes": "1280x800",
       "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "Today: your day, habits and goals"
+      "label": "Today: your day in one sentence, and how much of it is done"
+    },
+    {
+      "src": "assets/screens/wide-crm.jpg",
+      "sizes": "1280x800",
+      "type": "image/jpeg",
+      "form_factor": "wide",
+      "label": "The same day in the Emberwell CRM theme"
     },
     {
       "src": "assets/screens/wide-home.jpg",
@@ -151,7 +158,7 @@
       "sizes": "780x1688",
       "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "Themes, dark and light"
+      "label": "Three themes, dark and light"
     }
   ]
 }

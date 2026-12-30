@@ -481,19 +481,44 @@
   }
 
   /* ---------- appearance: lives inside Settings ---------- */
+  /* The three themes, each as a small drawing of its Today. They show the same planner and money, so changing over is only a matter of looks. */
+  const UI_NOTES = { kaizen: "The original, in colours you pick", lifeos: "Dark dashboard with warm orange", crm: "Clean business dashboard" };
+  const artBox = (x, y, w, h, r, fill = "card", more = "") => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="var(--s-${fill})"${more}/>`;
+  const artLines = (x, y, w, n, gap) => Array.from({ length: n }, (_, i) => artBox(x, y + i * gap, w - (i % 3) * 3, 2.6, 1.3, "fg2", ' opacity=".55"')).join("");
+  const UI_ART = {
+    kaizen: () => `${artBox(8, 15, 27, 9, 4.5, "fg")}${artLines(12, 31, 17, 4, 10)}${[0, 1, 2, 3, 4].map((i) => (i === 2 ? artBox(70, 9, 11, 15, 5.5, "fg") : `<circle cx="${51.5 + i * 12}" cy="16.5" r="2.6" fill="var(--s-fg2)" opacity=".6"/>`)).join("")}
+      ${artBox(43, 30, 65, 61, 6)}${[0, 1, 2, 3].map((i) => `<circle cx="51" cy="${40 + i * 13.6}" r="1.8" fill="var(--s-accent)"/>${artBox(56, 38.7 + i * 13.6, 30 - i * 3, 2.6, 1.3, "fg")}<circle cx="100" cy="${40 + i * 13.6}" r="3.4" fill="none" stroke="var(--s-fg2)" stroke-width="1.1"/>`).join("")}
+      ${artBox(114, 9, 39, 45, 6)}<circle cx="133.5" cy="23" r="7.5" fill="var(--s-accent)"/>${artBox(119, 38, 29, 8, 4, "bg")}${artBox(114, 60, 39, 31, 6)}<circle cx="133.5" cy="75.5" r="9" fill="none" stroke="var(--s-fg2)" stroke-width="2" stroke-dasharray=".2 3.55" stroke-linecap="round"/>`,
+    lifeos: () => `${artBox(7, 9, 24, 50, 6)}${artBox(10, 13, 18, 7, 3.5, "accent", ' opacity=".28"')}${artLines(12.5, 26, 13, 3, 9)}
+      ${artBox(37, 9, 74, 37, 7)}${artBox(43, 16, 42, 5, 2.5, "fg")}${artBox(43, 28, 62, 11, 5.5, "bg")}<circle cx="99.5" cy="33.5" r="3.7" fill="var(--s-accent)"/>${artLines(48, 32.2, 22, 1, 1)}
+      ${artBox(117, 9, 36, 37, 7)}<circle cx="135" cy="27.5" r="11" fill="none" stroke="var(--s-fg2)" stroke-width="4" opacity=".25"/><circle cx="135" cy="27.5" r="11" fill="none" stroke="var(--s-accent)" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="68 200" transform="rotate(-90 135 27.5)"/>
+      ${[37, 77, 117].map((x, i) => `${artBox(x, 52, 36, 39, 7)}<circle cx="${x + 8}" cy="60.5" r="3" fill="var(--s-accent)" opacity="${i ? .55 : 1}"/>${artLines(x + 6, 69, 23, 3, 6.5)}`).join("")}`,
+    crm: () => `${artBox(0, 0, 31, 100, 0)}${artBox(6, 7, 8, 8, 2.4, "accent")}${artLines(17, 9.6, 9, 1, 1)}${artBox(4, 22, 23, 7, 2, "accent", ' opacity=".16"')}${artLines(9, 24.2, 13, 7, 9)}${artBox(31, 0, 129, 12, 0)}${artBox(37, 3, 42, 6, 2, "bg")}${artBox(141, 3, 13, 6, 2, "accent")}
+      ${artBox(37, 18, 44, 4.6, 2.3, "fg")}${[0, 1, 2, 3].map((i) => `${artBox(37 + i * 29.7, 28, 27, 23, 3)}${artBox(41 + i * 29.7, 33, 10, 5, 1.6, "fg")}${[5, 8, 6, 11].map((h, k) => artBox(53 + i * 29.7 + k * 2.1, 47 - h, 1.4, h, .5, "accent", k < 3 ? ' opacity=".4"' : "")).join("")}`).join("")}
+      ${artBox(37, 56, 76, 37, 3)}${[0, 1, 2].map((i) => `${artBox(42, 62 + i * 10.5, 5, 5, 1.4, "fg2", ' opacity=".4"')}${artBox(51, 63.2 + i * 10.5, 28 - i * 4, 2.6, 1.3, "fg")}${artBox(97, 62.2 + i * 10.5, 11, 4.6, 1.6, "accent", ' opacity=".28"')}`).join("")}${artBox(118, 56, 38, 37, 3)}${artLines(123, 63, 26, 4, 7.2)}`,
+  };
   function appearanceHTML() {
-    const mode = effMode();
-    return `<h3>Appearance</h3>
-      <div class="seg mode-seg" role="group" aria-label="Mode">${Object.entries(MODES).map(([k, [l, ic]]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${state.settings.mode === k}">${svg(ic)}${l}</button>`).join("")}</div>
-      <div class="skins" role="group" aria-label="Theme">${[...SKINS].sort((a, b) => (b.id === "mist") - (a.id === "mist")).map((k) => {
+    const s = state.settings, seg = setMode(), mode = effMode(), plain = (m) => (m === "system" ? (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark") : m);
+    const themes = Object.entries(THEMES).map(([id, name]) => {
+      const c = SKINS.find((k) => k.id === (id !== "kaizen" ? id : lifeOf().set.look === "app" ? s.skin : "magenta"))[plain(id === "kaizen" ? s.mode : s.uim[id])];
+      return `<button type="button" class="ui-card" data-act="sheet" data-k="ui:${id}" aria-pressed="${s.ui === id}"><svg class="ui-art" viewBox="0 0 160 100" aria-hidden="true" style="--s-bg:${c[0]};--s-card:${c[2]};--s-fg:${c[4]};--s-fg2:${c[5]};--s-accent:${c[7]}"><rect width="160" height="100" fill="var(--s-bg)"/>${UI_ART[id]()}</svg><span class="ui-txt"><b>${name}</b><small>${UI_NOTES[id]}</small>${s.ui === id ? `<span class="ui-on" aria-hidden="true">${svg("check")}</span>` : ""}</span></button>`;
+    }).join("");
+    const colours = () => `<p class="lab">Colours</p><div class="skins" role="group" aria-label="Colours">${SKINS.filter((k) => !k.whole).sort((a, b) => (b.id === "mist") - (a.id === "mist")).map((k) => {
         const c = k[mode], glow = k.glow?.[mode];
-        return `<button type="button" class="skin${k.glass ? " glass" : ""}" data-act="sheet" data-k="skin:${k.id}" aria-pressed="${state.settings.skin === k.id}" aria-label="${esc(`${k.name} theme. ${k.note}`)}" style="${glow ? `--s-glow:${glow[0]};--s-glow-2:${glow[1]};` : ""}--s-bg:${c[0]};--s-card:${c[2]};--s-fg:${c[4]};--s-fg2:${c[5]};--s-accent:${c[7]};--s-ink:${c[9]};--s-font:${esc(k.display)}">
+        return `<button type="button" class="skin${k.glass ? " glass" : ""}" data-act="sheet" data-k="skin:${k.id}" aria-pressed="${s.skin === k.id}" aria-label="${esc(`${k.name} colours. ${k.note}`)}" style="${glow ? `--s-glow:${glow[0]};--s-glow-2:${glow[1]};` : ""}--s-bg:${c[0]};--s-card:${c[2]};--s-fg:${c[4]};--s-fg2:${c[5]};--s-accent:${c[7]};--s-ink:${c[9]};--s-font:${esc(k.display)}">
           <span class="skin-demo"><span class="skin-num">Aa</span><span class="skin-btn">Add</span></span>
           ${k.duo ? `<span class="skin-duo" aria-hidden="true"><i style="background:${k.duo[0]}"></i><i style="background:${k.duo[1]}"></i></span>` : `<span class="skin-bars" aria-hidden="true"><i></i><i></i><i></i></span>`}
-          <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${state.settings.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
+          <span class="skin-name"><span>${esc(k.name)}${k.id === "mist" ? `<em class="skin-def">Default</em>` : ""}</span>${s.skin === k.id ? `<span class="skin-tick">${svg("check")}</span>` : ""}</span><span class="skin-note">${esc(k.note)}</span></button>`;
       }).join("")}</div>
-      <div class="set-line"><span>Planner colours<small>A theme changes the whole app. The planner can also stay magenta.</small></span><div class="seg" role="group" aria-label="Planner colours">${[["app", "Same theme"], ["pink", "Magenta"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>
-      <div class="set-line"><span>Scenery and music<small>${state.settings.scene.on ? "The film on top" : "The film on top is off"}${inClaude ? "." : ", and the song that's playing."}</small></span><button type="button" class="btn small" data-act="top">${svg("image")}Change</button></div>`;
+      <div class="set-line"><span>Planner colours<small>The colours above are for the whole app. The planner can also stay magenta.</small></span><div class="seg" role="group" aria-label="Planner colours">${[["app", "Same"], ["pink", "Magenta"]].map(([k, l]) => `<button type="button" data-act="sheet" data-k="planner:${k}" aria-pressed="${lifeOf().set.look === k}">${l}</button>`).join("")}</div></div>`;
+    const top = isKaizen() ? `<div class="set-line"><span>Scenery and music<small>${s.scene.on ? "The film on top" : "The film on top is off"}${inClaude ? "." : ", and the song that's playing."}</small></span><button type="button" class="btn small" data-act="top">${svg("image")}Change</button></div>`
+      : inClaude ? "" : `<div class="set-line"><span>Music<small>Show the song that's playing on top.</small></span><button type="button" class="btn small" data-act="top">${svg("music")}Change</button></div>`;
+    return `<h3>Appearance</h3>
+      <p class="lab" id="ui-lab">Theme</p>
+      <div class="uis" role="group" aria-labelledby="ui-lab">${themes}</div>
+      <p class="hint">All three show the same planner and money. Only the look changes, and your choice is kept.</p>
+      <div class="seg mode-seg" role="group" aria-label="Mode in ${THEMES[s.ui]}">${Object.entries(MODES).map(([k, [l, ic]]) => `<button type="button" data-act="sheet" data-k="mode:${k}" aria-pressed="${seg === k}">${svg(ic)}${l}</button>`).join("")}</div>
+      ${isKaizen() ? colours() : ""}${top}`;
   }
 
   /* ---------- settings ---------- */
@@ -543,7 +568,7 @@
         $("#set-restore", card).addEventListener("change", (e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) readBackup(f); });
         card.addEventListener("change", (e) => { if (e.target.id === "set-remind") enableReminders(e.target.checked); else if (e.target.id === "set-ai") { state.settings.ai = e.target.checked; commit(); toast(e.target.checked ? "Ask Claude is on" : "Ask Claude is off"); } });
         if (at) setJump(at, false);
-        $(".set-part[open] summary", card)?.setAttribute("autofocus", "");
+        ($(".set-part[open] summary", card) || $('.ui-card[aria-pressed="true"]', card))?.setAttribute("autofocus", "");
       },
     });
   }
@@ -589,7 +614,7 @@
     $("#cf-no").focus();
   }
   function startFresh(msg) {
-    withUndo(() => { const own = state.sample ? ownLife(state.life) : cleanLife(); own.set.look = state.life.set.look; state = { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode, state.sample ? state.settings : null), life: own }; }, msg);
+    withUndo(() => { const own = starterKit(state.sample ? ownLife(state.life) : cleanLife()); own.set.look = state.life.set.look; state = { ...emptyState(state.settings.currency, state.settings.skin, state.settings.mode, state.sample ? state.settings : null, state.settings), life: own }; }, msg);
     ui.bannerHidden = false;
   }
   function readBackup(file) {
@@ -598,6 +623,7 @@
       let data = null;
       try { data = JSON.parse(String(reader.result)); } catch { data = null; }
       const next = data && (Array.isArray(data.entries) || Array.isArray(data.expenses) || Array.isArray(data.recurring)) ? normalize(data) : null;
+      if (next && !(data.settings?.look >= 3)) Object.assign(next.settings, cleanUI(state.settings)); // a backup from before the themes leaves the one in use alone
       if (!next) { confirmBox("That file isn't a Kaizen backup. Choose a .json file you downloaded from Kaizen.", "OK", () => {}); return; }
       confirmBox(`Replace everything here with this backup? It has <b>${plural(next.entries.length, "entry", "entries")}</b>, <b>${plural(next.accounts.length, "account")}</b> and <b>${plural(next.recurring.length, "recurring item")}</b>.`, "Replace my data", () => {
         withUndo(() => { state = next; state.sample = false; }, "Backup restored");

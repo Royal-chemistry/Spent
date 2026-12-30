@@ -17,10 +17,9 @@
     ui.view = v;
     if (changed) applyTheme(); // the planner can wear its own colours
     for (const id of VIEWS) $("#view-" + id).hidden = id !== v;
-    // The menu marks the page that's open, or Money on any of the pages inside it
-    const inLife = v === "life", at = inLife ? "life/" + lifeTab() : v;
+    const inLife = v === "life";
     $("#money-tabs").hidden = inLife;
-    $$("[data-view]").forEach((a) => { const k = a.dataset.view, on = k === at ? "page" : k === "money" && !inLife ? "true" : ""; if (on) a.setAttribute("aria-current", on); else a.removeAttribute("aria-current"); });
+    markMenu();
     const add = $("#add-btn"), label = inLife ? "Add" : "Add entry";
     $("span", add).textContent = label; add.setAttribute("aria-label", label);
     render();

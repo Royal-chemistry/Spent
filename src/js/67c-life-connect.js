@@ -20,10 +20,10 @@
     lf.voice = v;
     const box = $(".lf-dump"); if (!box) return;
     box.dataset.voice = v;
-    $(".lf-orb", box).setAttribute("aria-label", v === "idle" ? "Talk instead of typing" : "Stop listening");
+    $(".lf-orb", box)?.setAttribute("aria-label", v === "idle" ? "Talk instead of typing" : "Stop listening");
     $(".lf-send", box).outerHTML = sendBtn();
     if (v !== "idle" && !lf.draft.trim()) $("#life-heard").textContent = dictation ? LISTENING : FIRST_WORDS;
-    else if (v === "idle") $("#life-heard").textContent = lf.heard || DUMP_HINT;
+    else if (v === "idle") $("#life-heard").textContent = dumpHint();
   }
   function talkDone(msg) {
     const sort = sortAfter; sortAfter = false; hearing = null;

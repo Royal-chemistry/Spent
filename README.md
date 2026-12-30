@@ -10,23 +10,24 @@ Kaizen was called Spent until December 2026. The web address, this repository, `
 
 ## What it does
 
-Kaizen opens on today. One menu, down the side on a laptop and along the bottom on a phone, holds the planner's pages and **Money**, where everything you spend, earn, owe and save has pages of its own.
+Kaizen opens on today. One menu, down the side on a laptop and along the bottom on a phone, holds the planner's pages and **Money**, where everything you spend, earn, owe and save has pages of its own. It comes in three themes that show the same planner and money: Life OS, Emberwell CRM and the original Kaizen.
 
 ### Life
 
-- **Tell me your day**: type or say everything on your mind in one go, like "dentist Tue 4pm, pilates every Mon Wed 8am, mom's birthday Dec 20, slept 7 hours, spent 250 on lunch". Kaizen sorts it into your week, routines, goals, notes and money on your device, and shows you what it found before saving more than one thing.
-- **Today**: a week strip, what's on now and next, your day in morning, afternoon and evening, your money (what's safe to spend, what that comes to a day and the next bill), your goals, energy and focus through the day, and cards for sleep, water, supplements, food notes, reading and cycle. Hold + to count faster. Bills due that day show up too.
-- **My week** lays everything out from Monday to Sunday. **Notes** keeps what isn't a plan yet. **Coaches** say what stands out in each part of your life, worked out on your device from what you've logged.
-- **Goals**: a life wheel for Body, Mind, Money, Work and Growth, with goals under each. A goal can follow one of your savings goals. Write a brief of everything you want from the year and it's turned into goals, habits and dates to check.
+- **Your day in one sentence**: type or say everything in one go, like "took zinc, read 20 pages, call Mom, dentist Tue 4pm, squats 3x12 40kg, spent 250 on lunch". Kaizen ticks the supplement, moves your book on, logs the sets and sorts the rest into your tasks, week, goals, notes and money, all on your device. A small chip shows where each thing went, and one tap takes it back. In the Kaizen theme you check the list first when there's more than one thing.
+- **Today**: a greeting, the week, how much of the day is done, counting up as you tick things off, and a widget for each part of it: tasks with an optional time, habits, supplements with their times and streaks, water, the day's workout with its sets, the book you're reading, the people in your life, your money (what's safe to spend, what that comes to a day and the next bill), your goals, sleep, energy and focus, food notes and cycle. Change their order or hide any of them. Hold + to count faster. Bills due that day show up too.
+- **People**: who matters to you and when you last called, saw or wrote to them. Say how often you'd like to be in touch, and it tells you when it's been too long.
+- **My week** lays everything out from Monday to Sunday, or as a whole month. **Notes** keeps what isn't a plan yet. **Coaches** say what stands out in each part of your life, worked out on your device from what you've logged.
+- **Goals**: what you want from the year, each goal with its steps and how far it is. Tasks and habits can count towards a goal, and a goal can follow one of your savings goals. Write a brief of everything you want from the year and it's turned into goals, habits and dates to check. A life wheel shows how Body, Mind, Money, Work and Growth feel right now.
 - **Me**: streaks, up to six months of history, reminders and connections. Plans go to any calendar as an .ics file or a Google Calendar link, and come in from an .ics file or Google's export. On claude.ai it can read and add to Google Calendar directly. Sleep, water and cycle dates can be brought in from an iPhone's Apple Health export.
-- **Settings, Planner** picks the clock, the cards and their order, your targets, what repeats, supplements and notes. The colours (magenta, or the same theme as Money) are under Appearance.
+- **Settings, Planner** picks the clock, the widgets and their order, your targets, what repeats, supplements, workouts, books, people and notes.
 
 ### Money
 
 - **Overview** opens on one number: what's **safe to spend** until payday. It's what's in your bank and cash, less the bills, savings, repayments and budget still to come out before then, and every line opens to show what's in it. Under it: what that comes to a day, and what to go easy on. Then cash flow, bills, budgets, spending, goals, debts, highlights and your latest entries, each a card with one big number.
 - **Cash flow** draws the money in your bank over the next five weeks, from your pay, bills, savings, repayments and what you usually spend, and marks your lowest day before it comes.
 - **Activity** lists everything by day, week, month, year or all time, with search and filters for type, category, payment method, account and person. A calendar view marks no-spend days and streaks.
-- **Bills** is a checklist: tick one and it's paid and in your activity, tick it again to take that back. It covers income and transfers too, from weekly to yearly. Each can have an end date, be skipped once, or add itself on its due date. A subscriptions summary shows what they cost a month and a year.
+- **Bills** is a checklist: tick one and it's paid and in your activity, tick it again to take that back. It covers income and transfers too, from weekly to yearly. Each can have an end date, be skipped once, or add itself on its due date. A subscriptions summary shows what they cost a month and a year, and a few well-known services show their own logo.
 - **Budgets** for the whole month and for single categories, with alerts at 50%, 80% and 100%. Move money from one to another, for this month or from now on, and carry last month's unused budget forward if you like.
 - **Wallet** shows accounts with running balances, savings goals, debts, money lent and borrowed with pay-back dates and a Settle up button, and everything you have. Drag "Save a bit more" on a goal to see how much sooner you'd get there. Drag what you pay each month to see the month you'd be debt-free and what the interest would cost.
 - **Your money plan**, on the Budgets page, suggests how to split your monthly take-home between needs, wants, saving and investing, worked out from your own numbers: how much your essentials cost, how many months your savings would cover, and whether you owe money. Each reason is shown. Pick the suggested split, a preset (50/30/20, Saver, Investor) or your own, choose which categories count as needs, and see each month planned against actual, with the last six months and how many kept to plan. Money moved into savings, goal and investment accounts counts as saved or invested. It also checks the Invest share of your plan against the SIPs and deposits you've set up and shows the gap each month, and projects each savings goal: where what's in it and the SIPs linked to it get you by its date at an assumed return you can change, and how much more a month it would take.
@@ -46,9 +47,10 @@ Kaizen opens on today. One menu, down the side on a laptop and along the bottom 
 - **Ask Claude**, off until you turn it on in Settings: questions about your investments, savings and plan on the Invest page, and about each part of your life in the planner, answered from a summary of your own numbers. On the public site it copies your question with the summary and opens a Claude chat to paste it into; on claude.ai it answers on the page, using your own Claude plan. General guidance, not financial or medical advice.
 - **Reminders** for bills and repayments that are due and for what's next in your day, as notifications on the public site or the installed app.
 - **Works offline and installs as an app** from the public site.
-- **Fourteen themes** (Oat & Forest, Navy & Powder, Blush & Ink, Cinema, Cupertino, Aurora, Ultraviolet, Ember, Ledger, Terminal, Sakura, Graphite, Mist and Magenta). Pick one in Settings and the whole app changes, planner and money alike. Mist puts frosted, see-through surfaces over a grainy blue haze.
+- **Three themes**, in Settings › Appearance. **Life OS** is a dark dashboard with warm orange, **Emberwell CRM** a clean business dashboard with your key figures on top, and **Kaizen** the original. The whole app changes at once, planner and money alike. Everything you've saved stays the same, and your choice is kept.
+- **Fourteen sets of colours for the Kaizen theme**: Oat & Forest, Navy & Powder, Blush & Ink, Cinema, Cupertino, Aurora, Ultraviolet, Ember, Ledger, Terminal, Sakura, Graphite, Mist and Magenta. Mist puts frosted, see-through surfaces over a grainy blue haze.
 - **Dark, night or light** with one tap at the top of every page, or matching your device. Night is dimmer and warmer than dark, for late evenings.
-- **Scenery on top** of every page: short films of real places, like a sunrise above the clouds, tea hills or the northern lights. They fit the time of day and change every ten minutes, hour or day. They can also stand still, or go away.
+- **Scenery on top** of every page in the Kaizen theme: short films of real places, like a sunrise above the clouds, tea hills or the northern lights. They fit the time of day and change every ten minutes, hour or day. They can also stand still, or go away.
 - **The song that's playing** in YouTube Music or Apple Music, with its cover, on the public site. It comes through a free ListenBrainz or Last.fm account and is only shown, never saved.
 - **An account, if you want one**: an ID and a password on the public site, and the same planner and money on your phone, tablet and laptop. Changes made on two devices at once are joined, and it keeps working offline.
 - **Quick search** (`Ctrl K`, or `Cmd K` on a Mac) finds pages, actions and entries.
@@ -95,10 +97,10 @@ The page is built from the parts in `src/`:
 
 | Path | What's in it |
 | --- | --- |
-| `src/themes.js` | The fourteen themes: ten colours per mode plus type and shape settings, and translucent surfaces for glass themes |
+| `src/themes.js` | The colours of every theme, the Kaizen theme's fourteen sets included: ten per mode plus type and shape settings, and translucent surfaces for glass |
 | `src/css/` | Styles |
 | `src/body.html`, `src/head.html` | Page markup |
-| `src/js/` | The app, joined in file-name order: helpers, data model, periods and budgets, smart features, safe to spend and cash flow (`19-safe.js`), sample data, storage, signing in and keeping devices the same (`32-login.js`, `69b-account.js`), screens, money cards (`53-money-ui.js`), scenery (`58b-scene.js`, `58c-band.js`), the song that's playing (`58d-song.js`), reports, planner, forms, import, downloads, reminders, events |
+| `src/js/` | The app, joined in file-name order: helpers, data model, periods and budgets, smart features, safe to spend and cash flow (`19-safe.js`), sample data, storage, signing in and keeping devices the same (`32-login.js`, `69b-account.js`), understanding a sentence (`18c-say.js`), workouts, books, people and goal steps (`18b-widgets.js`, `67d-widgets.js`), screens, Today in each theme (`57c-dash.js`, `57e-crm.js` and, for Kaizen, `57d-classic.js`), money cards (`53-money-ui.js`), scenery (`58b-scene.js`, `58c-band.js`), the song that's playing (`58d-song.js`), reports, planner, forms, import, downloads, reminders, events |
 | `src/sw.js` | The service worker that makes the public site work offline and shows reminders |
 | `icons/` | App icons for installing Kaizen |
 | `assets/screens/` | Screenshots shown when installing the app |
@@ -121,4 +123,4 @@ The import and report tools load SheetJS, jsPDF and PDF.js from cdnjs the first 
 
 ## Design
 
-The money pages keep to one big number a card, plain words and plenty of space. The lists take their cue from Apple's large titles, and the Cinema theme from streaming home screens. It isn't made by or connected with Apple or Netflix.
+The money pages keep to one big number a card, plain words and plenty of space. The lists take their cue from Apple's large titles, and the Cinema colours from streaming home screens. Kaizen isn't made by or connected with Apple, Netflix or any other service whose name or logo it shows; those belong to their owners.

@@ -20,13 +20,14 @@
       { label: "Move money between budgets", icon: "swap", keys: "budget category transfer move cover", run: () => moveSheet() },
       { label: "Update what's in your bank", icon: "bank", keys: "balance bank account cash wallet safe to spend", run: () => balanceSheet() },
       ...["light", "dark", "night"].filter((m) => m !== effMode()).map((m) => ({ label: `Switch to ${m} mode`, icon: MODES[m][1], keys: `${m} mode theme look`, run: () => smooth(() => setLook.mode(m)) })),
+      ...Object.entries(THEMES).filter(([id]) => id !== state.settings.ui).map(([id, name]) => ({ label: `Switch to the ${name} theme`, icon: "sliders", keys: `theme look design dashboard switch ${id} original orange emberwell`, run: () => smooth(() => setLook.ui(id)) })),
       { label: "Edit your money plan", icon: "plan", keys: "plan planner split invest save income salary needs wants 50/30/20", run: () => planSheet() },
       { label: "Add an investment", icon: "trend", keys: "invest investment sip mutual fund stock fd rd deposit ppf gold portfolio", run: () => holdingForm() },
       { label: "Add a loan", icon: "coins", keys: "loan borrow emi against fd mutual fund pledge overdraft", run: () => loanForm() },
       { label: "Ask Claude about my money", icon: "spark2", keys: "ai claude ask chat advice assistant", run: () => { if (!state.settings.ai) { settingsSheet(); return; } openPage("invest", () => $("#ai-input")?.focus()); } },
       { label: "Import or export in Settings", icon: "gear", keys: "import export csv excel pdf report statement bank upload download backup", run: () => openDataSettings() },
       { label: hideMoney ? "Show amounts" : "Hide amounts", icon: hideMoney ? "eye" : "eye-off", keys: "hide show privacy amounts blur", run: () => toggleHide() },
-      { label: "Scenery and music", icon: "image", keys: "scenery landscape picture film video song playing music youtube apple listenbrainz last.fm lastfm connect top banner", run: () => topSheet() },
+      ...(isKaizen() || !inClaude ? [{ label: isKaizen() ? "Scenery and music" : "Music", icon: isKaizen() ? "image" : "music", keys: `${isKaizen() ? "scenery landscape picture film video " : ""}song playing music youtube apple listenbrainz last.fm lastfm connect top banner`, run: () => topSheet() }] : []),
       { label: "Settings and themes", icon: "gear", keys: "settings theme dark light currency appearance", run: () => settingsSheet() },
       { label: "Planner cards, targets and habits", icon: "sliders", keys: "settings edit planner cards order clock sleep water reading repeating supplements doctor food notes", run: () => settingsSheet("set-planner") },
       { group: "Money", label: "Go to Overview", icon: "grid", keys: "money home overview safe to spend cash flow payday page", run: go("home") },
@@ -41,6 +42,8 @@
       { group: "Life", label: "Add a life goal", icon: "target", keys: "life planner goals year brief wheel", run: () => goalForm() },
       { group: "Life", label: "Go to Today", icon: "sun", keys: "life planner today day habits sleep water page", run: go("life") },
       { group: "Life", label: "Go to My week", icon: "calendar", keys: "life planner week calendar page", run: go("life/week") },
+      { group: "Life", label: "Go to People", icon: "people", keys: "life planner people friends family contact called texted met page", run: go("life/people") },
+      { group: "Life", label: "Go to Goals", icon: "target", keys: "life planner goals year steps want page", run: go("life/goals") },
     ];
     if (canSignIn()) A.splice(A.findIndex((x) => x.group), 0, ...(acct.me
       ? [{ label: "Account and signing out", icon: "person", keys: "account login id password sign out log out sync devices recovery", run: openAccount }]
